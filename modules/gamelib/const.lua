@@ -433,10 +433,10 @@ VocationsClient = {
   Paladin = 2,
   Sorcerer = 3,
   Druid = 4,
-  EliteKnight = 11,
-  RoyalPaladin = 12,
-  MasterSorcerer = 13,
-  ElderDruid = 14
+  EliteKnight = 5,
+  RoyalPaladin = 6,
+  MasterSorcerer = 7,
+  ElderDruid = 8
 }
 
 VocationClientToServer = {
@@ -449,6 +449,18 @@ VocationClientToServer = {
   [VocationsClient.RoyalPaladin] = VocationsServer.RoyalPaladin,
   [VocationsClient.MasterSorcerer] = VocationsServer.MasterSorcerer,
   [VocationsClient.ElderDruid] = VocationsServer.ElderDruid
+}
+
+VocationServerToClient = {
+  [VocationsServer.None] = VocationsClient.None,
+  [VocationsServer.Knight] = VocationsClient.Knight,
+  [VocationsServer.Paladin] = VocationsClient.Paladin,
+  [VocationsServer.Sorcerer] = VocationsClient.Sorcerer,
+  [VocationsServer.Druid] = VocationsClient.Druid,
+  [VocationsServer.EliteKnight] = VocationsClient.EliteKnight,
+  [VocationsServer.RoyalPaladin] = VocationsClient.RoyalPaladin,
+  [VocationsServer.MasterSorcerer] = VocationsClient.MasterSorcerer,
+  [VocationsServer.ElderDruid] = VocationsClient.ElderDruid
 }
 
 -- @}

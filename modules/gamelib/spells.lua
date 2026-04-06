@@ -4,15 +4,26 @@ SpelllistSettings = {
     iconSize = {width = 32, height = 32},
     spellListWidth = 210,
     spellWindowWidth = 550,
-    spellOrder = {'Animate Dead', 'Annihilation', 'Avalanche', 'Berserk', 'Blood Rage', 'Brutal Strike', 'Cancel Invisibility', 'Challenge', 'Chameleon', 'Charge', 'Conjure Arrow', 'Conjure Bolt', 'Conjure Explosive Arrow', 'Conjure Piercing Bolt', 'Conjure Poisoned Arrow', 'Conjure Power Bolt', 'Conjure Sniper Arrow', 'Convince Creature', 'Creature Illusion', 'Cure Bleeding', 'Cure Burning', 'Cure Curse', 'Cure Electrification', 'Cure Poison', 'Cure Poison Rune', 'Curse', 'Death Strike', 'Desintegrate', 'Destroy Field', 'Divine Caldera', 'Divine Healing', 'Divine Missile', 'Electrify', 'Enchant Party', 'Enchant Spear', 'Enchant Staff', 'Energy Beam', 'Energy Field', 'Energy Strike', 'Energy Wall', 'Energy Wave', 'Energybomb', 'Envenom', 'Eternal Winter', 'Ethereal Spear', 'Explosion', 'Fierce Berserk', 'Find Person', 'Fire Field', 'Fire Wall', 'Fire Wave', 'Fireball', 'Firebomb', 'Flame Strike', 'Food', 'Front Sweep', 'Great Energy Beam', 'Great Fireball', 'Great Light', 'Groundshaker', 'Haste', 'Heal Friend', 'Heal Party', 'Heavy Magic Missile', 'Hells Core', 'Holy Flash', 'Holy Missile', 'Ice Strike', 'Ice Wave', 'Icicle', 'Ignite', 'Inflict Wound', 'Intense Healing', 'Intense Healing Rune', 'Intense Recovery', 'Intense Wound Cleansing', 'Invisibility', 'Levitate', 'Light', 'Light Healing', 'Light Magic Missile', 'Lightning', 'Magic Rope', 'Magic Shield', 'Magic Wall', 'Mass Healing', 'Paralyze', 'Physical Strike', 'Poison Bomb', 'Poison Field', 'Poison Wall', 'Protect Party', 'Protector', 'Rage of the Skies', 'Recovery', 'Salvation', 'Sharpshooter', 'Soulfire', 'Stalagmite', 'Stone Shower', 'Strong Energy Strike', 'Strong Ethereal Spear', 'Strong Flame Strike', 'Strong Haste', 'Strong Ice Strike', 'Strong Ice Wave', 'Strong Terra Strike', 'Sudden Death', 'Summon Creature', 'Swift Foot', 'Terra Strike', 'Terra Wave', 'Thunderstorm', 'Train Party', 'Ultimate Energy Strike', 'Ultimate Flame Strike', 'Ultimate Healing', 'Ultimate Healing Rune', 'Ultimate Ice Strike', 'Ultimate Light', 'Ultimate Terra Strike', 'Whirlwind Throw', 'Wild Growth', 'Wound Cleansing', 'Wrath of Nature'}
-  }--[[,
-
-  ['Sample'] =  {
-    iconFile = '/images/game/spells/sample',
-    iconSize = {width = 64, height = 64},
-    spellOrder = {'Critical Strike', 'Firefly', 'Fire Breath', 'Moonglaives', 'Wind Walk'}
-  }]]
+    spellOrder = {'Animate Dead', 'Annihilation', 'Apprentice\'s Strike', 'Arrow Call', 'Avalanche', 'Berserk', 'Blood Rage', 'Brutal Strike', 'Bruise Bane', 'Buzz', 'Cancel Invisibility', 'Challenge', 'Chameleon', 'Charge', 'Chill Out', 'Conjure Arrow', 'Conjure Bolt', 'Conjure Explosive Arrow', 'Conjure Piercing Bolt', 'Conjure Poisoned Arrow', 'Conjure Power Bolt', 'Conjure Sniper Arrow', 'Convince Creature', 'Creature Illusion', 'Cure Bleeding', 'Cure Burning', 'Cure Curse', 'Cure Electrification', 'Cure Poison', 'Cure Poison Rune', 'Curse', 'Death Strike', 'Desintegrate', 'Destroy Field', 'Divine Caldera', 'Divine Healing', 'Divine Missile', 'Electrify', 'Enchant Party', 'Enchant Spear', 'Enchant Staff', 'Energy Beam', 'Energy Field', 'Energy Strike', 'Energy Wall', 'Energy Wave', 'Energybomb', 'Envenom', 'Eternal Winter', 'Ethereal Spear', 'Explosion', 'Fierce Berserk', 'Find Person', 'Fire Field', 'Fire Wall', 'Fire Wave', 'Fireball', 'Firebomb', 'Flame Strike', 'Food', 'Front Sweep', 'Great Energy Beam', 'Great Fireball', 'Great Light', 'Groundshaker', 'Haste', 'Heal Friend', 'Heal Party', 'Heavy Magic Missile', 'Hells Core', 'Holy Flash', 'Holy Missile', 'Ice Strike', 'Ice Wave', 'Icicle', 'Ignite', 'Inflict Wound', 'Intense Healing', 'Intense Healing Rune', 'Intense Recovery', 'Intense Wound Cleansing', 'Invisibility', 'Levitate', 'Light', 'Light Healing', 'Light Magic Missile', 'Lightest Missile Rune', 'Light Stone Shower Rune', 'Lightning', 'Magic Patch', 'Magic Rope', 'Magic Shield', 'Magic Wall', 'Mass Healing', 'Mud Attack', 'Paralyze', 'Physical Strike', 'Poison Bomb', 'Poison Field', 'Poison Wall', 'Protect Party', 'Protector', 'Practice Healing', 'Practice Fire Wave', 'Rage of the Skies', 'Recovery', 'Salvation', 'Scorch', 'Sharpshooter', 'Soulfire', 'Stalagmite', 'Stone Shower', 'Strong Energy Strike', 'Strong Ethereal Spear', 'Strong Flame Strike', 'Strong Haste', 'Strong Ice Strike', 'Strong Ice Wave', 'Strong Terra Strike', 'Sudden Death', 'Summon Creature', 'Swift Foot', 'Terra Strike', 'Terra Wave', 'Thunderstorm', 'Train Party', 'Ultimate Energy Strike', 'Ultimate Flame Strike', 'Ultimate Healing', 'Ultimate Healing Rune', 'Ultimate Ice Strike', 'Ultimate Light', 'Ultimate Terra Strike', 'Whirlwind Throw', 'Wild Growth', 'Wound Cleansing', 'Wrath of Nature'}
+  },
+  ['Custom'] =  {
+    iconFile = '/images/game/spells/custom',
+    iconSize = {width = 32, height = 32},
+    spellOrder = {'Gold to platin', 'Platin to crystal', 'Platin to gold', 'Crystal to platin'}
+  }
 }
+
+NO_VOCATION = 0
+KNIGHT = 4
+PALADIN = 3
+SORCERER = 1
+DRUID = 2
+ELITE_KNIGHT = 8
+ROYAL_PALADIN = 7
+MASTER_SORCERER = 5
+ELDER_DRUID = 6
+
+ALL_VOCATIONS = {NO_VOCATION, KNIGHT, PALADIN, SORCERER, DRUID, ELITE_KNIGHT, ROYAL_PALADIN, MASTER_SORCERER, ELDER_DRUID}
 
 SpellInfo = {
   ['Default'] = {
@@ -142,6 +153,19 @@ SpellInfo = {
     ['Thunderstorm'] =             {id = 117, words = 'adori mas vis',         exhaustion = 2000,  premium = false, type = 'Conjure', icon = 'thunderstorm',           mana = 430,    level = 28, soul = 3, group = {[3] = 2000},               vocations = {1, 5}},
     ['Holy Missile'] =             {id = 130, words = 'adori san',             exhaustion = 2000,  premium = false, type = 'Conjure', icon = 'holymissile',            mana = 350,    level = 27, soul = 3, group = {[3] = 2000},               vocations = {3, 7}},
     -- newest tibia spells
+    ['Practice Healing'] =         {id = 166, words = 'exura dis',             exhaustion = 1000, premium = false, type = 'Instant', icon = 'practicehealing',         mana = 5,      level = 1, soul = 0, group = {[2] = 1000},                vocations = {NO_VOCATION}},
+    ['Magic Patch'] =              {id = 174, words = 'exura infir',           exhaustion = 1000, premium = false, type = 'Instant', icon = 'magicpatch',              mana = 6,      level = 1, soul = 0, group = {[2] = 1000},                vocations = {SORCERER,  MASTER_SORCERER,  DRUID,  ELDER_DRUID,  PALADIN,  ROYAL_PALADIN}},
+    ['Bruise Bane'] =              {id = 175, words = 'exura infir ico',       exhaustion = 1000, premium = false, type = 'Instant', icon = 'bruisebane',              mana = 10,     level = 1, soul = 0, group = {[1] = 1000},                vocations = {KNIGHT,  ELITE_KNIGHT}},
+    ['Buzz'] =                     {id = 177, words = 'exori infir vis',       exhaustion = 2000, premium = false, type = 'Instant', icon = 'buzz',                    mana = 6,      level = 1, soul = 0, group = {[1] = 2000},                vocations = {SORCERER,  MASTER_SORCERER}},
+    ['Mud Attack'] =               {id = 172, words = 'exori infir tera',      exhaustion = 2000, premium = false, type = 'Instant', icon = 'mudattack',               mana = 6,      level = 1, soul = 0, group = {[1] = 2000},                vocations = {DRUID,  ELDER_DRUID}},
+    ['Apprentice\'s Strike'] =     {id = 169, words = 'exori min flam',        exhaustion = 2000, premium = false, type = 'Instant', icon = 'apprenticesstrike',       mana = 6,      level = 8, soul = 0, group = {[1] = 2000},                vocations = {SORCERER,  DRUID,  MASTER_SORCERER,  ELDER_DRUID}},
+    ['Arrow Call'] =               {id = 176, words = 'exevo infir con',       exhaustion = 2000, premium = false, type = 'Conjure', icon = 'arrowcall',               mana = 10,     level = 1, soul = 0, group = {[3] = 2000},                vocations = {PALADIN,  ROYAL_PALADIN}},
+    ['Lightest Missile Rune'] =    {id = 7,   words = 'adori infir vis',       exhaustion = 2000, premium = false, type = 'Conjure', icon = 'lightestmissilerune',     mana = 6,      level = 1, soul = 0, group = {[3] = 2000},                vocations = {SORCERER,  MASTER_SORCERER,  DRUID,  ELDER_DRUID,  PALADIN,  ROYAL_PALADIN}},
+    ['Light Stone Shower Rune'] =  {id = 116, words = 'adori infir mas tera',  exhaustion = 2000, premium = false, type = 'Conjure', icon = 'lightstoneshowerrune',    mana = 6,      level = 1, soul = 3, group = {[3] = 2000},                vocations = {SORCERER,  MASTER_SORCERER,  DRUID,  ELDER_DRUID,  PALADIN,  ROYAL_PALADIN}},
+    ['Practice Fire Wave'] =       {id = 167, words = 'exevo dis flam hur',    exhaustion = 4000, premium = false, type = 'Instant', icon = 'practicefirewave',        mana = 5,      level = 1, soul = 0, group = {[1] = 2000},                vocations = {NO_VOCATION}},
+    ['Scorch'] =                   {id = 178, words = 'exevo infir flam hur',  exhaustion = 4000, premium = false, type = 'Instant', icon = 'scorch',                  mana = 8,      level = 1, soul = 0, group = {[1] = 2000},                vocations = {SORCERER,  MASTER_SORCERER}},
+    ['Chill Out'] =                {id = 173, words = 'exevo infir frigo hur', exhaustion = 4000, premium = false, type = 'Instant', icon = 'chillout',                mana = 8,      level = 1, soul = 0, group = {[1] = 2000},                vocations = {DRUID,  ELDER_DRUID}}, 
+    --[[,
     ['Summon Paladin Familiar'] =  {id = 171, words = 'utevo gran res sac',    exhaustion = 1800000,premium = true, type = 'Instant', icon = 'summonpaladinfamiliar',  mana = 2000,   level = 200,soul = 0, group = {[3] = 2000},               vocations = {7}},
     ['Summon Knight Familiar'] =   {id = 170, words = 'utevo gran res eq',     exhaustion = 1800000,premium = true, type = 'Instant', icon = 'summonknightfamiliar',   mana = 1000,   level = 200,soul = 0, group = {[3] = 2000},               vocations = {8}},
     ['Summon Druid Familiar'] =    {id = 172, words = 'utevo gran res dru',    exhaustion = 1800000,premium = true, type = 'Instant', icon = 'summondruidfamiliar',    mana = 3000,   level = 200,soul = 0, group = {[3] = 2000},              vocations = {6}},
@@ -155,16 +179,14 @@ SpellInfo = {
     ['Restoration'] =              {id = 103, words = "exura max vita",        exhaustion = 6000,  premium = true,  type = 'Instant', icon = 'restoration',            mana = 260,    level = 300,soul = 0, group = {[2] = 1000},               vocations = {1, 2, 5, 6}},
     ["Nature's Embrace"] =         {id = 101, words = 'exura gran sio',        exhaustion = 60000, premium = true,  type = 'Instant', icon = 'naturesembrace',         mana = 400,    level = 300,soul = 0, group = {[2] = 1000},               vocations = {2, 6}, parameter = "\"Player Name\""},
     ['Divine Dazzle'] =            {id = 101, words = 'exana amp res',         exhaustion = 16000, premium = true,  type = 'Instant', icon = 'divinedazzle',           mana = 80,     level = 250,soul = 0, group = {[3] = 2000},               vocations = {3, 7}},
-
-  }--[[,
-
-  ['Sample'] = {
-    ['Wind Walk'] =                {id = 1, words = 'windwalk',        description = 'Run at enormous speed.',          exhaustion = 2000,  premium = false, type = 'Instant', icon = 1,  mana = 50,     level = 10, soul = 0, group = {[3] = 2000}, vocations = {1, 2}},
-    ['Fire Breath'] =              {id = 2, words = 'firebreath',      description = 'A strong firewave.',              exhaustion = 2000,  premium = false, type = 'Instant', icon = 2,  mana = 350,    level = 27, soul = 0, group = {[1] = 2000}, vocations = {4, 8}},
-    ['Moonglaives'] =              {id = 3, words = 'moonglaives',     description = 'Throw moonglaives around you.',   exhaustion = 2000,  premium = false, type = 'Instant', icon = 3,  mana = 90,     level = 55, soul = 0, group = {[1] = 2000}, vocations = {3, 7}},
-    ['Critical Strike'] =          {id = 4, words = 'criticalstrike',  description = 'Land a critical strike.',         exhaustion = 2000,  premium = false, type = 'Instant', icon = 4,  mana = 350,    level = 27, soul = 0, group = {[1] = 2000}, vocations = {3, 4, 7, 8}},
-    ['Firefly'] =                  {id = 5, words = 'firefly',         description = 'Summon a angry firefly',          exhaustion = 2000,  premium = false, type = 'Instant', icon = 5,  mana = 350,    level = 27, soul = 0, group = {[1] = 2000}, vocations = {1, 2, 5, 6}}
-  }]]
+    ]]
+  },
+  ['Custom'] = {
+    ['Gold to platin'] 	=           {id = 1, words = 'ascendo gold',       	 exhaustion = 500,  premium = false, type = 'Instant', icon = 1,  mana = 15,  level = 8, soul = 0, group = {[3] = 500}, vocations = ALL_VOCATIONS, noLearning=true},
+    ['Platin to crystal'] 	=       {id = 2, words = 'ascendo platinum',     exhaustion = 500,  premium = false, type = 'Instant', icon = 2,  mana = 15,  level = 8, soul = 0, group = {[3] = 500}, vocations = ALL_VOCATIONS, noLearning=true},
+    ['Platin to gold'] 	=           {id = 3, words = 'descendo platinum',    exhaustion = 500,  premium = false, type = 'Instant', icon = 3,  mana = 10,  level = 8, soul = 0, group = {[3] = 500}, vocations = ALL_VOCATIONS, noLearning=true},
+    ['Crystal to platin'] 	=       {id = 4, words = 'descendo crystal',     exhaustion = 500,  premium = false, type = 'Instant', icon = 4,  mana = 10,  level = 8, soul = 0, group = {[3] = 500}, vocations = ALL_VOCATIONS, noLearning=true},
+   }
 }
 
 -- ['const_name'] =       {client_id, TFS_id}
@@ -322,17 +344,31 @@ SpellIcons = {
   ['ultimatehealing']           = {1, 3},
   ['intensehealing']            = {7, 2},
   ['lighthealing']              = {6, 1},
+    -- new
+    ['practicehealing'] = {6, 166},
+    ['magicpatch'] = {6, 174},
+    ['bruisebane'] = {3, 175},
+    ['buzz'] = {29, 177},
+    ['mudattack'] = {35, 172},
+    ['apprenticesstrike'] = {26, 169},
+    ['arrowcall'] = {106, 176},
+    ['lightestmissilerune'] = {73, 7},
+    ['lightstoneshowerrune'] = {65, 116},
+    ['practicefirewave'] = {44, 167},
+    ['scorch'] = {44, 178},
+    ['chillout'] = {45, 173},
 }
 
 VocationNames = {
-  [1] = 'Sorcerer',
-  [2] = 'Druid',
-  [3] = 'Paladin',
-  [4] = 'Knight',
-  [5] = 'Master Sorcerer',
-  [6] = 'Elder Druid',
-  [7] = 'Royal Paladin',
-  [8] = 'Elite Knight'
+    [NO_VOCATION] = 'No Vocation',
+    [KNIGHT] = 'Knight',
+    [PALADIN] = 'Paladin',
+    [SORCERER] = 'Sorcerer',
+    [DRUID] = 'Druid',
+    [ELITE_KNIGHT] = 'Elite Knight',
+    [ROYAL_PALADIN] = 'Royal Paladin',
+    [MASTER_SORCERER] = 'Master Sorcerer',
+    [ELDER_DRUID] = 'Elder Druid',
 }
 
 SpellGroups = {

@@ -14,7 +14,7 @@ SpellListLabel < Label
     color: #ffffff
 
 SpellInfoLabel < Label
-  width: 70
+  width: 90
   font: verdana-11px-monochrome
   text-align: right
   margin-left: 10
@@ -42,16 +42,42 @@ MainWindow
   size: 550 400
   @onEscape: toggle()
 
+  Label
+    id: points
+    anchors.top: parent.top
+    anchors.left: parent.left
+    text-auto-resize: true
+    color: green
+
   TextList
     id: spellList
     vertical-scrollbar: spellsScrollBar
-    anchors.top: parent.top
+    margin-top: 8
+    anchors.top: prev.bottom
     anchors.left: parent.left
-    anchors.bottom: next.top
-    margin-bottom: 10
     padding: 1
     width: 210
+    height: 310
     focusable: false
+
+  Button
+    id: buttonReset
+    !text: tr('Reset')
+    width: 58
+    margin-left: 20
+    anchors.left: prev.right
+    anchors.bottom: parent.bottom
+    @onClick: resetPoints()
+
+  Button
+    id: buttonBuy
+    !text: tr('Learn')
+    width: 58
+    margin-left: 5
+    anchors.left: prev.right
+    anchors.bottom: parent.bottom
+    visible: false
+    @onClick: spellAction()
 
   Button
     id: buttonCancel
@@ -82,9 +108,9 @@ MainWindow
     margin-top: 8
 
   FilterButton
-    id: buttonFilterLevel
-    !text: tr('Level')
-    !tooltip: tr('Hide spells for higher exp. levels')
+    id: buttonFilterLearned
+    !text: tr('Learned')
+    !tooltip: tr('Only show known spells.')
 
   FilterButton
     id: buttonFilterVocation
@@ -123,15 +149,15 @@ MainWindow
     !text: tr('Cooldown') .. ':'
 
   SpellInfoLabel
-    id: labelLevel
+    id: labelAbilityPoints
     anchors.left: spellList.right
     anchors.top: labelCooldown.bottom
-    !text: tr('Level') .. ':'
+    !text: tr('Ability points') .. ':'
 
   SpellInfoLabel
     id: labelMana
     anchors.left: spellList.right
-    anchors.top: labelLevel.bottom
+    anchors.top: labelAbilityPoints.bottom
     !text: tr('Mana') .. ' / ' .. tr('Soul') .. ':'
 
   SpellInfoLabel
@@ -177,14 +203,14 @@ MainWindow
     anchors.top: labelTypeValue.bottom
 
   SpellInfoValueLabel
-    id: labelLevelValue
-    anchors.left: labelLevel.right
+    id: abilityPointValueLabel
+    anchors.left: labelAbilityPoints.right
     anchors.top: labelCooldownValue.bottom
 
   SpellInfoValueLabel
     id: labelManaValue
     anchors.left: labelMana.right
-    anchors.top: labelLevelValue.bottom
+    anchors.top: abilityPointValueLabel.bottom
 
   SpellInfoValueLabel
     id: labelPremiumValue
