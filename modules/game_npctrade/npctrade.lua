@@ -299,7 +299,17 @@ function getSellQuantity(item)
     for i=1,LAST_INVENTORY do
       local inventoryItem = localPlayer:getInventoryItem(i)
       if inventoryItem and inventoryItem:getId() == item:getId() then
-        removeAmount = removeAmount + inventoryItem:getCount()
+    	local description = inventoryItem:getTooltip()
+		local hasRarity = false
+		for _, rarity in ipairs({"LEGENDARY", "EPIC", "RARE", "SPECIAL"}) do
+			if string.find(description:lower(), rarity:lower()) then
+				hasRarity = true
+				break
+			end
+		end
+		if not hasRarity then
+			removeAmount = removeAmount + inventoryItem:getCount()
+		end
       end
     end
   end

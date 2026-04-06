@@ -6,15 +6,17 @@ DEFAULT_LAYOUT = "retro" -- on android it's forced to "mobile", check code bello
 -- If you don't use updater or other service, set it to updater = ""
 Services = {
   website = "http://otclient.ovh", -- currently not used
-  updater = "http://otclient.ovh/api/updater.php",
+  --updater = "http://otclient.ovh/api/updater.php",
   stats = "",
-  crash = "http://otclient.ovh/api/crash.php",
-  feedback = "http://otclient.ovh/api/feedback.php",
+  --crash = "http://otclient.ovh/api/crash.php",
+  --feedback = "http://otclient.ovh/api/feedback.php",
   status = ""
 }
 
 -- Servers accept http login url, websocket login url or ip:port:version
 Servers = {
+  Rising = "rising-continents.com:7171:1098",
+  LocalTestServ = "127.0.0.1:7171:1098",
 --[[  OTClientV8 = "http://otclient.ovh/api/login.php",
   OTClientV8proxy = "http://otclient.ovh/api/login.php?proxy=1",
   OTClientV8c = "otclient.ovh:7171:1099:25:30:80:90",
@@ -27,7 +29,7 @@ Servers = {
 --Server = "ws://otclient.ovh:3000/"
 --Server = "ws://127.0.0.1:88/"
 --USE_NEW_ENERGAME = true -- uses entergamev2 based on websockets instead of entergame
-ALLOW_CUSTOM_SERVERS = true -- if true it shows option ANOTHER on server list
+ALLOW_CUSTOM_SERVERS = false -- if true it shows option ANOTHER on server list
 
 g_app.setName("OTCv8")
 -- CONFIG END
