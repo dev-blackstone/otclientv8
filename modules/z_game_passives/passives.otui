@@ -1,0 +1,66 @@
+PassiveIcon < UIButton
+  size: 32 32
+  image-source: /images/game/spells/defaultspells
+  color: green
+  text-offset: -15 18
+
+  $!on hover !disabled:
+    image-color: white
+  $!on !hover:
+    image-color: #808080
+  $on:
+    image-color: white
+
+
+MainWindow
+  id: passiveWindow
+  !text: tr('Passives')
+  size: 380 300
+  @onEscape: resetWindow(true)
+
+  Label
+    id: points
+    anchors.top: parent.top
+    anchors.left: parent.left
+    text-auto-resize: true
+    color: green
+  
+  TabBarVertical
+    id: passivesTabBar
+    margin-top: 8
+    anchors.top: prev.bottom
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom	
+
+  Panel
+    id: passivesPanel
+    anchors.left: prev.right
+    anchors.top: prev.top
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 15
+
+  Button
+    id:exitButton
+    !text: tr('Exit')
+    width: 64
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    @onClick: resetWindow(true)
+
+  Button
+    id: buttonReset
+    !text: tr('Reset')
+    width: 58
+    anchors.left: passivesPanel.left
+    anchors.bottom: parent.bottom
+    @onClick: sendMyCode("reset")
+
+  Button
+    id:confirmButton
+    !text: tr('Confirm')
+    width: 64
+    margin-left: 4
+    anchors.left: prev.right
+    anchors.bottom: parent.bottom
+    @onClick: confirm()

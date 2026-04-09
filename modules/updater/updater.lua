@@ -52,6 +52,10 @@ local function initAppWindow()
     end, 10)
   end
 end
+  
+local function stripLeadingZeros(s)
+    return s:match("^0*(.*)") ~= "" and s:match("^0*(.*)") or "0"
+end
 
 local function loadModules()
   if loadModulesFunction then
@@ -77,10 +81,10 @@ local function downloadFiles(url, files, index, retries, doneCallback)
   end
   updaterWindow.downloadProgress:setPercent(0)
   updaterWindow.mainProgress:setPercent(math.floor(100 * index / #files))
-  
+
   httpOperationId = HTTP.download(url .. file, file,
     function (file, checksum, err)
-      if not err and checksum ~= file_checksum then
+      if not err and stripLeadingZeros(checksum) ~= stripLeadingZeros(file_checksum) then
         err = "Invalid checksum of: " .. file .. ".\nShould be " .. file_checksum .. ", is: " .. checksum
       end
       if err then
@@ -129,7 +133,7 @@ local function updateFiles(data, keepCurrentFiles)
   -- update files
   for file, checksum in pairs(data["files"]) do
     table.insert(finalFiles, file)
-    if not localFiles[file] or localFiles[file] ~= checksum then
+    if not localFiles[file] or stripLeadingZeros(localFiles[file]) ~= stripLeadingZeros(checksum) then
       table.insert(toUpdate, {file, checksum})
       newFiles = true
     end
@@ -138,7 +142,7 @@ local function updateFiles(data, keepCurrentFiles)
   local binary = nil
   if type(data["binary"]) == "table" and data["binary"]["file"]:len() > 1 then
     local selfChecksum = g_resources.selfChecksum()
-    if selfChecksum:len() > 0 and selfChecksum ~= data["binary"]["checksum"] then
+    if selfChecksum:len() > 0 and stripLeadingZeros(selfChecksum) ~= stripLeadingZeros(data["binary"]["checksum"]) then
       binary = data["binary"]["file"]
       table.insert(toUpdate, {binary, data["binary"]["checksum"]})
     end
@@ -192,7 +196,7 @@ local function updateFiles(data, keepCurrentFiles)
         end
         Updater.abort()
       end
-    end, 100)  
+    end, 500)  
   end)
 end
 

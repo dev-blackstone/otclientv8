@@ -769,12 +769,24 @@ function moveStackableItem(item, toPos)
   if countWindow then
     return
   end
-  if g_keyboard.isCtrlPressed() then
-    g_game.move(item, toPos, item:getCount())
-    return
-  elseif g_keyboard.isShiftPressed() then
-    g_game.move(item, toPos, 1)
-    return
+  local moveDirect = g_settings.getBoolean("moveStacksDirectly")
+
+  if not moveDirect then
+    if g_keyboard.isCtrlPressed() then
+      g_game.move(item, toPos, item:getCount())
+      return
+    elseif g_keyboard.isShiftPressed() then
+      g_game.move(item, toPos, 1)
+      return
+    end
+  else
+    if g_keyboard.isShiftPressed() then
+        g_game.move(item, toPos, 1)
+        return
+    elseif not g_keyboard.isCtrlPressed() then
+        g_game.move(item, toPos, item:getCount())
+        return
+    end
   end
   local count = item:getCount()
 

@@ -1,0 +1,11 @@
+Module
+  name: z_game_passives
+  description: Passive Window
+  author: Blackstone
+  autoload: true
+  sandboxed: true
+  scripts: [ passives ]
+  @onLoad: init()
+  @onUnload: terminate()
+  dependencies:
+  - game_interface

@@ -1,4 +1,4 @@
-local SpelllistProfiles = {'Default', 'Custom'}
+SpelllistProfiles = {'Default', 'Custom'}
 
 spelllistWindow       = nil
 spelllistButton       = nil
@@ -319,11 +319,11 @@ function updateSpellInformation(widget)
 	canUnlearn = not table.contains(unlocked_spells, info.words)
     -- Show button if vocation is ok
 	showLearnButton = table.contains(info.vocations, VocationClientToServer[g_game.getLocalPlayer():getVocation()])
-    print(hasLearned, canUnlearn, info.words)
+    --print(hasLearned, canUnlearn, info.words)
   end
   buySpellButton:setText(hasLearned and "Unlearn" or "Learn")
   buySpellButton:setVisible(showLearnButton)
-  buySpellButton:setEnabled(level <= spell_points and (not hasLearned or canUnlearn))
+  buySpellButton:setEnabled((hasLearned and canUnlearn) or (not hasLearned and level <= spell_points))
 
   nameValueLabel:setText(name)
   formulaValueLabel:setText(formula)

@@ -1,0 +1,11 @@
+Module
+  name: shop_module
+  description: Ingame Shop
+  author: Blackstone
+  sandboxed: true
+  autoload: true
+  scripts: [ shop ]
+  @onLoad: init()
+  @onUnload: terminate()
+  dependencies:
+  - game_interface

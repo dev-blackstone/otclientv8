@@ -10,7 +10,6 @@ HotkeySpellAction < Panel
   icon-color: alpha
   icon-align: left
   icon-clip: 0 0 32 32
-  @onSetup: self:setImageSource(SpelllistSettings['Default'].iconFile)
 
   $focus:
     background: #ffffff22
@@ -117,9 +116,8 @@ MainWindow
 
     TextEdit
       id: field
-      anchors.top: parent.top
+      anchors.top: prev.bottom
       anchors.right: parent.right
-      anchors.bottom: parent.bottom
       anchors.left: prev.right
       margin-left: 5
       padding: 1 4

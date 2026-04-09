@@ -15,12 +15,74 @@ battleButtons = {}
 local ageNumber = 1
 local ages = {}
 
+function stopBattleAttack()
+    g_game.attack(nil)
+    g_game.cancelAttack()
+end
+
+function targetNext()
+  local battlePanel = battlePanel
+  local children = battlePanel:getChildren()
+  local attackedCreature = g_game.getAttackingCreature()
+  local foundCurrent = false
+  local nextValidCreature = nil
+
+  for i = 1, #children do
+    local child = children[i]
+
+    -- Ignore invalid entries
+    if not child.creature or not child:isOn() then
+      goto continue
+    end
+
+    -- Ignore players as targets, but still check if current target is one
+    if child.creature == attackedCreature then
+      foundCurrent = true
+      goto continue
+    end
+
+    if child.creature:isPlayer() then
+      goto continue
+    end
+
+    if foundCurrent then
+      nextValidCreature = child.creature
+      break
+    end
+
+    ::continue::
+  end
+  
+  -- Fallback: no target selected or current target is nil — pick first non-player monster
+  if not nextValidCreature then
+    for i = 1, #children do
+      local child = children[i]
+      if child.creature and child:isOn() and not child.creature:isPlayer() then
+        nextValidCreature = child.creature
+        break
+      end
+    end
+  end
+  if nextValidCreature and nextValidCreature ~= attackedCreature then
+    g_game.attack(nextValidCreature)
+  end
+end
+
+
 function init()  
   g_ui.importStyle('battlebutton')
   battleButton = modules.client_topmenu.addRightGameToggleButton('battleButton', tr('Battle') .. ' (Ctrl+B)', '/images/topbuttons/battle', toggle, false, 2)
   battleButton:setOn(true)
   battleWindow = g_ui.loadUI('battle', modules.game_interface.getRightPanel())
 
+  Keybind.new("Battle", "Target next monster from battle list", { [CHAT_MODE.ON] = "", [CHAT_MODE.OFF] = "Space" }, "", true)
+  Keybind.bind("Battle", "Target next monster from battle list", {
+    {type = KEY_DOWN, callback = targetNext}
+  })
+  Keybind.new("Battle", "Stop attacking", { [CHAT_MODE.ON] = "", [CHAT_MODE.OFF] = "Ctrl+Space" }, "", true)
+  Keybind.bind("Battle", "Stop attacking", {
+    {type = KEY_DOWN, callback = stopBattleAttack}
+  })
   Keybind.new("Windows", "Toggle battle list", "Ctrl+B", "")
   Keybind.bind("Windows", "Toggle battle list", {
     {
@@ -98,6 +160,8 @@ function terminate()
   
   battleButtons = {}
 
+  Keybind.delete("Battle", "Target next monster from battle list")
+  Keybind.delete("Battle", "Stop attacking")
   Keybind.delete("Windows", "Toggle battle list")
 
   battleButton:destroy()

@@ -1,0 +1,154 @@
+MainWindow
+  !text: tr('Shop')
+  size: 550 450
+
+  @onEnter: modules.shop_module.hide()
+  @onEscape: modules.shop_module.hide()
+
+  ScrollableFlatPanel
+    id: superPan
+    anchors.left: parent.left
+    anchors.right: ownTradeScrollBar.left
+    anchors.top: ownTradeScrollBar.top
+    anchors.bottom: ownTradeScrollBar.bottom
+    vertical-scrollbar: ownTradeScrollBar
+
+    Panel
+      anchors.top: parent.top
+      anchors.right: parent.right
+      anchors.left: parent.left
+
+  VerticalScrollBar
+    id: ownTradeScrollBar
+    anchors.top: parent.top
+    anchors.bottom: close.top
+    anchors.right: parent.right
+    margin-bottom: 10
+    step: 14
+    pixels-scroll: true
+    $!on:
+      width: 0
+
+  Label
+    id: points
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    text-auto-resize: true
+
+  Button
+    id: close
+    !text: tr('Cancel')
+    width: 64
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    @onClick: modules.shop_module.hide()
+
+  Button
+    id: buy
+    !text: tr('Claim')
+    width: 64
+    anchors.right: prev.left
+    anchors.bottom: prev.bottom
+    enabled: false
+    @onClick: modules.shop_module.buyItem()
+
+SuperPanel < UICheckBox
+  id: SuperPanel
+  margin-top: 1
+  border-width: 1
+  padding-right: 10
+  padding-left: 10
+  padding-top: 10
+  anchors.top: prev.bottom
+  anchors.right: ownTradeScrollBar.left
+  anchors.left: parent.left
+  @onCheckChange: modules.shop_module.onCheckChange(self)
+
+  UIItem
+    id: itemWidget
+    virtual: true
+    size: 32 32
+    phantom: true
+    margin-left: 9
+    margin-right: 9
+    anchors.top: parent.top
+    anchors.left: parent.left
+
+  Panel
+    id: detailPanel
+    margin-left: 20
+    anchors.left: prev.right
+    anchors.right: parent.right
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+
+    Label
+      text: Description:
+      width: 100
+      anchors.top: parent.top
+      anchors.left: parent.left
+
+    Label
+      id: description
+      anchors.top: prev.top
+      anchors.right: parent.right
+      anchors.left: prev.right
+      text-auto-resize: true
+
+    Label
+      text: Amount:
+      width: 100
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+
+    Label
+      id: count
+      anchors.top: prev.top
+      anchors.right: parent.right
+      anchors.left: prev.right
+      text-auto-resize: true
+
+    Label
+      text: Note:
+      width: 100
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+
+    Label
+      id: note
+      anchors.top: prev.top
+      anchors.right: parent.right
+      anchors.left: prev.right
+      text-auto-resize: true
+
+    Label
+      text: Duration:
+      width: 100
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+
+    Label
+      id: duration
+      anchors.top: prev.top
+      anchors.right: parent.right
+      anchors.left: prev.right
+      text-auto-resize: true
+
+    Label
+      text: Costs:
+      width: 100
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+
+    Label
+      id: cost
+      anchors.top: prev.top
+      anchors.right: parent.right
+      anchors.left: prev.right
+      text-auto-resize: true
+
+  $checked:
+    border-color: #ffffff
+
+  $!checked:
+    border-color: #000000

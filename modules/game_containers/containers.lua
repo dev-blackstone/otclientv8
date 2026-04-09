@@ -49,10 +49,30 @@ function destroy(container)
   end
 end
 
+local function setFrames(item, itemWidget)
+  itemWidget:setImageSource("/images/ui/item")
+  local name = item:getTooltip():lower()
+  if (name) then
+    if (string.find(name, "legendary")) then
+      itemWidget:setImageSource('/images/ui/rarity_gold')
+    elseif (string.find(name, "epic")) then
+      itemWidget:setImageSource('/images/ui/rarity_green')
+    elseif (string.find(name, "special")) then
+      itemWidget:setImageSource('/images/ui/rarity_purple')
+    elseif (string.find(name, "rare")) then
+      itemWidget:setImageSource('/images/ui/rarity_blue')
+    end
+  end
+end
+
 function refreshContainerItems(container)
   for slot=0,container:getCapacity()-1 do
     local itemWidget = container.itemsPanel:getChildById('item' .. slot)
-    itemWidget:setItem(container:getItem(slot))
+    local item = container:getItem(slot)
+    itemWidget:setItem(item)
+    if item then
+        setFrames(item, itemWidget)
+    end
   end
 
   if container:hasPages() then
@@ -182,10 +202,14 @@ function onContainerOpen(container, previousContainer)
   for slot=0,container:getCapacity()-1 do
     local itemWidget = g_ui.createWidget('Item', containerPanel)
     itemWidget:setId('item' .. slot)
-    itemWidget:setItem(container:getItem(slot))
+    local item = container:getItem(slot)
+    itemWidget:setItem(item)
     itemWidget:setMargin(0)
     itemWidget.position = container:getSlotPosition(slot)
 
+    if item then
+        setFrames(item, itemWidget)
+    end
     if not container:isUnlocked() then
       itemWidget:setBorderColor('red')
     end

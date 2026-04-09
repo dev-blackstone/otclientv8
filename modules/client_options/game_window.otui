@@ -26,6 +26,10 @@ OptionPanel
     id: floorShadow
     !text: tr('Floor Shadow')
 
+  OptionCheckBox
+    id: moveStacksDirectly
+    !text: tr('Move item of stacks directly without needing to hold Ctrl')
+
   Label
     id: crosshairLabel
     !text: tr("Crosshair")

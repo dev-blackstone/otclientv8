@@ -1,0 +1,41 @@
+FirstPassive < PassiveIcon
+  margin-top: 10
+  anchors.left: prev.left
+  anchors.top: prev.bottom
+
+NPassive < PassiveIcon
+  anchors.left: prev.right
+  anchors.top: prev.top
+  margin-left: 10
+
+
+TierLabel < Label
+  id: tierLabel
+  font: verdana-11px-monochrome
+  anchors.left: parent.left
+  anchors.top: parent.top
+  anchors.right: parent.right
+
+
+FirstTierPanel < Panel
+  anchors.left: parent.left
+  anchors.top: parent.top
+  anchors.right: parent.right
+  height: 70
+  
+  TierLabel
+    !text: tr('Tier X')
+  
+NTierPanel < Panel
+  anchors.left: parent.left
+  anchors.top: prev.bottom
+  anchors.right: parent.right
+  height: 70
+  
+  TierLabel
+    !text: tr('Tier X')
+  
+
+Panel
+  id: offensivePanel
+  

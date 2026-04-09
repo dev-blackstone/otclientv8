@@ -73,7 +73,7 @@ MainWindow
     id: buttonBuy
     !text: tr('Learn')
     width: 58
-    margin-left: 5
+    margin-left: 4
     anchors.left: prev.right
     anchors.bottom: parent.bottom
     visible: false

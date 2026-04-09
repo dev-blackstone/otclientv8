@@ -27,6 +27,7 @@ local defaultOptions = {
   botSoundVolume = 100,
   enableLights = false,
   floorFading = 500,
+  moveStacksDirectly = false,
   crosshair = 2,
   ambientLight = 100,
   optimizationLevel = 1,
@@ -383,16 +384,23 @@ function setup()
   end
   keybindsPanel.presets.list:setCurrentOption(Keybind.currentPreset)
 
-  local spells = SpelllistSettings["Default"].spellOrder
-  for _, spellName in ipairs(spells) do
-    local spellData = SpellInfo["Default"][spellName]
-    local spellWidget = g_ui.createWidget("HotkeySpellAction", assignSpellWindow.spells.list)
-    spellWidget:setId(spellData.words)
-    spellWidget.spellName = spellName
-    spellWidget.words = spellData.words
-    spellWidget.parameter = spellData.parameter
-    spellWidget:setImageClip(Spells.getImageClip(SpellIcons[spellData.icon][1], "Default"))
-    spellWidget:setText(string.format("%s\n%s", spellName, spellData.words))
+  for _, profile in ipairs(modules.game_spelllist.SpelllistProfiles) do
+      for _, spellName in ipairs(SpelllistSettings[profile].spellOrder) do
+        local spellData = SpellInfo[profile][spellName]
+        if spellData then
+            local spellWidget = g_ui.createWidget("HotkeySpellAction", assignSpellWindow.spells.list)
+            spellWidget:setId(spellData.words)
+            spellWidget.spellName = spellName
+            spellWidget.words = spellData.words
+            spellWidget.parameter = spellData.parameter
+            spellWidget.profile = profile
+            spellWidget:setImageSource(SpelllistSettings[profile].iconFile)
+            spellWidget:setImageClip(Spells.getImageClip(type(spellData.icon) == "number" and spellData.icon or modules.gamelib.SpellIcons[spellData.icon][1], profile))
+            spellWidget:setText(string.format("%s\n%s", spellName, spellData.words))
+         else
+            print("Missing spell settings for '" .. spellName .. "'")
+         end
+      end
   end
 
   assignSpellWindow.spells.list:focusChild(assignSpellWindow.spells.list:getChildByIndex(1))
@@ -1337,7 +1345,8 @@ function assingSpellFocusChange(widget, focusedChild)
   spellWidget.spellName = focusedChild.spellName
   spellWidget.words = focusedChild.words
   spellWidget.parameter = focusedChild.parameter
-  spellWidget:setImageClip(Spells.getImageClip(SpellIcons[SpellInfo["Default"][focusedChild.spellName].icon][1], "Default"))
+  spellWidget.profile = focusedChild.profile
+  spellWidget:setImageClip(Spells.getImageClip(modules.gamelib.SpellIcons[SpellInfo[focusedChild.profile or "Default"][focusedChild.spellName].icon][1], focusedChild.profile or "Default"))
   spellWidget:setText(focusedChild:getText())
 
   assignSpellWindow.parameter.label:setEnabled(focusedChild.parameter)
@@ -2193,7 +2202,7 @@ function filterAssignSpell()
   end
 
   for _, spellWidget in ipairs(spells) do
-    local spell = SpellInfo["Default"][spellWidget.spellName]
+    local spell = SpellInfo[spellWidget.profile][spellWidget.spellName]
     local enabled = true
     local filtered = false
 
@@ -2201,9 +2210,9 @@ function filterAssignSpell()
       enabled = isPremium
     end
 
-    if enabled then
-      enabled = spell.level <= level
-    end
+    --if enabled then
+    --  enabled = spell.level <= level
+    --end
 
     if enabled then
       if table.contains(spell.vocations, vocation) then

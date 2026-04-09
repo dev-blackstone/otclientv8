@@ -23,40 +23,33 @@ local ACTION = {
 
 -- servers may have different id's, change if not working properly (only for protocols 910+)
 local function translateVocation(id) 
-  if id == 1 or id == 11 then
-    return 8 -- ek
-  elseif id == 2 or id == 12 then
-    return 7 -- rp
-  elseif id == 3 or id == 13 then
-    return 5 -- ms
-  elseif id == 4 or id == 14 then
-    return 6 -- ed
-  end
+  return VocationClientToServer[id]
 end
 
 local function isSpell(text) -- returns bool or table (spelldata, param text)
   text = text:lower():trim()
+  for _, profile in ipairs(modules.game_spelllist.SpelllistProfiles) do
+      for spellName, spellData in pairs(modules.gamelib.SpellInfo[profile]) do
+        local words = spellData.words
+        local param = spellData.parameter
+        local data = spellData
+        data.spellName = spellName
+        data.profile = profile
 
-  for spellName, spellData in pairs(SpellInfo['Default']) do
-    local words = spellData.words
-    local param = spellData.parameter
-    local data = spellData
-    data.spellName = spellName
-
-    if not param then
-      if words == text then
-        return {data=data}
+        if not param then
+          if words == text then
+            return {data=data}
+          end
+        else
+          if text:find(words) then
+            text = text:gsub(words, ""):trim()
+            text = text:gsub('"', "")
+            text = text:gsub("'", "")
+            return {data=data, param=text}
+          end
+        end
       end
-    else
-      if text:find(words) then
-        text = text:gsub(words, ""):trim()
-        text = text:gsub('"', "")
-        text = text:gsub("'", "")
-        return {data=data, param=text}
-      end
-    end
   end
-
   return false
 end
 
@@ -704,8 +697,8 @@ function assignText(widget)
         words = spellData.words,
         cd = spellData.exhaustion/1000,
         mana = spellData.mana,
-        source = SpelllistSettings['Default'].iconFile,
-        clip = Spells.getImageClip(SpellIcons[spellData.icon][1], 'Default'),
+        source = SpelllistSettings[spell.profile].iconFile,
+        clip = Spells.getImageClip(type(spellData.icon) == "number" and spellData.icon or modules.gamelib.SpellIcons[spellData.icon][1], spell.profile),
         name = spellData.spellName,
         param = paramText,
         group = spellData.group,
@@ -757,37 +750,40 @@ function assignSpell(widget)
     window.checkPanel:setVisible(false)
   end
 
-  local spells = modules.gamelib.SpellInfo['Default']
-  for spellName, spellData in pairs(spells) do
-    local widget = g_ui.createWidget('SpellPreview', window.spellList)
-    -- radio
-    radio:addWidget(widget)
-    local newGroup = {}
-    for groupId, duration in pairs(spellData.group) do
-      table.insert(newGroup, groupId)
-    end
-    spellData.group = newGroup
-    
-    widget:setId(spellData.id)
-    widget:setText(spellName.."\n"..spellData.words)
-    widget.voc = spellData.vocations
-    widget.param = spellData.parameter
-    widget.source = SpelllistSettings['Default'].iconFile
-    widget.clip = Spells.getImageClip(SpellIcons[spellData.icon][1], 'Default')
-    widget.image:setImageSource(widget.source)
-    widget.image:setImageClip(widget.clip)
+  for _, profile in ipairs(modules.game_spelllist.SpelllistProfiles) do
+      local spellSettings = SpelllistSettings[profile]
+      for spellName, spellData in pairs(modules.gamelib.SpellInfo[profile]) do
+        local widget = g_ui.createWidget('SpellPreview', window.spellList)
+        -- radio
+        radio:addWidget(widget)
+        local newGroup = {}
+        for groupId, duration in pairs(spellData.group) do
+          table.insert(newGroup, groupId)
+        end
+        --spellData.group = newGroup -- BUG: Does overwrite original values
 
-    widget.spellData = {
-      words = spellData.words,
-      cd = spellData.exhaustion/1000,
-      mana = spellData.mana,
-      source = widget.source,
-      clip = widget.clip,
-      name = spellName,
-      param = spellData.parameter,
-      group = spellData.group,
-      id = spellData.id
-    }
+
+        widget:setId(spellData.id)
+        widget:setText(spellName.."\n"..spellData.words)
+        widget.voc = spellData.vocations
+        widget.param = spellData.parameter
+        widget.source = spellSettings.iconFile
+        widget.clip = Spells.getImageClip(type(spellData.icon) == "number" and spellData.icon or modules.gamelib.SpellIcons[spellData.icon][1], profile)
+        widget.image:setImageSource(widget.source)
+        widget.image:setImageClip(widget.clip)
+
+        widget.spellData = {
+          words = spellData.words,
+          cd = spellData.exhaustion/1000,
+          mana = spellData.mana,
+          source = widget.source,
+          clip = widget.clip,
+          name = spellName,
+          param = spellData.parameter,
+          group = newGroup,
+          id = spellData.id
+        }
+      end
   end
 
   -- sort alphabetically
@@ -805,9 +801,10 @@ function assignSpell(widget)
     local vocation = translateVocation(g_game.getLocalPlayer():getVocation())
 
     -- visible
+    local searchText = (window.searchText:getText() or ""):lower()
     local fistVisible = nil
     for i, widget in ipairs(widgets) do
-      local viable = not filter or table.find(widget.voc, vocation) and true or false
+      local viable = (not filter or table.find(widget.voc, vocation) and true or false) and (string.find(widget.spellData.words:lower(), searchText) or string.find(widget.spellData.name:lower(), searchText))
       widget:setVisible(viable)
       if viable and not fistVisible then
         fistVisible = widget
@@ -851,6 +848,7 @@ function assignSpell(widget)
     end
   end
 
+  window.searchText.onTextChange = filterByVocation
   window.checkPanel.tick.onCheckChange = filterByVocation
   filterByVocation(nil, true)
 

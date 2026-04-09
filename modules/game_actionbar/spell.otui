@@ -31,7 +31,7 @@ SpellPreview < UICheckBox
 
 MainWindow
   id: assignSpellWindow
-  size: 275 310
+  size: 275 330
   @onEscape: self:destroy()
 
   SpellPreview
@@ -92,11 +92,36 @@ MainWindow
       checked: true
 
   Label
-    id: paramLabel
+    id: searchLabel
     anchors.top: prev.bottom
     margin-top: 5
     anchors.left: parent.left
-    text: Parameter:
+    !text: tr("Search:")
+    height: 20
+    text-horizontal-auto-resize: true
+    text-offset: 0 3
+    on: false
+
+    $on:
+      color: white
+
+    $!on:
+      color: #c0c0c0
+
+  TextEdit
+    id: searchText
+    anchors.top: prev.top
+    anchors.bottom: prev.bottom
+    anchors.right: parent.right
+    anchors.left: prev.right
+    margin-left: 5
+
+  Label
+    id: paramLabel
+    anchors.top: prev.bottom
+    margin-top: 3
+    anchors.left: parent.left
+    !text: tr("Parameter:")
     height: 20
     text-horizontal-auto-resize: true
     text-offset: 0 3

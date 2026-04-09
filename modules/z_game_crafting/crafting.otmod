@@ -1,0 +1,11 @@
+Module
+  name: z_game_crafting
+  description: Crafting Window
+  author: Blackstone
+  autoload: true
+  sandboxed: true
+  scripts: [ crafting ]
+  @onLoad: init()
+  @onUnload: terminate()
+  dependencies:
+  - game_interface
