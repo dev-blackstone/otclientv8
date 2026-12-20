@@ -1,0 +1,14 @@
+# RC client skin (dev tool)
+
+Draws the Rising Continents look into the `retro` layout images from the design system's colour tokens
+(`tokens.json`, copied from the "Rising Continents" design system). No dependencies, Node 18+.
+
+    node tools/rc-skin/build.mjs                  # rewrite layouts/retro/images/{ui,options} + data/images/ui/button_gold.png
+    node tools/rc-skin/build.mjs --sheet out.png  # also a before/after contact sheet
+    node tools/rc-skin/build.mjs --out <dir>      # write to a folder instead (for the design system's asset group)
+
+- Frames (windows, mini-windows, panels, buttons, tabs, fields, slots, bars) are drawn in the web
+  components' style; icon sheets (scrollbar, arrows, miniwindow buttons, spinbox...) are recoloured.
+- Each image keeps the retro image's name, size, slice borders and state rows, so no `.otui` geometry changes.
+- `source/` keeps the original grey images; recolouring always starts from them, so reruns give the same files.
+- Images with a 1px slice border (`textedit`, `panel_flat`...) stay flat: an inner bevel would tile across the widget.
