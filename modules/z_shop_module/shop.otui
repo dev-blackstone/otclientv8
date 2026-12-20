@@ -43,7 +43,7 @@ MainWindow
     anchors.bottom: parent.bottom
     @onClick: modules.shop_module.hide()
 
-  Button
+  PrimaryButton
     id: buy
     !text: tr('Claim')
     width: 64
@@ -148,7 +148,7 @@ SuperPanel < UICheckBox
       text-auto-resize: true
 
   $checked:
-    border-color: #ffffff
+    border-color: #e6c36a
 
   $!checked:
     border-color: #000000

@@ -69,7 +69,7 @@ MainWindow
     anchors.bottom: parent.bottom
     @onClick: resetPoints()
 
-  Button
+  PrimaryButton
     id: buttonBuy
     !text: tr('Learn')
     width: 58

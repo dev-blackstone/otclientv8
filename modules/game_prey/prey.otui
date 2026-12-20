@@ -12,7 +12,7 @@ LockedPreyPanel < Panel
     anchors.left: parent.left
     anchors.right: parent.right
     height: 64
-    background-color: #1c4161
+    background-color: #3a3125
     margin-top: 3
     @onClick: modules.game_shop.show()
 
@@ -36,7 +36,7 @@ LockedPreyPanel < Panel
     anchors.left: parent.left
     anchors.right: parent.right
     height: 64
-    background-color: #1c4161
+    background-color: #3a3125
     margin-top: 7
     @onClick: modules.game_shop.show()
 
@@ -161,7 +161,7 @@ NoCreaturePanel < Panel
     anchors.left: parent.left
     anchors.right: parent.right
     height: 20
-    background-color: #262626
+    background-color: #201e1b
     border: 1 black 
     id: noBonusIcon
     @onHoverChange: modules.game_prey.onHover(self)
@@ -303,7 +303,7 @@ CreatureAndBonus < Panel
     anchors.left: parent.left
     anchors.right: parent.right
     height: 20
-    background-color: #C28400   
+    background-color: #8f6d24   
 
 BonusReroll < FlatPanel
   padding: 2
@@ -420,7 +420,7 @@ RerollButton < FlatPanel
       anchors.right: parent.right
       height: 15
       text-align: center
-      background-color: #C28400
+      background-color: #8f6d24
 
     UIButton
       id: rerollButton
@@ -481,7 +481,7 @@ GoldLabel < FlatPanel
 
 PreyCreatureBox < UICheckBox
   border-width: 1
-  border-color: #ffffff
+  border-color: #e6c36a
   padding: 3
   @onClick: modules.game_prey.onItemBoxChecked(self)
 
@@ -493,14 +493,14 @@ PreyCreatureBox < UICheckBox
     margin-top: 3
 
   $checked on:
-    border-color: #ffffff
+    border-color: #e6c36a
 
   $!checked:
     border-color: alpha
 
   $!on:
     image-color: #ffffff88
-    color: #aaaaaa88
+    color: #a39c9188
 
 SlotPanel < Panel
   size: 210 320
@@ -610,7 +610,7 @@ MainWindow
     tooltip: Go to the Store to get more Prey Wildcards!
     image-source: /images/topbuttons/shop
     image-clip: 0 0 20 20
-    background-color: #17354e
+    background-color: #3a3125
     @onClick: modules.game_shop.show()
 
     $pressed:
@@ -661,7 +661,7 @@ PreyCreature < Panel
     anchors.bottom: parent.bottom
     margin-bottom: 2
     height: 6
-    background-color: #C28400
+    background-color: #8f6d24
     phantom: false    
 
 PreyTracker < MiniWindow

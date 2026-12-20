@@ -16,7 +16,7 @@ MarketTabBarButton < TabBarButton
     color: #ffffff
 
   $on !checked:
-    color: #f55e5e
+    color: #ef6a54
 
 MarketRightTabBar < TabBar
 MarketRightTabBarPanel < TabBarPanel
@@ -24,7 +24,7 @@ MarketRightTabBarButton < TabBarButton
   size: 20 25
   font: verdana-11px-rounded
   text-offset: 0 2
-  color: #929292
+  color: #a39c91
 
   $first:
     anchors.right: parent.right
@@ -41,4 +41,4 @@ MarketRightTabBarButton < TabBarButton
     color: #ffffff
 
   $on !checked:
-    color: #f55e5e
+    color: #ef6a54

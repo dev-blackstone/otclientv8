@@ -166,7 +166,7 @@ EnterGameWindow
     anchors.top: prev.bottom
     margin-top: 9
 
-  Button
+  PrimaryButton
     !text: tr('Login')
     anchors.left: parent.left
     anchors.right: parent.right

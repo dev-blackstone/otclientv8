@@ -1,5 +1,5 @@
 Panel
-  background-color: #22283399
+  background-color: #17151399
   margin: 1
 
   Table
@@ -14,9 +14,9 @@ Panel
     margin-right: 8
     padding: 1
     focusable: false
-    background-color: #222833
+    background-color: #171513
     border-width: 1
-    border-color: #191f27
+    border-color: #070605
     table-data: myHistoryTableData
     row-style: OfferTableRow
     column-style: OfferTableColumn

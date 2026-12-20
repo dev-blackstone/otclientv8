@@ -1,34 +1,34 @@
 OfferTableRow < TableRow
   font: verdana-11px-monochrome
-  color: #cccccc
+  color: #a39c91
   height: 15
 
 OfferTableColumn < TableColumn
   font: verdana-11px-monochrome
   background-color: alpha
   text-offset: 5 0
-  color: #cccccc
+  color: #a39c91
   width: 80
 
 OfferTableWarningColumn < OfferTableColumn
-  color: #e03d3d
+  color: #ef6a54
 
 OfferTableHeaderRow < TableHeaderRow
   font: verdana-11px-monochrome
-  color: #cccccc
+  color: #a39c91
   height: 20
 
 OfferTableHeaderColumn < SortableTableHeaderColumn
   font: verdana-11px-monochrome
   text-offset: 2 0
-  color: #cccccc
+  color: #a39c91
 
   $focus:
-    background-color: #294f6d
+    background-color: #3a3125
     color: #ffffff
 
 Panel
-  background-color: #22283399
+  background-color: #17151399
   margin: 1
 
   Button
@@ -60,9 +60,9 @@ Panel
     margin-right: 6
     padding: 1
     focusable: false
-    background-color: #222833
+    background-color: #171513
     border-width: 1
-    border-color: #191f27
+    border-color: #070605
     table-data: sellingTableData
     row-style: OfferTableRow
     column-style: OfferTableColumn
@@ -133,9 +133,9 @@ Panel
     height: 115
     padding: 1
     focusable: false
-    background-color: #222833
+    background-color: #171513
     border-width: 1
-    border-color: #191f27
+    border-color: #070605
     table-data: buyingTableData
     row-style: OfferTableRow
     column-style: OfferTableColumn

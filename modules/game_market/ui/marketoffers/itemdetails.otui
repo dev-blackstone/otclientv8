@@ -1,7 +1,7 @@
 DetailsTableRow < TableRow
   font: verdana-11px-monochrome
   focusable: true
-  color: #cccccc
+  color: #a39c91
   height: 45
   focusable: false
   padding: 2
@@ -12,12 +12,12 @@ DetailsTableColumn < TableColumn
   font: verdana-11px-monochrome
   background-color: alpha
   text-offset: 2 2
-  color: #cccccc
+  color: #a39c91
   width: 100
   focusable: false
 
 Panel
-  background-color: #22283399
+  background-color: #17151399
   margin: 1
 
   Table
@@ -32,9 +32,9 @@ Panel
     margin-right: 6
     padding: 1
     focusable: false
-    background-color: #222833
+    background-color: #171513
     border-width: 1
-    border-color: #191f27
+    border-color: #070605
     table-data: detailsTableData
     row-style: DetailsTableRow
     column-style: DetailsTableColumn

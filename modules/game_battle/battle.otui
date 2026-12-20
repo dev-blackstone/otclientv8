@@ -4,7 +4,7 @@ BattleIcon < UICheckBox
   image-rect: 0 0 20 20
 
   $hover !disabled:
-    color: #cccccc
+    color: #a39c91
 
   $!checked:
     image-clip: 0 0 20 20

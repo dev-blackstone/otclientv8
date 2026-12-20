@@ -11,13 +11,13 @@ OptionCheckBox < OptionContainer
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
     text-horizontal-auto-resize: true
-    color: #c0c0c0
+    color: #a39c91
     @onCheckChange: self:getParent():setChecked(self:isChecked()) modules.client_options.presetOption(self, self:getParent():getId(), self:isChecked())
 
 OptionSimpleCheckBox < CheckBox
   text-horizontal-auto-resize: true
   font: verdana-11px-monochrome
-  color: #c0c0c0
+  color: #a39c91
   @onCheckChange: modules.client_options.presetOption(self, self:getId(), self:isChecked())
 
 OptionScrollbar < HorizontalScrollBar

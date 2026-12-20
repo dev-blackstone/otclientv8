@@ -1,0 +1,7 @@
+// Rising Continents: the single gold primary action of a view (design system "Button", .btn.gold).
+PrimaryButton < Button
+  color: #1a1206
+  image-source: /images/ui/button_gold
+
+  $disabled:
+    color: #1a120688

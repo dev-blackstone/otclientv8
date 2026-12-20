@@ -56,7 +56,7 @@ MainWindow
     anchors.bottom: parent.bottom
     @onClick: sendMyCode("reset")
 
-  Button
+  PrimaryButton
     id:confirmButton
     !text: tr('Confirm')
     width: 64

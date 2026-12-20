@@ -8,7 +8,7 @@ MainWindow
   Label
     font: verdana-11px-monochrome
     text-align: center
-    color: #c0c0c0
+    color: #a39c91
     text: Mode: "Chat On"
   
   FlatPanel
@@ -16,19 +16,19 @@ MainWindow
     height: 33
     font: verdana-11px-monochrome
     text-align: center
-    color: #c0c0c0
+    color: #a39c91
   
   Label
     id: info
     font: verdana-11px-monochrome
-    color: #c0c0c0
+    color: #a39c91
     text-wrap: true
     text-auto-resize: true
   
   Label
     id: alone
     font: verdana-11px-monochrome
-    color: #c0c0c0
+    color: #a39c91
     !text: tr("This action must be bound to a single key.")
     visible: false
   
@@ -36,7 +36,7 @@ MainWindow
     id: used
     font: verdana-11px-monochrome
     text-align: center
-    color: #f75f5f
+    color: #ef6a54
     !text: tr("This hotkey is already in use.")
     visible: false
 

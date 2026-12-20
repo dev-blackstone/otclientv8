@@ -15,7 +15,7 @@ StaticMainWindow
   ProgressBar
     id: mainProgress
     height: 15
-    background-color: #4444ff
+    background-color: #5470ff
     margin-bottom: 5
     margin-top: 5
 
@@ -29,7 +29,7 @@ StaticMainWindow
   ProgressBar
     id: downloadProgress
     height: 15
-    background-color: #4444ff
+    background-color: #5470ff
     margin-bottom: 5
     margin-top: 5
     visible: false

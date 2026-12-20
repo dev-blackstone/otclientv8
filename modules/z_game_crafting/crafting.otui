@@ -10,9 +10,9 @@ CraftingEntry < Panel
   size: 36 36
   phantom: false
   focusable:true
-  background-color: #302f2f
+  background-color: #2c2926
   $focus:
-    background-color: #424040
+    background-color: #3a3125
     color: #ffffff
 
   UIItem
@@ -59,7 +59,7 @@ MainWindow
       anchors.bottom: parent.bottom
       anchors.right: parent.right
       margin-top: 10
-      background-color: #302f2f
+      background-color: #2c2926
       focusable: false
   
     VerticalScrollBar
@@ -219,7 +219,7 @@ MainWindow
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     @onClick: resetWindow(true)
-  Button
+  PrimaryButton
     id:craftButton
     !text: tr('Craft')
     width: 64

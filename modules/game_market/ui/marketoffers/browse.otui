@@ -2,7 +2,7 @@ MarketItemBox < UICheckBox
   id: itemBox
   border-width: 1
   border-color: #000000
-  color: #aaaaaa
+  color: #a39c91
   text-align: center
 
   Item
@@ -16,17 +16,17 @@ MarketItemBox < UICheckBox
     margin: 1
 
   $checked:
-    border-color: #ffffff
+    border-color: #e6c36a
 
   $hover !checked:
-    border-color: #aaaaaa
+    border-color: #8f6d24
 
   $disabled:
     image-color: #ffffff88
-    color: #aaaaaa88
+    color: #a39c9188
 
 Panel
-  background-color: #22283399
+  background-color: #17151399
   margin: 1
 
   MarketComboBox
@@ -48,7 +48,7 @@ Panel
     margin-left: 3
 
     $disabled:
-      color: #aaaaaa44
+      color: #a39c9144
 
   MarketButtonBox
     id: filterLevel
@@ -84,7 +84,7 @@ Panel
     margin-left: 3
 
     $disabled:
-      color: #aaaaaa44
+      color: #a39c9144
 
   MarketButtonBox
     id: filterDepot

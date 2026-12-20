@@ -83,7 +83,7 @@ Panel
     width: 105
 
     $disabled:
-      color: #aaaaaa44
+      color: #a39c9144
 
   Label
     id: totalPriceLabel
@@ -105,7 +105,7 @@ Panel
     focusable: true
 
     $disabled:
-      color: #aaaaaa44
+      color: #a39c9144
 
   Label
     id: piecePriceLabel
@@ -127,7 +127,7 @@ Panel
     focusable: true
 
     $disabled:
-      color: #aaaaaa44
+      color: #a39c9144
 
   Label
     id: amountLabel

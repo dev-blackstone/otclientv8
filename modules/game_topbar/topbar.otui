@@ -16,7 +16,7 @@ StatsPanel < Panel
     anchors.top: states.top
     anchors.bottom: states.bottom
     margin-left: 7
-    background-color: #0060d5
+    background-color: #5470ff
 
   FlatPanel
     id: states

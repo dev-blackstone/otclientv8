@@ -9,14 +9,14 @@ MainWindow
   Label
     !text: tr("Text:")
     font: verdana-11px-monochrome
-    color: #c0c0c0
+    color: #a39c91
   
   TextEdit
     id: field
     height: 16
     padding: 1 4
     font: verdana-11px-monochrome
-    color: #c0c0c0
+    color: #a39c91
   
   OptionCheckBox
     id: auto

@@ -16,7 +16,7 @@ CharacterWidget < UIWidget
 
   Label
     id: name
-    color: #bbbbbb
+    color: #a39c91
     anchors.top: parent.top
     anchors.left: parent.left
     font: verdana-11px-monochrome
@@ -29,7 +29,7 @@ CharacterWidget < UIWidget
 
   Label
     id: worldName
-    color: #bbbbbb
+    color: #a39c91
     anchors.top: parent.top
     anchors.right: parent.right
     margin-right: 5
@@ -56,7 +56,7 @@ StaticMainWindow
 
   TextList
     id: characters
-    background-color: #565656
+    background-color: #3a3125
     anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: characterListScrollBar.left
@@ -92,7 +92,7 @@ StaticMainWindow
     text-auto-resize: true
 
     $on:
-      color: #FF0000
+      color: #ef6a54
 
   HorizontalSeparator
     id: separator
@@ -115,7 +115,7 @@ StaticMainWindow
       !text: tr('Auto reconnect: On')
       image-color: green
 
-  Button
+  PrimaryButton
     id: buttonOk
     !text: tr('Ok')
     width: 64

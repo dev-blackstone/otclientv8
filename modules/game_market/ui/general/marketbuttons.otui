@@ -1,6 +1,6 @@
 MarketButtonBox < ButtonBoxRounded
   font: verdana-11px-rounded
-  color: #f55e5ebb
+  color: #ef6a54bb
   size: 106 22
   text-offset: 0 2
   text-align: center

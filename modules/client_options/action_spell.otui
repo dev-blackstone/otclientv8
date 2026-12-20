@@ -2,7 +2,7 @@ HotkeySpellAction < Panel
   height: 32
   image-size: 32 32
   font: verdana-11px-monochrome
-  color: #c0c0c0
+  color: #a39c91
   text-align: left
   text-offset: 35 0
   background: alpha
@@ -13,7 +13,7 @@ HotkeySpellAction < Panel
 
   $focus:
     background: #ffffff22
-    color: #f4f4f4
+    color: #dfdfdf
   
   $!on:
     icon-color: #ffffff
@@ -74,7 +74,7 @@ MainWindow
       anchors.verticalCenter: parent.verticalCenter
       !text: tr('Only show available spells')
       text-horizontal-auto-resize: true
-      color: #c0c0c0
+      color: #a39c91
       @onCheckChange: self:getParent():setChecked(self:isChecked())
   
   Panel
@@ -87,7 +87,7 @@ MainWindow
       anchors.left: parent.left
       width: 66
       font: verdana-11px-monochrome
-      color: #c0c0c0
+      color: #a39c91
       !text: tr("Search:")
 
     TextEdit
@@ -99,7 +99,7 @@ MainWindow
       margin-left: 5
       padding: 1 4
       font: verdana-11px-monochrome
-      color: #c0c0c0
+      color: #a39c91
   
   Panel
     id: parameter
@@ -110,7 +110,7 @@ MainWindow
       anchors.verticalCenter: parent.verticalCenter
       anchors.left: parent.left
       font: verdana-11px-monochrome
-      color: #c0c0c0
+      color: #a39c91
       !text: tr("Parameter:")
       enabled: false
 
@@ -122,7 +122,7 @@ MainWindow
       margin-left: 5
       padding: 1 4
       font: verdana-11px-monochrome
-      color: #c0c0c0
+      color: #a39c91
       enabled: false
 
   HorizontalSeparator
