@@ -70,6 +70,7 @@ local defaultOptions = {
 
   antialiasing = true,
   floorShadow = true,
+  hdSprites = false,
 
   autoSwitchPreset = true
 }

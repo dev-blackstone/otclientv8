@@ -21,6 +21,12 @@ OptionPanel
     id: antialiasing
     !text: tr('Antialiasing')
 
+  OptionCheckBox
+    id: hdSprites
+    !text: tr('HD sprites (applies at next login)')
+    !tooltip: tr('Smooths all items, creatures and effects to double resolution (xBR upscaling). Uses more graphics memory.')
+    @onSetup: self:setEnabled(g_sprites.setUpscale ~= nil)
+
   Label
     margin-top: 12
     id: optimizationLevelLabel
