@@ -135,3 +135,6 @@ _ReSharper*/
 
 # JetBrain tools
 /.idea
+
+# ui preview runtime (junctions + exe)
+tools/ui-preview/run/
