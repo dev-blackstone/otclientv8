@@ -49,11 +49,18 @@ public:
     int getSpritesCount() { return m_spritesCount; }
 
     ImagePtr getSpriteImage(int id);
+    // the sprite as stored in the file (32x32), also when it is upscaled for drawing
+    ImagePtr getSpriteImageBase(int id);
     bool isLoaded() { return m_loaded; }
 
     int spriteSize() { return m_spriteSize; }
     float getOffsetFactor() const { return static_cast<float>(m_spriteSize) / 32.0f; }
     bool isHdMod() const { return m_isHdMod; }
+
+    // HD sprites without an HD pack: xBR-upscale the .spr sprites to 64x64 when they are first
+    // drawn. Takes effect at the next loadSpr (things are reloaded at every login).
+    void setUpscale(bool upscale) { m_upscale = upscale; }
+    bool isUpscaled() { return m_upscaled; }
 
 private:
     bool loadCasualSpr(std::string file);
@@ -63,6 +70,9 @@ private:
     ImagePtr getSpriteImageHd(int id);
     bool m_loaded = false;
     bool m_isHdMod = false;
+    bool m_upscale = false;
+    bool m_upscaled = false;
+    int m_fileSpriteSize = 32;
     uint32 m_signature;
     int m_spritesCount;
     int m_spritesOffset;

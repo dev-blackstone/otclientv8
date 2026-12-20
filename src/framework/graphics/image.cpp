@@ -28,6 +28,8 @@
 #include <framework/graphics/apngloader.h>
 #include <framework/util/qrcodegen.h>
 #include <client/spritemanager.h>
+#include <algorithm>
+#include <cmath>
 
 Image::Image(const Size& size, int bpp, uint8 *pixels)
 {
@@ -154,6 +156,82 @@ ImagePtr Image::upscale()
         }
     }
 
+    return newImage;
+}
+
+namespace {
+    // 0 = transparent, otherwise rgb + 1, so equal colours compare equal
+    inline uint32_t xbrKey(const uint8* p)
+    {
+        return p[3] ? (((uint32_t)p[0] << 16) | ((uint32_t)p[1] << 8) | p[2]) + 1 : 0;
+    }
+
+    // colour distance in YUV plus alpha, weighted like the xBR shaders
+    inline float xbrDist(const uint8* a, const uint8* b)
+    {
+        float r = (float)a[0] - b[0], g = (float)a[1] - b[1], bl = (float)a[2] - b[2];
+        float y = std::abs(0.299f * r + 0.587f * g + 0.114f * bl);
+        float u = std::abs(-0.169f * r - 0.331f * g + 0.5f * bl);
+        float v = std::abs(0.5f * r - 0.419f * g - 0.081f * bl);
+        return 48.f * y + 7.f * u + 6.f * v + 48.f * std::abs((float)a[3] - b[3]);
+    }
+}
+
+void Image::xbr2x(Image& src, const Rect& area, Image& dst, const Point& dstPos, bool blend)
+{
+    VALIDATE(src.m_bpp == 4 && dst.m_bpp == 4);
+    const int x0 = area.left(), y0 = area.top(), w = area.width(), h = area.height();
+    auto px = [&](int x, int y) -> uint8* {
+        x = std::max(0, std::min(w - 1, x));
+        y = std::max(0, std::min(h - 1, y));
+        return src.getPixel(x0 + x, y0 + y);
+    };
+    static const int corners[4][2] = { { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } };
+
+    for (int y = 0; y < h; ++y) {
+        for (int x = 0; x < w; ++x) {
+            uint8* E = px(x, y);
+            const int ox = dstPos.x + 2 * x, oy = dstPos.y + 2 * y;
+            dst.setPixel(ox, oy, E);
+            dst.setPixel(ox + 1, oy, E);
+            dst.setPixel(ox, oy + 1, E);
+            dst.setPixel(ox + 1, oy + 1, E);
+
+            const uint32_t kE = xbrKey(E);
+            for (auto& c : corners) {
+                const int sx = c[0], sy = c[1];
+                auto n = [&](int dx, int dy) { return px(x + dx * sx, y + dy * sy); };
+                uint8 *F = n(1, 0), *H = n(0, 1);
+                if (kE == xbrKey(F) || kE == xbrKey(H))
+                    continue;
+                uint8 *I = n(1, 1), *C = n(1, -1), *G = n(-1, 1), *D = n(-1, 0), *B = n(0, -1);
+                uint8 *F4 = n(2, 0), *H5 = n(0, 2), *I4 = n(2, 1), *I5 = n(1, 2);
+                float edgeE = xbrDist(E, C) + xbrDist(E, G) + xbrDist(I, F4) + xbrDist(I, H5) + 4.f * xbrDist(H, F);
+                float edgeI = xbrDist(H, D) + xbrDist(H, I5) + xbrDist(F, I4) + xbrDist(F, B) + 4.f * xbrDist(E, I);
+                if (edgeE >= edgeI)
+                    continue;
+
+                uint8* P = xbrDist(E, F) <= xbrDist(E, H) ? F : H;
+                uint8* o = dst.getPixel(ox + (sx > 0 ? 1 : 0), oy + (sy > 0 ? 1 : 0));
+                if (!blend) {
+                    memcpy(o, P, 4);
+                    continue;
+                }
+                // 50% blend, weighted by alpha so edges against transparency stay clean
+                const int a0 = E[3], a1 = P[3];
+                for (int k = 0; k < 3; ++k)
+                    o[k] = (a0 + a1) ? (uint8)((E[k] * a0 + P[k] * a1) / (a0 + a1)) : 0;
+                o[3] = (uint8)((a0 + a1 + 1) / 2);
+            }
+        }
+    }
+}
+
+ImagePtr Image::upscaleXbr(bool blend)
+{
+    VALIDATE(m_bpp == 4);
+    auto newImage = std::make_shared<Image>(m_size * 2);
+    xbr2x(*this, Rect(Point(0, 0), m_size), *newImage, Point(0, 0), blend);
     return newImage;
 }
 

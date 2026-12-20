@@ -40,6 +40,11 @@ public:
     void blit(const Point& dest, const ImagePtr& other);
     void paste(const ImagePtr& other);
     ImagePtr upscale();
+    // 2x pixel-art upscale (2xBR level 1); blend=false picks a neighbour instead of mixing
+    // colours, for outfit masks that must keep their exact mask colours
+    ImagePtr upscaleXbr(bool blend = true);
+    // xBR-upscales `area` of src into dst at dstPos; pixels outside `area` are never read
+    static void xbr2x(Image& src, const Rect& area, Image& dst, const Point& dstPos, bool blend = true);
     void resize(const Size& size) { m_size = size; m_pixels.resize(size.area() * m_bpp, 0); }
     bool nextMipmap();
     void cutBottomRight(int widthCut, int heightCut);

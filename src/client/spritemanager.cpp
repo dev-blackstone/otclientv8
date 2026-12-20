@@ -47,6 +47,8 @@ bool SpriteManager::loadSpr(std::string file)
     m_spritesCount = 0;
     m_signature = 0;
     m_loaded = false;
+    m_isHdMod = false;
+    m_upscaled = false;
     m_sprites.clear();
 
     auto cwmFile = g_resources.guessFilePath(file, "cwm");
@@ -307,14 +309,26 @@ ImagePtr SpriteManager::getSpriteImage(int id)
     if (m_isHdMod) {
         return getSpriteImageHd(id);
     }
-    else {
+
+    ImagePtr image = getSpriteImageCasual(id);
+    if (image && m_upscaled)
+        image = image->upscaleXbr();
+    return image;
+}
+
+ImagePtr SpriteManager::getSpriteImageBase(int id)
+{
+    if (m_upscaled)
         return getSpriteImageCasual(id);
-    }
+    return getSpriteImage(id);
 }
 
 bool SpriteManager::loadCasualSpr(std::string file)
 {
-    m_spriteSize = 32u;
+    // sprites in the file are 32x32; with upscaling on, the engine works at 64 (like a .cwm HD pack)
+    m_fileSpriteSize = 32;
+    m_upscaled = m_upscale;
+    m_spriteSize = m_upscaled ? 64 : 32;
     try {
         file = g_resources.guessFilePath(file, "spr");
 
@@ -383,7 +397,7 @@ bool SpriteManager::loadCwmSpr(std::string file)
 ImagePtr SpriteManager::getSpriteImageCasual(int id)
 {
     try {
-        int spriteDataSize = m_spriteSize * m_spriteSize * 4;
+        int spriteDataSize = m_fileSpriteSize * m_fileSpriteSize * 4;
 
         if (!m_sprites.empty()) {
             if (id >= (int)m_sprites.size())
@@ -402,7 +416,7 @@ ImagePtr SpriteManager::getSpriteImageCasual(int id)
 
             bool hasAlpha = (buffer[1] == 1);
 
-            auto image = std::make_shared<Image>(Size(m_spriteSize, m_spriteSize));
+            auto image = std::make_shared<Image>(Size(m_fileSpriteSize, m_fileSpriteSize));
             uint8* pixels = image->getPixelData();
             int writePos = 0;
 
@@ -451,7 +465,7 @@ ImagePtr SpriteManager::getSpriteImageCasual(int id)
 
         uint16 pixelDataSize = m_spritesFile->getU16();
 
-        auto image = std::make_shared<Image>(Size(m_spriteSize, m_spriteSize));
+        auto image = std::make_shared<Image>(Size(m_fileSpriteSize, m_fileSpriteSize));
 
         uint8* pixels = image->getPixelData();
         int writePos = 0;

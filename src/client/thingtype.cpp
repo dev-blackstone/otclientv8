@@ -764,40 +764,73 @@ const TexturePtr& ThingType::getTexture(int animationPhase)
 
         int indexSize = textureLayers * m_numPatternX * m_numPatternY * m_numPatternZ;
         Size textureSize = getBestTextureDimension(m_size.width(), m_size.height(), indexSize);
+        int framesPerRow = textureSize.width() / m_size.width();
+        auto framePosOf = [&](int frameIndex, int size) {
+            return Point(frameIndex % framesPerRow * m_size.width(), frameIndex / framesPerRow * m_size.height()) * size;
+        };
+
+        // HD sprites by upscaling: build the frames from the 32px file sprites, then xBR each
+        // whole frame, so the sprites of big objects are smoothed as one picture without seams
+        bool upscale = g_sprites.isUpscaled();
+        int buildSize = upscale ? spriteSize / 2 : spriteSize;
         ImagePtr fullImage;
 
         if(useCustomImage)
             fullImage = Image::load(m_customImage);
         else
-            fullImage = std::make_shared<Image>(textureSize * spriteSize);
+            fullImage = std::make_shared<Image>(textureSize * buildSize);
 
         m_texturesFramesRects[animationPhase].resize(indexSize);
         m_texturesFramesOriginRects[animationPhase].resize(indexSize);
         m_texturesFramesOffsets[animationPhase].resize(indexSize);
 
-        for(int z = 0; z < m_numPatternZ; ++z) {
-            for(int y = 0; y < m_numPatternY; ++y) {
-                for(int x = 0; x < m_numPatternX; ++x) {
-                    for(int l = 0; l < numLayers; ++l) {
-                        bool spriteMask = (m_category == ThingCategoryCreature && l > 0);
-                        int frameIndex = getTextureIndex(l % textureLayers, x, y, z);
-                        Point framePos = Point(frameIndex % (textureSize.width() / m_size.width()) * m_size.width(),
-                                               frameIndex / (textureSize.width() / m_size.width()) * m_size.height()) * spriteSize;
-
-                        if (!useCustomImage) {
+        if (!useCustomImage) {
+            for(int z = 0; z < m_numPatternZ; ++z) {
+                for(int y = 0; y < m_numPatternY; ++y) {
+                    for(int x = 0; x < m_numPatternX; ++x) {
+                        for(int l = 0; l < numLayers; ++l) {
+                            bool spriteMask = (m_category == ThingCategoryCreature && l > 0);
+                            Point framePos = framePosOf(getTextureIndex(l % textureLayers, x, y, z), buildSize);
                             for (int h = 0; h < m_size.height(); ++h) {
                                 for (int w = 0; w < m_size.width(); ++w) {
                                     uint spriteIndex = getSpriteIndex(w, h, spriteMask ? 1 : l, x, y, z, animationPhase);
-                                    ImagePtr spriteImage = g_sprites.getSpriteImage(m_spritesIndex[spriteIndex]);
+                                    ImagePtr spriteImage = g_sprites.getSpriteImageBase(m_spritesIndex[spriteIndex]);
                                     if (!spriteImage) {
                                         continue;
                                     }
                                     Point spritePos = Point(m_size.width() - w - 1,
-                                                            m_size.height() - h - 1) * spriteSize;
+                                                            m_size.height() - h - 1) * buildSize;
                                     fullImage->blit(framePos + spritePos, spriteImage);
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+
+        if (upscale && fullImage) {
+            if (useCustomImage) {
+                fullImage = fullImage->upscaleXbr();
+            } else {
+                ImagePtr hdImage = std::make_shared<Image>(textureSize * spriteSize);
+                Size frameSize = Size(m_size.width(), m_size.height()) * buildSize;
+                for (int frameIndex = 0; frameIndex < indexSize; ++frameIndex) {
+                    // outfit mask frames keep their exact mask colours (no blending)
+                    bool maskFrame = (textureLayers == 2 && (frameIndex / (m_numPatternZ * m_numPatternY * m_numPatternX)) % textureLayers == 1);
+                    Point framePos = framePosOf(frameIndex, buildSize);
+                    Image::xbr2x(*fullImage, Rect(framePos, frameSize), *hdImage, framePos * 2, !maskFrame);
+                }
+                fullImage = hdImage;
+            }
+        }
+
+        for(int z = 0; z < m_numPatternZ; ++z) {
+            for(int y = 0; y < m_numPatternY; ++y) {
+                for(int x = 0; x < m_numPatternX; ++x) {
+                    for(int l = 0; l < numLayers; ++l) {
+                        int frameIndex = getTextureIndex(l % textureLayers, x, y, z);
+                        Point framePos = framePosOf(frameIndex, spriteSize);
 
                         Rect drawRect(framePos + Point(m_size.width(), m_size.height()) * spriteSize - Point(1,1), framePos);
                         for(int x = framePos.x; x < framePos.x + m_size.width() * spriteSize; ++x) {
