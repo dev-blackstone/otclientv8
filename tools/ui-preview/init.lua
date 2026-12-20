@@ -137,6 +137,12 @@ function P.click(id)
 end
 function P.text(id, text) assert(P.find(id)):setText(text) end
 function P.reload(name) g_modules.getModule(name):reload() end
+-- reload everything from disk (styles, images, all reloadable modules), like the
+-- client's Ctrl+Shift+R; open windows are recreated, so call P.game() etc. again
+function P.reloadAll()
+  g_textures.clearCache()
+  g_modules.reloadModules()
+end
 function P.debug(on) g_ui.setDebugBoxesDrawing(on ~= false) end
 function P.size(w, h) g_window.resize({ width = w, height = h }) end
 

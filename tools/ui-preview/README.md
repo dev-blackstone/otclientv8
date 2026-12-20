@@ -28,10 +28,11 @@ function defers it ~150 ms so layout has settled (use it for rects/trees).
 | `P.click(id)` / `P.text(id, s)` | fire onMousePress+onClick / set text |
 | `P.opcode(module, code, tbl)` | feed fake server JSON to `modules[m].onExtendedOpcode` |
 | `P.reload(module)` | hot-reload a module's .lua/.otui from disk |
+| `P.reloadAll()` | reload all styles, images and modules from disk (the client's Ctrl+Shift+R) |
 | `P.tree(id, depth, all)` | id/class/rect/text/visible tree |
 | `P.overflow(id)` | children sticking out of their parent |
 | `P.shot(name, delay, id, pad)` | screenshot; with `id` ui.sh writes `<name>_crop.png` |
 | `P.debug(on)` / `P.size(w,h)` / `P.wait(ms)` | debug boxes / window size / delay result |
 
-Changing `init.lua` needs a restart; module code only needs `P.reload`.
+Changing `init.lua` needs a restart; module code only needs `P.reload`, styles and skin images `P.reloadAll()`.
 Hover/pressed states can't be faked from Lua; use computer-use on the window if needed.
