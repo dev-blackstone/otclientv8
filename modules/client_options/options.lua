@@ -1575,20 +1575,20 @@ function assignText(ok)
     local firstColumn = assignTextWindow.row:getChildByIndex(1)
     if assignTextWindow.actionEdit == ActionEdit.EDIT then
       firstColumn:setText(data.text)
-      firstColumn:setColor(data.isAuto and "#ffffff" or "#c0c0c0")
-      assignTextWindow.row:getChildByIndex(3):setColor(data.isAuto and "#ffffff" or "#c0c0c0")
-      assignTextWindow.row:getChildByIndex(5):setColor(data.isAuto and "#ffffff" or "#c0c0c0")
+      firstColumn:setColor(data.isAuto and "#ffffff" or "#a39c91")
+      assignTextWindow.row:getChildByIndex(3):setColor(data.isAuto and "#ffffff" or "#a39c91")
+      assignTextWindow.row:getChildByIndex(5):setColor(data.isAuto and "#ffffff" or "#a39c91")
     elseif assignTextWindow.actionEdit == ActionEdit.ASSIGN then
       firstColumn:destroy()
       firstColumn = g_ui.createWidget("EditableKeybindsTableColumn")
       assignTextWindow.row:insertChild(1, firstColumn)
       firstColumn:setWidth(286)
       firstColumn:setText(data.text)
-      firstColumn:setColor(data.isAuto and "#ffffff" or "#c0c0c0")
+      firstColumn:setColor(data.isAuto and "#ffffff" or "#a39c91")
       firstColumn.edit.onClick = editHotkeyAction
       firstColumn.edit:show()
-      assignTextWindow.row:getChildByIndex(3):setColor(data.isAuto and "#ffffff" or "#c0c0c0")
-      assignTextWindow.row:getChildByIndex(5):setColor(data.isAuto and "#ffffff" or "#c0c0c0")
+      assignTextWindow.row:getChildByIndex(3):setColor(data.isAuto and "#ffffff" or "#a39c91")
+      assignTextWindow.row:getChildByIndex(5):setColor(data.isAuto and "#ffffff" or "#a39c91")
     end
     local change = table.findbyfield(changedHotkeys, "hotkeyId", assignTextWindow.row.hotkeyId)
     if change then
@@ -1663,7 +1663,7 @@ function addKeybind(category, action, primary, secondary)
 
   local row = keybindsPanel.tablePanel.keybinds:addRow({
     {
-      coloredText = { text = text, color = "#c0c0c0" },
+      coloredText = { text = text, color = "#a39c91" },
       width = 286
     },
     { style = "VerticalSeparator" },
@@ -1836,21 +1836,21 @@ function addHotkey(hotkeyId, action, data, primary, secondary)
       {
         style = "EditableKeybindsTableColumn",
         text = text,
-        color = "#c0c0c0",
+        color = "#a39c91",
         width = 286
       },
       { style = "VerticalSeparator" },
       {
         style = "EditableKeybindsTableColumn",
         text = primary,
-        color = "#c0c0c0",
+        color = "#a39c91",
         width = 100
       },
       { style = "VerticalSeparator" },
       {
         style = "EditableKeybindsTableColumn",
         text = secondary,
-        color = "#c0c0c0",
+        color = "#a39c91",
         width = 100
       },
     })

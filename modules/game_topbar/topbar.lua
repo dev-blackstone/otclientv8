@@ -417,14 +417,14 @@ function setSkillBase(id, value, baseValue)
     if baseValue <= 0 or value < 0 then return end
 
     if value > baseValue then
-        level:setColor('#008b00') -- green
+        level:setColor('#3ccf3c') -- green
         progress:setTooltip(value .. " = " .. baseValue .. ' + ' ..
                                 (value - baseValue) .. "\n" .. progressDesc)
     elseif value < baseValue then
-        level:setColor('#b22222') -- red
+        level:setColor('#ef6a54') -- red
         progress:setTooltip(baseValue .. ' ' .. (value - baseValue))
     else
-        level:setColor('#bbbbbb') -- default
+        level:setColor('#a39c91') -- default
         progress:removeTooltip()
     end
 

@@ -122,7 +122,7 @@ function setPassiveLists()
 				local tierLabel = tierPanel:getChildById("tierLabel")
 				tierLabel:setText(tierDetails.title .. " - Level " .. tierDetails.levelRequirement .. " (Max: " .. tierDetails.maxSlots .. ")")
 				if not enoughLevel then
-					tierLabel:setColor("#AE0000")
+					tierLabel:setColor("#ef6a54")
 				end
 				-- For all passives of this tier
 				for i, passiveDetails in pairs(tierDetails.abilities) do

@@ -294,11 +294,11 @@ function onAddVip(id, name, state, description, iconId, notify)
   end
 
   if state == VipState.Online then
-    label:setColor('#00ff00')
+    label:setColor('#3ccf3c')
   elseif state == VipState.Pending then
-    label:setColor('#ffca38')
+    label:setColor('#e6c36a')
   else
-    label:setColor('#ff0000')
+    label:setColor('#ef6a54')
   end
 
   label.vipState = state

@@ -82,7 +82,7 @@ end
 function resetSkillColor(id)
   local skill = skillsWindow:recursiveGetChildById(id)
   local widget = skill:getChildById('value')
-  widget:setColor('#bbbbbb')
+  widget:setColor('#a39c91')
 end
 
 function toggleSkill(id, state)
@@ -98,13 +98,13 @@ function setSkillBase(id, value, baseValue)
   local widget = skill:getChildById('value')
 
   if value > baseValue then
-    widget:setColor('#008b00') -- green
+    widget:setColor('#3ccf3c') -- green
     skill:setTooltip(baseValue .. ' +' .. (value - baseValue))
   elseif value < baseValue then
-    widget:setColor('#b22222') -- red
+    widget:setColor('#ef6a54') -- red
     skill:setTooltip(baseValue .. ' ' .. (value - baseValue))
   else
-    widget:setColor('#bbbbbb') -- default
+    widget:setColor('#a39c91') -- default
     skill:removeTooltip()
   end
 end
@@ -181,7 +181,7 @@ function checkAlert(id, value, maxValue, threshold, greaterThan)
   end
 
   if alert then
-    setSkillColor(id, '#b22222') -- red
+    setSkillColor(id, '#ef6a54') -- red
   else
     resetSkillColor(id)
   end

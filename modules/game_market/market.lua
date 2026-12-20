@@ -322,7 +322,7 @@ local function updateOffers(offers)
     return
   end
 
-  balanceLabel:setColor('#bbbbbb')
+  balanceLabel:setColor('#a39c91')
   selectedOffer[MarketAction.Buy] = nil
   selectedOffer[MarketAction.Sell] = nil
 
@@ -609,12 +609,12 @@ local function onSelectSellOffer(table, selectedRow, previousSelectedRow)
   if offer then
     local price = offer:getPrice()
     if price > information.balance then
-      balanceLabel:setColor('#b22222') -- red
+      balanceLabel:setColor('#ef6a54') -- red
       buyButton:setEnabled(false)
     else
       local slice = (information.balance / 2)
       if (price/slice) * 100 <= 40 then
-        color = '#008b00' -- green
+        color = '#3ccf3c' -- green
       elseif (price/slice) * 100 <= 70 then
         color = '#eec900' -- yellow
       else
@@ -1014,7 +1014,7 @@ function terminate()
 end
 
 function Market.reset()
-  balanceLabel:setColor('#bbbbbb')
+  balanceLabel:setColor('#a39c91')
   categoryList:setCurrentOption(getMarketCategoryName(MarketCategory.First))
   searchEdit:setText('')
   clearFilters()
