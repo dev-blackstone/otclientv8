@@ -17,7 +17,7 @@ TableRow < UITableRow
   odd-background-color: #00000022
 
   $focus:
-    background-color: #294f6d
+    background-color: #3a3125
     color: #ffffff
 
 TableColumn < Label

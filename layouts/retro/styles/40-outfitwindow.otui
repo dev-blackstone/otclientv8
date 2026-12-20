@@ -8,7 +8,7 @@ MiniPanel < Panel
   padding-bottom: 7
   padding-top: 24
   padding-right: 7
-  color: #929292
+  color: #a39c91
 
 RotateButton < UIButton
   anchors.bottom: parent.bottom
@@ -127,7 +127,7 @@ SelectionButton < Panel
 OutfitWindow < MainWindow
   size: 735 560
   text: Customise Character
-  color: #929292
+  color: #a39c91
   @onEnter: modules.game_outfit.accept()
   @onEscape: modules.game_outfit.destroy()
 

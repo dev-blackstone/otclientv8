@@ -7,7 +7,7 @@ MoveableTabBarButton < UIButton
   image-clip: 0 0 96 22
   image-border: 3
   image-border-bottom: 0
-  color: #7F7F7F
+  color: #7b746a
   anchors.top: parent.top
   anchors.left: parent.left
   margin-top: 2
@@ -15,10 +15,10 @@ MoveableTabBarButton < UIButton
 
   $checked:
     image-clip: 0 36 96 22
-    color: #dfdfdf
+    color: #e6c36a
 
   $on !checked:
-    color: #F75F5F
+    color: #ef6a54
 
 TabBar < UITabBar
   size: 80 21
@@ -54,10 +54,10 @@ TabBarButton < UIButton
 
   $checked:
     image-clip: 0 36 98 18
-    color: #dfdfdf
+    color: #e6c36a
 
   $on !checked:
-    color: #de6f6f
+    color: #ef6a54
 
 TabBarRounded < TabBar
 TabBarRoundedPanel < TabBarPanel
@@ -89,13 +89,13 @@ TabBarVertical < UITabBar
 TabBarVerticalPanel < Panel 
 TabBarVerticalButton < UIButton
   size: 48 48
-  color: #aaaaaa
+  color: #a39c91
   anchors.left: parent.left
   anchors.right: parent.right
   text-align: bottom
   icon-align: top
   icon-offset-y: 2
-  icon-color: #888888
+  icon-color: #a39c91
   $first:
     anchors.top: parent.top
   $!first:
@@ -108,6 +108,6 @@ TabBarVerticalButton < UIButton
     icon-color: #333333
   $checked:
     icon-color: #ffffff
-    color: #80c7f8
+    color: #e6c36a
   $on !checked:
-    color: #F55E5E
+    color: #ef6a54

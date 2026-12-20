@@ -2,14 +2,14 @@ CheckBox < UICheckBox
   size: 12 12
   text-align: left
   text-offset: 16 -1
-  color: #c0c0c0
+  color: #a39c91
   image-rect: 0 0 12 12
   image-source: /images/ui/checkbox
   change-cursor-image: true
   cursor: pointer
 
   $hover !disabled:
-    color: #ffffff
+    color: #dfdfdf
 
   $!checked:
     image-clip: 0 0 12 12
@@ -18,7 +18,7 @@ CheckBox < UICheckBox
     image-clip: 0 12 12 12
 
   $disabled:
-    color: #707070
+    color: #7b746a
     change-cursor-image: false
 
 ColorBox < UICheckBox

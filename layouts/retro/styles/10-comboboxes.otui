@@ -3,7 +3,7 @@ ComboBoxPopupScrollMenuButton < UIButton
   font: verdana-11px-monochrome
   text-align: left
   text-offset: 4 1
-  color: #c0c0c0
+  color: #a39c91
   background-color: alpha
 
   $hover !disabled:
@@ -11,7 +11,7 @@ ComboBoxPopupScrollMenuButton < UIButton
     background-color: #ffffff22
 
   $disabled:
-    color: #c0c0c088
+    color: #a39c9188
 
 ComboBoxPopupScrollMenu < UIPopupScrollMenu
   image-source: /images/ui/combo_bg
@@ -23,7 +23,7 @@ ComboBoxPopupMenuButton < UIButton
   font: verdana-11px-monochrome
   text-align: left
   text-offset: 4 1
-  color: #c0c0c0
+  color: #a39c91
   background-color: alpha
 
   $hover !disabled:
@@ -31,7 +31,7 @@ ComboBoxPopupMenuButton < UIButton
     background-color: #ffffff22
 
   $disabled:
-    color: #c0c0c088
+    color: #a39c9188
 
 ComboBoxPopupMenu < UIPopupMenu
   image-source: /images/ui/combo_bg
@@ -40,7 +40,7 @@ ComboBoxPopupMenu < UIPopupMenu
 
 ComboBox < UIComboBox
   font: verdana-11px-antialised
-  color: #c0c0c0
+  color: #a39c91
   opacity: 1.0
   size: 91 23
   text-offset: -20 2
@@ -53,7 +53,7 @@ ComboBox < UIComboBox
     image-clip: 0 40 98 40
 
   $disabled:
-    color: #c0c0c088
+    color: #a39c9188
     opacity: 0.8
   
   Panel
@@ -73,15 +73,15 @@ ComboBoxRoundedPopupScrollMenuButton < UIButton
   font: verdana-11px-antialised
   text-align: left
   text-offset: 5 2
-  color: #c0c0c0
+  color: #a39c91
   background-color: alpha
 
   $hover !disabled:
     color: #ffffff
-    background-color: #355d89
+    background-color: #3a3125
 
   $disabled:
-    color: #c0c0c088
+    color: #a39c9188
 
 ComboBoxRoundedPopupScrollMenu < UIPopupScrollMenu
   image-source: /images/ui/combobox_rounded
@@ -93,15 +93,15 @@ ComboBoxRoundedPopupMenuButton < UIButton
   font: verdana-11px-antialised
   text-align: left
   text-offset: 5 2
-  color: #c0c0c0
+  color: #a39c91
   background-color: alpha
 
   $hover !disabled:
     color: #ffffff
-    background-color: #355d89
+    background-color: #3a3125
 
   $disabled:
-    color: #c0c0c088
+    color: #a39c9188
 
 ComboBoxRoundedPopupMenu < UIPopupMenu
   image-source: /images/ui/combobox_rounded

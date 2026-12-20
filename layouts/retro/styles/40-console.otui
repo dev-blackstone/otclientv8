@@ -5,8 +5,8 @@ ConsoleLabel < UITextEdit
   margin-left: 1
   text-wrap: true
   text-auto-resize: true
-  selection-color: #111416
-  selection-background-color: #808080
+  selection-color: #ffffff
+  selection-background-color: #8f6d24
   change-cursor-image: false
   cursor-visible: false
   editable: false
@@ -20,8 +20,8 @@ ConsolePhantomLabel < UILabel
   color: yellow
   text-wrap: true
   text-auto-resize: true
-  selection-color: #111416
-  selection-background-color: #999999
+  selection-color: #ffffff
+  selection-background-color: #8f6d24
 
 ConsoleTabBar < MoveableTabBar
   height: 16
@@ -38,7 +38,7 @@ ConsoleTabBarPanel < MoveableTabBarPanel
       type: verticalBox
       align-bottom: true
     border-width: 1
-    border-color: #202327
+    border-color: #070605
     background: #00000066
     inverted-scroll: true
     padding: 1
