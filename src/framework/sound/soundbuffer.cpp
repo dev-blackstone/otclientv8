@@ -53,7 +53,8 @@ bool SoundBuffer::fillBuffer(const SoundFilePtr& soundFile)
         return false;
     }
 
-    return fillBuffer(format, samples, samples.size(), soundFile->getRate());
+    // samples.size() stays 0: DataBuffer(n) only reserves, so pass the bytes actually read
+    return fillBuffer(format, samples, read, soundFile->getRate());
 }
 
 bool SoundBuffer::fillBuffer(ALenum sampleFormat, const DataBuffer<char>& data, int size, int rate)

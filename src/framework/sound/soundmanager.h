@@ -32,7 +32,7 @@
 class SoundManager
 {
     enum {
-        MAX_CACHE_SIZE = 100000,
+        MAX_CACHE_SIZE = 2 * 1024 * 1024, // decoded bytes; short effect sounds stay in memory and start at once
         POLL_DELAY = 100
     };
 public:
