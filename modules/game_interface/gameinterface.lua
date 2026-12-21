@@ -71,7 +71,7 @@ function init()
   bindKeys()
   
   connect(gameMapPanel, { onGeometryChange = updateSize, onVisibleDimensionChange = updateSize })
-  connect(g_game, { onMapChangeAwareRange = updateSize })
+  connect(g_game, { onMapChangeAwareRange = onAwareRangeChange })
 
   if g_game.isOnline() then
     show()
@@ -141,6 +141,8 @@ function terminate()
   })
 
   disconnect(gameMapPanel, { onGeometryChange = updateSize })
+  disconnect(g_game, { onMapChangeAwareRange = onAwareRangeChange })
+  stopHudRetry()
   connect(gameMapPanel, { onGeometryChange = updateSize, onVisibleDimensionChange = updateSize })
 
   logoutButton:destroy()
@@ -1026,15 +1028,17 @@ function refreshViewMode()
       modules.game_console.switchMode(false)
     end
   else
-    g_game.changeMapAwareRange(31, 21)
+    -- HUD view: a fixed 25x13 tiles stretched over the whole window (servers without the
+    -- feature keep 18x14 tiles and 15x11 visible); resizing the window only scales it
+    requestHudAwareRange()
     gameMapPanel:fill('parent')
     gameMapPanel:setKeepAspectRatio(false)
-    gameMapPanel:setLimitVisibleRange(false)
     gameMapPanel:setOn(true)
     if g_app.isMobile() then
+      gameMapPanel:setLimitVisibleRange(false)
       gameMapPanel:setZoom(11)
     else
-      gameMapPanel:setZoom(15)
+      applyHudDimension()
     end
                
     modules.client_topmenu.getTopMenu():setImageColor('#ffffff66')  
@@ -1053,6 +1057,62 @@ function refreshViewMode()
     g_game.enableFeature(GameBiggerMapCache)
   end
   
+  updateSize()
+end
+
+-- HUD view range: always 25x13 visible tiles, whatever the window size. The client asks for
+-- 27x15 (2 more than visible) and the server sends 28x16 (one more again).
+local HUD_VISIBLE = { width = 25, height = 13 }
+local hudRequestedRange = nil
+local hudRetryEvent = nil
+local hudRetried = false
+
+function stopHudRetry()
+  if hudRetryEvent then
+    removeEvent(hudRetryEvent)
+    hudRetryEvent = nil
+  end
+end
+
+function requestHudAwareRange()
+  local classic = g_settings.getBoolean("classicView") or g_app.isMobile()
+  if classic or not g_game.isOnline() then return end
+  hudRequestedRange = { width = HUD_VISIBLE.width + 2, height = HUD_VISIBLE.height + 2 }
+  hudRetried = false
+  g_game.changeMapAwareRange(hudRequestedRange.width, hudRequestedRange.height)
+end
+
+-- show exactly the tiles the server sends minus the hidden border (28x16 -> 25x13,
+-- 18x14 -> 15x11), stretched to fill the map panel
+function applyHudDimension()
+  local aware = g_map.getAwareRange()
+  local visible = { width = math.max(15, aware.width - 3), height = math.max(11, aware.height - 3) }
+  if visible.width % 2 == 0 then visible.width = visible.width - 1 end
+  if visible.height % 2 == 0 then visible.height = visible.height - 1 end
+  gameMapPanel:setLimitVisibleRange(true)
+  gameMapPanel:setVisibleDimension(visible)
+  gameMapPanel:setZoom(visible.height)
+end
+
+function onAwareRangeChange()
+  local classic = g_settings.getBoolean("classicView") and not g_app.isMobile()
+  if not classic and not g_app.isMobile() then
+    applyHudDimension()
+    -- the server allows one change per second and answers a refused request with the old
+    -- size: ask once more (a server with a lower limit keeps answering its own size)
+    local aware = g_map.getAwareRange()
+    local wanted = hudRequestedRange
+    if wanted and not hudRetried and (aware.width ~= wanted.width or aware.height ~= wanted.height) then
+      hudRetried = true
+      if hudRetryEvent then removeEvent(hudRetryEvent) end
+      hudRetryEvent = scheduleEvent(function()
+        hudRetryEvent = nil
+        if g_game.isOnline() and hudRequestedRange == wanted then
+          g_game.changeMapAwareRange(wanted.width, wanted.height)
+        end
+      end, 1100)
+    end
+  end
   updateSize()
 end
 
@@ -1077,21 +1137,12 @@ function updateSize()
     local dheight = dimenstion.height
     local dwidth = dimenstion.width
     local tileSize = rheight / dheight
-    local maxWidth = tileSize * (awareRange.width + 1)
-    if g_game.getFeature(GameChangeMapAwareRange) and g_game.getFeature(GameNewWalking) then
-      maxWidth = tileSize * (awareRange.width - 1)
-    end
-    gameMapPanel:setMarginTop(-tileSize)
+    -- the map is stretched over the whole window (see applyHudDimension)
+    gameMapPanel:setMarginTop(0)
+    gameMapPanel:setMarginLeft(0)
+    gameMapPanel:setMarginRight(0)
     if modules.game_stats then
       modules.game_stats.ui:setMarginTop(tileSize)
-    end
-    if g_settings.getBoolean("cacheMap") then
-      gameMapPanel:setMarginLeft(0)
-      gameMapPanel:setMarginRight(0)    
-    else
-      local margin = math.max(0, math.floor((rwidth - maxWidth) / 2))
-      gameMapPanel:setMarginLeft(margin)
-      gameMapPanel:setMarginRight(margin)
     end
       
     if modules.game_bot then

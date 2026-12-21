@@ -7,6 +7,7 @@ OptionPanel
   OptionCheckBox
     id: classicView
     !text: tr('Classic view')
+    !tooltip: tr('Off: the map fills the window and the panels float over it as a HUD')
     
     $mobile:
       visible: false

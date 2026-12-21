@@ -64,6 +64,8 @@ public:
 
     // map dimension related
     void setVisibleDimension(const Size& visibleDimension);
+    // stretch the visible tiles over the whole map rect instead of cropping to keep them square
+    void setStretch(bool stretch) { m_stretch = stretch; }
     void optimizeForSize(const Size & visibleSize);
     Size getVisibleDimension() { return m_visibleDimension; }
     Point getVisibleCenterOffset() { return m_visibleCenterOffset; }
@@ -157,6 +159,7 @@ private:
     stdext::boolean<false> m_drawHealthBarsOnTop;
     stdext::boolean<true> m_drawManaBar;
     bool m_drawPlayerBars = true;
+    bool m_stretch = false;
     stdext::boolean<true> m_smooth;
 
     std::string m_shader;

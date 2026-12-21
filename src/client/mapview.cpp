@@ -563,9 +563,12 @@ Rect MapView::calcFramebufferSource(const Size& destSize, bool inNextFrame)
     if(isFollowingCreature())
         drawOffset += m_followingCreature->getWalkOffset(inNextFrame) * scaleFactor;
 
-    Size srcSize = destSize;
     Size srcVisible = m_visibleDimension * g_sprites.spriteSize();
-    srcSize.scale(srcVisible, Fw::KeepAspectRatio);
+    Size srcSize = srcVisible;
+    if(!m_stretch) {
+        srcSize = destSize;
+        srcSize.scale(srcVisible, Fw::KeepAspectRatio);
+    }
     drawOffset.x += (srcVisible.width() - srcSize.width()) / 2;
     drawOffset.y += (srcVisible.height() - srcSize.height()) / 2;
 
