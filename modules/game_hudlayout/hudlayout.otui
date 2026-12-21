@@ -1,0 +1,177 @@
+HudEditFrame < UIWidget
+  border-width: 1
+  border-color: #e6c36acc
+  background-color: #e6c36a1f
+  phantom: false
+  draggable: true
+  focusable: false
+
+  $hover:
+    background-color: #e6c36a3d
+    border-color: #ffe7a8
+
+  $dragging:
+    background-color: #e6c36a52
+
+  $on:
+    border-color: #9cc3ffcc
+    background-color: #9cc3ff14
+
+  $checked:
+    border-width: 2
+    border-color: #ffffff
+
+HudEditName < Label
+  padding: 1 4
+  background-color: #1a1410dd
+  color: #ffe7a8
+  font: verdana-11px-rounded
+  text-auto-resize: true
+  phantom: true
+
+HudResizeGrip < UIWidget
+  size: 14 14
+  anchors.right: parent.right
+  anchors.bottom: parent.bottom
+  background-color: #e6c36acc
+  border-width: 1
+  border-color: #1a1410
+  draggable: true
+  phantom: false
+  focusable: false
+
+  $hover:
+    background-color: #ffe7a8
+
+HudFrameButton < Button
+  height: 16
+  width: 34
+  margin: 2
+  font: verdana-11px-rounded
+
+HudEditButton < Button
+  height: 22
+  width: 74
+  margin-left: 6
+
+HudToolbarLeft < HudEditButton
+  anchors.left: prev.right
+  anchors.bottom: parent.bottom
+  margin-bottom: 6
+
+HudToolbarRight < HudEditButton
+  width: 64
+  anchors.right: prev.left
+  anchors.bottom: parent.bottom
+  margin-bottom: 6
+
+UIWidget
+  id: hudEditLayer
+  anchors.fill: parent
+  phantom: true
+  focusable: true
+  image-source: /modules/game_hudlayout/grid_8
+  image-repeated: true
+
+  UIWidget
+    id: toolbar
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 72
+    size: 720 60
+    background-color: #1a1410ee
+    border-width: 1
+    border-color: #e6c36a
+    phantom: false
+    focusable: false
+    draggable: true
+    @onDragEnter: return modules.game_hudlayout.onToolbarDragEnter(self, mousePos)
+    @onDragMove: return modules.game_hudlayout.onToolbarDragMove(self, mousePos)
+
+    Label
+      id: help
+      anchors.left: parent.left
+      anchors.top: parent.top
+      margin-left: 10
+      margin-top: 7
+      color: #ffe7a8
+      text-auto-resize: true
+      !text: tr('Drag: move  |  Corner: resize  |  Right-click: options  |  Arrows: nudge  |  Shift: no snapping')
+
+    Label
+      id: profileLabel
+      anchors.right: parent.right
+      anchors.top: parent.top
+      margin-right: 10
+      margin-top: 7
+      color: #e6c36a
+      text-auto-resize: true
+
+    UIWidget
+      id: leftStart
+      anchors.left: parent.left
+      anchors.bottom: parent.bottom
+      size: 0 22
+      margin-left: 4
+
+    HudToolbarLeft
+      id: addBarButton
+      width: 90
+      !text: tr('Add action bar')
+      !tooltip: tr('Show another action bar (up to 10)')
+      @onClick: modules.game_hudlayout.addActionBar()
+
+    HudToolbarLeft
+      id: hiddenButton
+      width: 78
+      !tooltip: tr('Show hidden parts again')
+      @onClick: modules.game_hudlayout.showHiddenMenu(self)
+
+    HudToolbarLeft
+      id: layoutsButton
+      !text: tr('Layouts')
+      !tooltip: tr('Save, load, copy and share layouts')
+      @onClick: modules.game_hudlayout.showLayoutsMenu(self)
+
+    HudToolbarLeft
+      id: gridButton
+      width: 54
+      !text: tr('Grid')
+      !tooltip: tr('Grid size and snapping')
+      @onClick: modules.game_hudlayout.showGridMenu(self)
+
+    HudToolbarLeft
+      id: lockButton
+      !tooltip: tr('Locked: windows can only be moved here, in the layout editor')
+      @onClick: modules.game_hudlayout.toggleLock()
+
+    UIWidget
+      id: rightStart
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      size: 0 22
+      margin-right: 4
+
+    HudToolbarRight
+      id: doneButton
+      !text: tr('Done')
+      !tooltip: tr('Keep the changes (Escape)')
+      @onClick: modules.game_hudlayout.setEditMode(false)
+
+    HudToolbarRight
+      id: cancelButton
+      !text: tr('Cancel')
+      !tooltip: tr('Undo all changes since the editor was opened')
+      @onClick: modules.game_hudlayout.cancelEdit()
+
+    HudToolbarRight
+      id: resetButton
+      !text: tr('Reset')
+      !tooltip: tr('Back to the default layout')
+      @onClick: modules.game_hudlayout.reset()
+
+    HudToolbarRight
+      id: undoButton
+      !text: tr('Undo')
+      !tooltip: tr('Undo the last change (Ctrl+Z)')
+      @onClick: modules.game_hudlayout.undo()

@@ -1061,6 +1061,15 @@ function refreshViewMode()
   
   updateSize()
   applyHudOpacity()
+
+  -- HUD view: free layout (game_hudlayout); classic view: the anchored panels
+  if modules.game_hudlayout then
+    if classic or g_app.isMobile() then
+      modules.game_hudlayout.restore()
+    else
+      modules.game_hudlayout.scheduleApply()
+    end
+  end
 end
 
 -- HUD view range: always 25x13 visible tiles, whatever the window size. The client asks for

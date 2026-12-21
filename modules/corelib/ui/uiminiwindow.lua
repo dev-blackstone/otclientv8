@@ -203,6 +203,11 @@ function UIMiniWindow:setup()
   end
 
   self:fitOnParent()
+
+  -- HUD view: a free window goes to its place in the HUD profile
+  if modules.game_hudlayout and modules.game_hudlayout.onWindowSetup then
+    modules.game_hudlayout.onWindowSetup(self)
+  end
 end
 
 function UIMiniWindow:onVisibilityChange(visible)
@@ -212,6 +217,8 @@ end
 function UIMiniWindow:onDragEnter(mousePos)
   local parent = self:getParent()
   if not parent then return false end
+  -- "Lock HUD": windows move only in the HUD layout editor
+  if modules.game_hudlayout and modules.game_hudlayout.isLocked() then return false end
 
   if parent:getClassName() == 'UIMiniWindowContainer' then
     local containerParent = parent:getParent():getParent()
@@ -238,6 +245,7 @@ function UIMiniWindow:onDragLeave(droppedWidget, mousePos)
 
   UIWindow:onDragLeave(self, droppedWidget, mousePos)
   self:saveParent(self:getParent())
+  if modules.game_hudlayout then modules.game_hudlayout.onWindowMoved(self) end
 end
 
 function UIMiniWindow:onDragMove(mousePos, mouseMoved)
@@ -280,7 +288,12 @@ function UIMiniWindow:onDragMove(mousePos, mouseMoved)
     self.movedWidget = nil
   end
 
-  return UIWindow.onDragMove(self, mousePos, mouseMoved)
+  local ret = UIWindow.onDragMove(self, mousePos, mouseMoved)
+  -- free HUD layout: free windows snap to the grid and to the edges of other parts
+  if not overAnyWidget and modules.game_hudlayout and modules.game_hudlayout.snapWidget then
+    modules.game_hudlayout.snapWidget(self)
+  end
+  return ret
 end
 
 function UIMiniWindow:onMousePress()

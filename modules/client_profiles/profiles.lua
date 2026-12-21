@@ -125,6 +125,9 @@ end
 function collectiveReload()
   modules.game_topbar.refresh(true)
   modules.game_actionbar.refresh(true)
+  if modules.game_hudlayout then
+    modules.game_hudlayout.reloadProfile()
+  end
   if modules.game_bot then
     modules.game_bot.refresh()
   end

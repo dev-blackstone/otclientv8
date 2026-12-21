@@ -284,6 +284,19 @@ function setExperienceTooltip(tooltip)
   end
 end
 
+-- classic view: the bars at the top of the map (the HUD layout moves them freely otherwise)
+function restoreTopBars()
+  topHealthBar:breakAnchors()
+  topHealthBar:addAnchor(AnchorTop, 'parent', AnchorTop)
+  topHealthBar:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+  topHealthBar:addAnchor(AnchorRight, 'parent', AnchorHorizontalCenter)
+  topManaBar:breakAnchors()
+  topManaBar:addAnchor(AnchorTop, 'parent', AnchorTop)
+  topManaBar:addAnchor(AnchorRight, 'parent', AnchorRight)
+  topManaBar:addAnchor(AnchorLeft, 'parent', AnchorHorizontalCenter)
+  onOverlayGeometryChange()
+end
+
 function onOverlayGeometryChange() 
   if g_app.isMobile() then
     topHealthBar:setMarginTop(35)

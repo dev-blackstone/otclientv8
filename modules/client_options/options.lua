@@ -6,6 +6,7 @@ local defaultOptions = {
   fullscreen = false,
   classicView = false,
   hudOpacity = 80,
+  hudLocked = false,
   cacheMap = g_app.isMobile(),
   classicControl = not g_app.isMobile(),
   smartWalk = false,
@@ -736,6 +737,9 @@ function setOption(key, value, force)
 
   g_settings.set(key, value)
   options[key] = value
+  if modules.game_hudlayout and modules.game_hudlayout.onOptionChange then
+    modules.game_hudlayout.onOptionChange(key, value)
+  end
 
   if key == "profile" then
     modules.client_profiles.onProfileChange()

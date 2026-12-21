@@ -30,6 +30,22 @@ OptionPanel
       visible: false
 
   OptionCheckBox
+    id: hudLocked
+    !text: tr('Lock HUD (windows move only in the layout editor)')
+    !tooltip: tr('Saved in the character profile, like the whole HUD layout')
+    $mobile:
+      visible: false
+
+  Button
+    id: editHudLayout
+    margin-top: 4
+    height: 22
+    !text: tr('Edit HUD layout (Ctrl+Shift+L)')
+    @onClick: modules.game_hudlayout.setEditMode(true)
+    $mobile:
+      visible: false
+
+  OptionCheckBox
     id: cacheMap
     !text: tr('Cache map (for non-classic view)')
 
