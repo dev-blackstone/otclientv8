@@ -930,31 +930,34 @@ def ambient_cave(rng):
 
 
 def ambient_town(rng):
-    S = 30.0
+    # calm (the user found the first version too busy, 2026-12-21): a 60 s loop with a slow, soft murmur,
+    # a few unhurried birds, two distant smithy rounds and one chapel bell
+    S = 60.0
     L = Loop(S)
     n = L.n
-    for lo, hi in ((250, 1200), (400, 1800), (300, 1500)):
-        pts = rng.uniform(0, 1, int(S * 5))
+    for lo, hi in ((220, 900), (300, 1200)):
+        pts = rng.uniform(0, 1, int(S * 1.5))   # 1.5 swells a second instead of 5: no chatter
         syl = np.interp(np.arange(n) / n * len(pts), np.arange(len(pts) + 1), np.append(pts, pts[0]))
-        syl = np.clip(syl - 0.35, 0, None) ** 1.5
+        syl = np.clip(syl - 0.4, 0, None) ** 1.5
         L.add("murmur", band(noise(rng, n), lo=lo, hi=hi, circular=True) * syl, 0)
-    for _ in range(10):
-        t0 = rng.uniform(0, S)
-        for j in range(int(rng.integers(2, 5))):
-            k = secs(rng.uniform(0.05, 0.11))
-            f = rng.uniform(2400, 3200)
-            L.add("bird", osc(sweep(f, f * rng.uniform(1.2, 1.5), k), k) * adsr(k / SR * 0.7, 0.005, 0.02, k), t0 + j * 0.13)
-    for _ in range(5):
-        t0 = rng.uniform(0, S)
+    for i in range(6):
+        t0 = (i + rng.uniform(0.2, 0.8)) * S / 6
+        for j in range(int(rng.integers(1, 3))):
+            k = secs(rng.uniform(0.12, 0.2))
+            f = rng.uniform(2000, 2700)
+            L.add("bird", osc(sweep(f, f * rng.uniform(1.1, 1.3), k), k) * adsr(k / SR * 0.7, 0.02, 0.05, k),
+                  t0 + j * 0.35)
+    for i in range(2):
+        t0 = (i + rng.uniform(0.3, 0.7)) * S / 2
         for j in range(3):
-            L.add("smith", metal(1150, secs(0.5), 0.12), t0 + j * 0.55)
-    L.add("chapel", bell(mtof(55), length=5.0), rng.uniform(0, S))
-    wind = band(noise(rng, n), lo=150, hi=600, circular=True) * (0.3 + 0.7 * slow_mod(rng, n, S))
-    out = (band(L.get("murmur"), lo=200, hi=1800, circular=True) * 0.5 + wind * 0.35
-           + reverb(L.get("bird"), rng, 0.8, 0.3, circular=True) * 0.12
-           + reverb(L.get("smith"), rng, 1.2, 0.6, circular=True) * 0.06
-           + reverb(L.get("chapel"), rng, 2.5, 0.6, circular=True) * 0.05)
-    return finish(out, 0.55, fade=False)
+            L.add("smith", metal(1150, secs(0.5), 0.12), t0 + j * 0.9)
+    L.add("chapel", bell(mtof(55), length=6.0), rng.uniform(0, S))
+    wind = band(noise(rng, n), lo=120, hi=450, circular=True) * (0.3 + 0.7 * slow_mod(rng, n, S))
+    out = (band(L.get("murmur"), lo=200, hi=1200, circular=True) * 0.3 + wind * 0.4
+           + reverb(L.get("bird"), rng, 1.2, 0.4, circular=True) * 0.08
+           + reverb(L.get("smith"), rng, 1.6, 0.7, circular=True) * 0.035
+           + reverb(L.get("chapel"), rng, 3.0, 0.65, circular=True) * 0.05)
+    return finish(out, 0.5, fade=False)
 
 
 MUSIC = {
