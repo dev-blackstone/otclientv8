@@ -1,0 +1,71 @@
+OptionPanel
+  OptionCheckBox
+    id: enableCombatSound
+    !text: tr('Play attack and spell sounds')
+
+  OptionCheckBox
+    id: combatSoundOthers
+    !text: tr('Hear other fights nearby')
+    !tooltip: tr('When off, only attacks and spells by you or against you are heard')
+
+  Label
+    id: combatSoundVolumeLabel
+    !text: tr('Attack and spell volume: %d', 100)
+    @onSetup: |
+      local value = modules.client_options.getOption('combatSoundVolume')
+      self:setText(tr('Attack and spell volume: %d', value))
+
+  OptionScrollbar
+    id: combatSoundVolume
+    minimum: 0
+    maximum: 100
+
+  OptionCheckBox
+    id: enableDamageSound
+    !text: tr('Play damage and low health/mana sounds')
+
+  Label
+    id: damageSoundVolumeLabel
+    !text: tr('Damage volume: %d', 100)
+    @onSetup: |
+      local value = modules.client_options.getOption('damageSoundVolume')
+      self:setText(tr('Damage volume: %d', value))
+
+  OptionScrollbar
+    id: damageSoundVolume
+    minimum: 0
+    maximum: 100
+
+  OptionCheckBox
+    id: enableInterfaceSound
+    !text: tr('Play interface sounds')
+    !tooltip: tr('Private messages, loot and level up')
+
+  Label
+    id: interfaceSoundVolumeLabel
+    !text: tr('Interface volume: %d', 100)
+    @onSetup: |
+      local value = modules.client_options.getOption('interfaceSoundVolume')
+      self:setText(tr('Interface volume: %d', value))
+
+  OptionScrollbar
+    id: interfaceSoundVolume
+    minimum: 0
+    maximum: 100
+
+  OptionCheckBox
+    id: enableWorkSound
+    !text: tr('Play crafting and gathering sounds')
+    !tooltip: tr('Smithing, cooking, alchemy, woodcutting, mining and harvesting')
+
+  Label
+    id: workSoundVolumeLabel
+    !text: tr('Crafting and gathering volume: %d', 100)
+    @onSetup: |
+      local value = modules.client_options.getOption('workSoundVolume')
+      self:setText(tr('Crafting and gathering volume: %d', value))
+
+  OptionScrollbar
+    id: workSoundVolume
+    minimum: 0
+    maximum: 100

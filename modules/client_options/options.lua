@@ -24,9 +24,23 @@ local defaultOptions = {
   containerPanel = 8,
   backgroundFrameRate = 60,
   enableAudio = true,
-  enableMusicSound = false,
-  musicSoundVolume = 100,
+  masterVolume = 100,
+  enableAreaMusic = true,
+  musicVolume = 60,
+  enableAmbientSound = true,
+  ambientSoundVolume = 60,
+  enableBattleMusic = true,
+  enableCombatSound = true,
+  combatSoundVolume = 80,
+  combatSoundOthers = true,
+  enableDamageSound = true,
+  damageSoundVolume = 80,
+  enableInterfaceSound = true,
+  interfaceSoundVolume = 70,
+  enableWorkSound = true,
+  workSoundVolume = 70,
   botSoundVolume = 100,
+  muteInBackground = false,
   enableLights = false,
   floorFading = 500,
   moveStacksDirectly = false,
@@ -91,6 +105,7 @@ local changedHotkeys = {}
 
 local optionsWindow
 local optionsButton
+local optionsGameButton
 local optionsTabBar
 local options = {}
 local extraOptions = {}
@@ -111,7 +126,7 @@ local consolePanel, consoleButton
 local gameWindowPanel, gameWindowButton
 
 local graphicsPanel
-local soundPanel
+local soundPanel, soundMusicPanel, soundEffectsPanel, soundGroupsPanel
 local audioButton
 
 local miscPanel, miscButton
@@ -264,7 +279,16 @@ function init()
   optionsTabBar:addTab(tr("Graphics"), graphicsPanel, "/images/options/icon-graphics"):setMarginTop(10)
 
   soundPanel = g_ui.loadUI("audio")
-  optionsTabBar:addTab(tr("Sound"), soundPanel, "/images/options/icon-sound"):setMarginTop(10)
+  local soundButton = optionsTabBar:addTab(tr("Sound"), soundPanel, "/images/options/icon-sound")
+  soundButton:setMarginTop(10)
+  soundMusicPanel = g_ui.loadUI("audio_music")
+  soundEffectsPanel = g_ui.loadUI("audio_effects")
+  addSubTab(soundButton, optionsTabBar:addTab(tr("Music"), soundMusicPanel), true)
+  addSubTab(soundButton, optionsTabBar:addTab(tr("Effects"), soundEffectsPanel), true)
+  -- one switch per kind of sound; game_sounds fills it (it loads later)
+  soundGroupsPanel = g_ui.createWidget("OptionPanel")
+  soundGroupsPanel:setId("soundGroupsPanel")
+  addSubTab(soundButton, optionsTabBar:addTab(tr("Individual sounds"), soundGroupsPanel), true)
 
   miscPanel = g_ui.loadUI("misc")
   miscButton = optionsTabBar:addTab(tr("Misc"), miscPanel, "/images/options/icon-misc")
@@ -285,6 +309,8 @@ function init()
   end
 
   optionsButton = modules.client_topmenu.addLeftButton("optionsButton", tr("Options"), "/images/topbuttons/options", toggle)
+  -- in game the top menu is hidden: the same gear sits with the game buttons
+  optionsGameButton = modules.client_topmenu.addRightGameButton("optionsGameButton", tr("Options"), "/images/topbuttons/options", toggle)
   audioButton = modules.client_topmenu.addLeftButton("audioButton", tr("Audio"), "/images/topbuttons/audio", function() toggleOption("enableAudio") end)
   if g_app.isMobile() then
     audioButton:hide()
@@ -316,6 +342,11 @@ function terminate()
   if optionsButton then
     optionsButton:destroy()
     optionsButton = nil
+  end
+
+  if optionsGameButton then
+    optionsGameButton:destroy()
+    optionsGameButton = nil
   end
 
   if audioButton then
@@ -550,8 +581,34 @@ function presetOption(widget, key, value, force)
   updateValues(key, value)
 end
 
+-- sound options: volume sliders name their label text, switches are false
+SOUND_OPTIONS = {
+  masterVolume = "Master volume: %d",
+  musicVolume = "Music volume: %d",
+  ambientSoundVolume = "Ambient volume: %d",
+  combatSoundVolume = "Attack and spell volume: %d",
+  damageSoundVolume = "Damage volume: %d",
+  interfaceSoundVolume = "Interface volume: %d",
+  workSoundVolume = "Crafting and gathering volume: %d",
+  botSoundVolume = "Bot sound volume: %d",
+  enableAreaMusic = false,
+  enableAmbientSound = false,
+  enableBattleMusic = false,
+  enableCombatSound = false,
+  combatSoundOthers = false,
+  enableDamageSound = false,
+  enableInterfaceSound = false,
+  enableWorkSound = false,
+  muteInBackground = false,
+}
+
 function updateValues(key, value)
   local gameMapPanel = modules.game_interface.getMapPanel()
+
+  if (SOUND_OPTIONS[key] ~= nil or key == "enableAudio") and modules.game_sounds then
+    -- after setOption has stored the value
+    addEvent(function() modules.game_sounds.onOptionChange(key, value) end)
+  end
 
   if key == "vsync" then
     g_window.setVerticalSync(value)
@@ -576,20 +633,13 @@ function updateValues(key, value)
     else
       audioButton:setIcon("/images/topbuttons/audio_mute")
     end
-  elseif key == "enableMusicSound" then
-    if g_sounds ~= nil then
-      g_sounds.getChannel(SoundChannels.Music):setEnabled(value)
+  elseif SOUND_OPTIONS[key] ~= nil then
+    for _, panel in ipairs({ soundPanel, soundMusicPanel, soundEffectsPanel }) do
+      local label = SOUND_OPTIONS[key] and panel:getChildById(key .. "Label")
+      if label then
+        label:setText(tr(SOUND_OPTIONS[key], value))
+      end
     end
-  elseif key == "musicSoundVolume" then
-    if g_sounds ~= nil then
-      g_sounds.getChannel(SoundChannels.Music):setGain(value / 100)
-    end
-    soundPanel:getChildById("musicSoundVolumeLabel"):setText(tr("Music volume: %d", value))
-  elseif key == "botSoundVolume" then
-    if g_sounds ~= nil then
-      g_sounds.getChannel(SoundChannels.Bot):setGain(value / 100)
-    end
-    soundPanel:getChildById("botSoundVolumeLabel"):setText(tr("Bot sound volume: %d", value))
   elseif key == "showHealthManaCircle" then
     modules.game_healthinfo.healthCircle:setVisible(value)
     modules.game_healthinfo.healthCircleFront:setVisible(value)
@@ -640,6 +690,10 @@ function updateValues(key, value)
   elseif key == "topHealtManaBar" then
     modules.game_healthinfo.topHealthBar:setVisible(value)
     modules.game_healthinfo.topManaBar:setVisible(value)
+    if modules.game_healthinfo.topExpBar then
+      local hud = modules.game_hudlayout and modules.game_hudlayout.isActive and modules.game_hudlayout.isActive()
+      modules.game_healthinfo.topExpBar:setVisible(value and hud)
+    end
   elseif key == "displayText" then
     gameMapPanel:setDrawTexts(value)
   elseif key == "dontStretchShrink" then
@@ -2256,4 +2310,8 @@ function filterAssignSpell()
   else
     assignSpellWindow.spells.list:focusNextChild(MouseFocusReason, true)
   end
+end
+
+function getSoundGroupsPanel()
+  return soundGroupsPanel
 end

@@ -3,21 +3,21 @@ OptionPanel
     id: enableAudio
     !text: tr('Enable audio')
 
-  OptionCheckBox
-    id: enableMusicSound
-    !text: tr('Enable music sound')
-
   Label
-    id: musicSoundVolumeLabel
-    !text: tr('Music volume: %d', 100)
+    id: masterVolumeLabel
+    !text: tr('Master volume: %d', 100)
     @onSetup: |
-      local value = modules.client_options.getOption('musicSoundVolume')
-      self:setText(tr('Music volume: %d', value))
+      local value = modules.client_options.getOption('masterVolume')
+      self:setText(tr('Master volume: %d', value))
 
   OptionScrollbar
-    id: musicSoundVolume
+    id: masterVolume
     minimum: 0
     maximum: 100
+
+  OptionCheckBox
+    id: muteInBackground
+    !text: tr('Mute when the client is in the background')
 
   Label
     id: botSoundVolumeLabel

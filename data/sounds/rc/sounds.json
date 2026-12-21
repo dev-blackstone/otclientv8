@@ -1,0 +1,577 @@
+{
+  "_help": "Sound files live in data/sounds/rc/<name>.ogg (name without .ogg). effects/missiles are keyed by the effect or missile id the server sends (TFS CONST_ME_* / CONST_ANI_*). An entry is a name, a list of names (one is picked at random) or {files, gain, pitch (random +-), throttle (ms), category}. Categories: combat, damage, interface. Missing files stay silent. work is keyed \"<kind>:<result>\" or \"<kind>\" (server opcode 14; kinds woodcutting, mining, harvesting, smithing, cooking, alchemy, enchanting, crafting; results hit, found, break, done). Every entry may name a \"group\" (the switch in Sound > Individual sounds); without one it is guessed from the file or event name. \"onlySelf\": true plays an effect only on the player's own tile (teleport, which monster spawns use too).",
+  "effects": {
+    "1": {
+      "files": [
+        "combat/flesh_1",
+        "combat/flesh_2"
+      ],
+      "pitch": 0.1
+    },
+    "2": {
+      "files": [
+        "combat/energy_1",
+        "combat/energy_2"
+      ],
+      "pitch": 0.07
+    },
+    "3": {
+      "files": [
+        "combat/poff"
+      ],
+      "gain": 0.5,
+      "pitch": 0.1
+    },
+    "4": {
+      "files": [
+        "combat/block_1",
+        "combat/block_2"
+      ],
+      "pitch": 0.06
+    },
+    "5": {
+      "files": [
+        "combat/explosion"
+      ],
+      "pitch": 0.05
+    },
+    "6": {
+      "files": [
+        "combat/explosion"
+      ],
+      "pitch": 0.05
+    },
+    "7": {
+      "files": [
+        "combat/fire_1",
+        "combat/fire_2"
+      ],
+      "pitch": 0.07
+    },
+    "10": {
+      "files": [
+        "combat/hit_1",
+        "combat/hit_2",
+        "combat/hit_3"
+      ],
+      "pitch": 0.08
+    },
+    "11": {
+      "files": [
+        "spell/teleport"
+      ],
+      "onlySelf": true
+    },
+    "12": {
+      "files": [
+        "combat/energy_1",
+        "combat/energy_2"
+      ],
+      "pitch": 0.07
+    },
+    "13": {
+      "files": [
+        "spell/magic"
+      ],
+      "gain": 0.8,
+      "pitch": 0.04
+    },
+    "14": {
+      "files": [
+        "spell/magic"
+      ],
+      "gain": 0.8,
+      "pitch": 0.04
+    },
+    "15": {
+      "files": [
+        "spell/magic"
+      ],
+      "gain": 0.8,
+      "pitch": 0.04
+    },
+    "16": {
+      "files": [
+        "combat/fire_1",
+        "combat/fire_2"
+      ],
+      "pitch": 0.07
+    },
+    "17": {
+      "files": [
+        "combat/earth"
+      ],
+      "pitch": 0.07
+    },
+    "18": {
+      "files": [
+        "combat/death"
+      ],
+      "pitch": 0.05
+    },
+    "21": {
+      "files": [
+        "combat/earth"
+      ],
+      "pitch": 0.07
+    },
+    "35": {
+      "files": [
+        "combat/explosion"
+      ],
+      "pitch": 0.05
+    },
+    "37": {
+      "files": [
+        "combat/fire_1",
+        "combat/fire_2"
+      ],
+      "pitch": 0.07
+    },
+    "38": {
+      "files": [
+        "combat/energy_1",
+        "combat/energy_2"
+      ],
+      "pitch": 0.07
+    },
+    "40": {
+      "files": [
+        "combat/holy"
+      ],
+      "pitch": 0.05
+    },
+    "42": {
+      "files": [
+        "combat/ice_1",
+        "combat/ice_2"
+      ],
+      "pitch": 0.06
+    },
+    "43": {
+      "files": [
+        "combat/ice_1",
+        "combat/ice_2"
+      ],
+      "pitch": 0.06
+    },
+    "44": {
+      "files": [
+        "combat/ice_1",
+        "combat/ice_2"
+      ],
+      "pitch": 0.06
+    },
+    "45": {
+      "files": [
+        "combat/explosion"
+      ],
+      "pitch": 0.05
+    },
+    "46": {
+      "files": [
+        "combat/earth"
+      ],
+      "pitch": 0.07
+    },
+    "48": {
+      "files": [
+        "combat/energy_1",
+        "combat/energy_2"
+      ],
+      "pitch": 0.07
+    },
+    "49": {
+      "files": [
+        "combat/energy_1",
+        "combat/energy_2"
+      ],
+      "pitch": 0.07
+    },
+    "50": {
+      "files": [
+        "combat/holy"
+      ],
+      "pitch": 0.05
+    },
+    "51": {
+      "files": [
+        "combat/earth"
+      ],
+      "pitch": 0.07
+    },
+    "53": {
+      "files": [
+        "combat/ice_1",
+        "combat/ice_2"
+      ],
+      "pitch": 0.06
+    },
+    "54": {
+      "files": [
+        "combat/splash"
+      ],
+      "gain": 0.7,
+      "pitch": 0.1
+    },
+    "55": {
+      "files": [
+        "combat/earth"
+      ],
+      "pitch": 0.07
+    },
+    "73": {
+      "files": [
+        "combat/energy_1",
+        "combat/energy_2"
+      ],
+      "pitch": 0.07
+    },
+    "173": {
+      "files": [
+        "combat/critical"
+      ],
+      "gain": 1.1
+    }
+  },
+  "missiles": {
+    "1": {
+      "files": [
+        "missile/throw"
+      ],
+      "pitch": 0.08
+    },
+    "2": {
+      "files": [
+        "missile/bow_1",
+        "missile/bow_2"
+      ],
+      "pitch": 0.06
+    },
+    "3": {
+      "files": [
+        "missile/bow_1",
+        "missile/bow_2"
+      ],
+      "pitch": 0.06
+    },
+    "4": {
+      "files": [
+        "missile/fire"
+      ],
+      "pitch": 0.05
+    },
+    "5": {
+      "files": [
+        "missile/energy"
+      ],
+      "pitch": 0.05
+    },
+    "6": {
+      "files": [
+        "missile/bow_1",
+        "missile/bow_2"
+      ],
+      "pitch": 0.06
+    },
+    "7": {
+      "files": [
+        "missile/bow_1",
+        "missile/bow_2"
+      ],
+      "pitch": 0.06
+    },
+    "8": {
+      "files": [
+        "missile/throw"
+      ],
+      "pitch": 0.08
+    },
+    "9": {
+      "files": [
+        "missile/throw"
+      ],
+      "pitch": 0.08
+    },
+    "10": {
+      "files": [
+        "missile/stone"
+      ],
+      "pitch": 0.08
+    },
+    "11": {
+      "files": [
+        "missile/death"
+      ],
+      "pitch": 0.05
+    },
+    "12": {
+      "files": [
+        "missile/stone"
+      ],
+      "pitch": 0.08
+    },
+    "13": {
+      "files": [
+        "missile/stone"
+      ],
+      "pitch": 0.08
+    },
+    "14": {
+      "files": [
+        "missile/bow_1",
+        "missile/bow_2"
+      ],
+      "pitch": 0.06
+    },
+    "15": {
+      "files": [
+        "missile/earth"
+      ],
+      "pitch": 0.05
+    },
+    "16": {
+      "files": [
+        "missile/fire"
+      ],
+      "pitch": 0.05
+    },
+    "17": {
+      "files": [
+        "missile/throw"
+      ],
+      "pitch": 0.08
+    },
+    "18": {
+      "files": [
+        "missile/throw"
+      ],
+      "pitch": 0.08
+    },
+    "21": {
+      "files": [
+        "missile/throw"
+      ],
+      "pitch": 0.08
+    },
+    "22": {
+      "files": [
+        "missile/bow_1",
+        "missile/bow_2"
+      ],
+      "pitch": 0.06
+    },
+    "23": {
+      "files": [
+        "missile/bow_1",
+        "missile/bow_2"
+      ],
+      "pitch": 0.06
+    },
+    "24": {
+      "files": [
+        "missile/bow_1",
+        "missile/bow_2"
+      ],
+      "pitch": 0.06
+    },
+    "25": {
+      "files": [
+        "missile/throw"
+      ],
+      "pitch": 0.08
+    },
+    "26": {
+      "files": [
+        "missile/throw"
+      ],
+      "pitch": 0.08
+    },
+    "27": {
+      "files": [
+        "missile/throw"
+      ],
+      "pitch": 0.08
+    },
+    "28": {
+      "files": [
+        "missile/throw"
+      ],
+      "pitch": 0.08
+    },
+    "29": {
+      "files": [
+        "missile/ice"
+      ],
+      "pitch": 0.05
+    },
+    "30": {
+      "files": [
+        "missile/earth"
+      ],
+      "pitch": 0.05
+    },
+    "31": {
+      "files": [
+        "missile/holy"
+      ],
+      "pitch": 0.05
+    },
+    "32": {
+      "files": [
+        "missile/death"
+      ],
+      "pitch": 0.05
+    },
+    "33": {
+      "files": [
+        "missile/bow_1",
+        "missile/bow_2"
+      ],
+      "pitch": 0.06
+    }
+  },
+  "events": {
+    "damageReceived": {
+      "files": [
+        "damage/hurt_1",
+        "damage/hurt_2"
+      ],
+      "category": "damage",
+      "pitch": 0.05,
+      "throttle": 250
+    },
+    "lowHealth": {
+      "files": [
+        "damage/low_health"
+      ],
+      "category": "damage",
+      "throttle": 4000
+    },
+    "lowMana": {
+      "files": [
+        "damage/low_mana"
+      ],
+      "category": "damage",
+      "throttle": 4000
+    },
+    "levelUp": {
+      "files": [
+        "interface/level_up"
+      ],
+      "category": "interface"
+    },
+    "privateMessage": {
+      "files": [
+        "interface/private_message"
+      ],
+      "category": "interface",
+      "throttle": 1000
+    },
+    "loot": {
+      "files": [
+        "interface/loot"
+      ],
+      "category": "interface",
+      "gain": 0.6,
+      "throttle": 300
+    },
+    "eating": {
+      "files": [
+        "interface/munch_1",
+        "interface/munch_2"
+      ],
+      "pitch": 0.08,
+      "throttle": 400
+    },
+    "grab": {
+      "files": [
+        "interface/grab_1",
+        "interface/grab_2"
+      ],
+      "pitch": 0.08,
+      "gain": 0.7,
+      "throttle": 120
+    },
+    "coins": {
+      "files": [
+        "interface/coins"
+      ],
+      "pitch": 0.06,
+      "gain": 0.8,
+      "throttle": 150
+    }
+  },
+  "work": {
+    "woodcutting:hit": {
+      "files": [
+        "work/chop_1",
+        "work/chop_2"
+      ],
+      "pitch": 0.06
+    },
+    "woodcutting:found": {
+      "files": [
+        "work/tree_fall"
+      ]
+    },
+    "woodcutting:break": {
+      "files": [
+        "work/tool_break"
+      ]
+    },
+    "mining:hit": {
+      "files": [
+        "work/pick_1",
+        "work/pick_2"
+      ],
+      "pitch": 0.06
+    },
+    "mining:found": {
+      "files": [
+        "work/ore"
+      ]
+    },
+    "mining:break": {
+      "files": [
+        "work/tool_break"
+      ]
+    },
+    "harvesting": {
+      "files": [
+        "work/harvest_1",
+        "work/harvest_2"
+      ],
+      "pitch": 0.08
+    },
+    "smithing": {
+      "files": [
+        "work/smithing"
+      ],
+      "pitch": 0.03
+    },
+    "cooking": {
+      "files": [
+        "work/cooking"
+      ],
+      "pitch": 0.05
+    },
+    "alchemy": {
+      "files": [
+        "work/alchemy"
+      ],
+      "pitch": 0.04
+    },
+    "enchanting": {
+      "files": [
+        "work/enchanting"
+      ]
+    },
+    "crafting": {
+      "files": [
+        "work/crafting"
+      ],
+      "pitch": 0.05
+    }
+  }
+}

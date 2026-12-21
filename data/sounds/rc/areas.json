@@ -1,0 +1,132 @@
+{
+  "_help": "Area music and ambience. An area has rects [x1, y1, x2, y2] (inclusive), floors [min, max], music, ambient (names under data/sounds/rc without .ogg) and priority (higher wins where areas overlap). Places outside every area use 'underground' below floor 7, else 'default'. 'battle' music replaces the area music while fighting unless the area sets battleMusic: false. The town boxes below are rough starting points around each temple.",
+  "default": {
+    "name": "Wilderness",
+    "music": "music/wilderness",
+    "ambient": "ambient/wind"
+  },
+  "underground": {
+    "name": "Underground",
+    "music": "music/underground",
+    "ambient": "ambient/cave"
+  },
+  "battle": {
+    "music": "music/battle"
+  },
+  "areas": [
+    {
+      "name": "Solaris",
+      "rects": [
+        [
+          899,
+          785,
+          979,
+          865
+        ]
+      ],
+      "floors": [
+        0,
+        7
+      ],
+      "music": "music/town",
+      "ambient": "ambient/town",
+      "battleMusic": false,
+      "priority": 1
+    },
+    {
+      "name": "Wolford",
+      "rects": [
+        [
+          963,
+          983,
+          1043,
+          1063
+        ]
+      ],
+      "floors": [
+        6,
+        7
+      ],
+      "music": "music/town",
+      "ambient": "ambient/town",
+      "battleMusic": false,
+      "priority": 1
+    },
+    {
+      "name": "Nishka",
+      "rects": [
+        [
+          1034,
+          1141,
+          1114,
+          1221
+        ]
+      ],
+      "floors": [
+        6,
+        7
+      ],
+      "music": "music/town",
+      "ambient": "ambient/town",
+      "battleMusic": false,
+      "priority": 1
+    },
+    {
+      "name": "Westwend Village",
+      "rects": [
+        [
+          773,
+          986,
+          853,
+          1066
+        ]
+      ],
+      "floors": [
+        6,
+        7
+      ],
+      "music": "music/town",
+      "ambient": "ambient/town",
+      "battleMusic": false,
+      "priority": 1
+    },
+    {
+      "name": "Kingston",
+      "rects": [
+        [
+          291,
+          1272,
+          371,
+          1352
+        ]
+      ],
+      "floors": [
+        6,
+        7
+      ],
+      "music": "music/town",
+      "ambient": "ambient/town",
+      "battleMusic": false,
+      "priority": 1
+    },
+    {
+      "name": "Greenport",
+      "rects": [
+        [
+          1314,
+          1162,
+          1394,
+          1242
+        ]
+      ],
+      "floors": [
+        6,
+        7
+      ],
+      "music": "music/town",
+      "ambient": "ambient/town",
+      "battleMusic": false,
+      "priority": 1
+    }
+  ]
+}

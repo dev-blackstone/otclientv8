@@ -1,0 +1,37 @@
+OptionPanel
+  OptionCheckBox
+    id: enableAreaMusic
+    !text: tr('Play area music')
+
+  OptionCheckBox
+    id: enableBattleMusic
+    !text: tr('Battle music while fighting')
+    !tooltip: tr('Outside towns, battle music takes over while you fight')
+
+  Label
+    id: musicVolumeLabel
+    !text: tr('Music volume: %d', 100)
+    @onSetup: |
+      local value = modules.client_options.getOption('musicVolume')
+      self:setText(tr('Music volume: %d', value))
+
+  OptionScrollbar
+    id: musicVolume
+    minimum: 0
+    maximum: 100
+
+  OptionCheckBox
+    id: enableAmbientSound
+    !text: tr('Play area ambience')
+
+  Label
+    id: ambientSoundVolumeLabel
+    !text: tr('Ambient volume: %d', 100)
+    @onSetup: |
+      local value = modules.client_options.getOption('ambientSoundVolume')
+      self:setText(tr('Ambient volume: %d', value))
+
+  OptionScrollbar
+    id: ambientSoundVolume
+    minimum: 0
+    maximum: 100

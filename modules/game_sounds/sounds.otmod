@@ -1,0 +1,8 @@
+Module
+  name: game_sounds
+  description: Combat, damage and interface sounds, area music and ambience
+  author: Blackstone
+  sandboxed: true
+  scripts: [ sounds ]
+  @onLoad: init()
+  @onUnload: terminate()
