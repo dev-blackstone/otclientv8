@@ -1,3 +1,4 @@
+// spell groups: bright when ready, dim with a filling overlay while on cooldown ($on)
 SpellGroupIcon < UIWidget
   size: 22 22
   image-size: 22 22
@@ -33,12 +34,12 @@ MiniWindow
   MiniWindowContents
     SpellGroupIcon
       id: groupIconAttack
-      image-clip: 0 0 20 20
+      image-clip: 0 20 20 20
       anchors.top: parent.top
       anchors.left: parent.left
       margin-left: 2
       $on:
-        image-clip: 0 20 20 20
+        image-clip: 0 0 20 20
 
     SpellProgressRect
       id: progressRectAttack
@@ -47,12 +48,12 @@ MiniWindow
 
     SpellGroupIcon
       id: groupIconHealing
-      image-clip: 20 0 20 20
+      image-clip: 20 20 20 20
       anchors.top: parent.top
       anchors.left: groupIconAttack.right
       margin-left: 3
       $on:
-        image-clip: 20 20 20 20
+        image-clip: 20 0 20 20
 
     SpellProgressRect
       id: progressRectHealing
@@ -61,12 +62,12 @@ MiniWindow
 
     SpellGroupIcon
       id: groupIconSupport
-      image-clip: 40 0 20 20
+      image-clip: 40 20 20 20
       anchors.top: parent.top
       anchors.left: groupIconHealing.right
       margin-left: 3
       $on:
-        image-clip: 40 20 20 20
+        image-clip: 40 0 20 20
 
     SpellProgressRect
       id: progressRectSupport
@@ -75,12 +76,12 @@ MiniWindow
 
     SpellGroupIcon
       id: groupIconSpecial
-      image-clip: 60 0 20 20
+      image-clip: 60 20 20 20
       anchors.top: parent.top
       anchors.left: groupIconSupport.right
       margin-left: 3
       $on:
-        image-clip: 60 20 20 20
+        image-clip: 60 0 20 20
 
     SpellProgressRect
       id: progressRectSpecial
@@ -99,3 +100,52 @@ MiniWindow
       anchors.right: parent.right
       background-color: #00000022
 
+
+// HUD view: the cooldowns and the player's effects without a window, next to the minimap
+HudEffectIcon < UIWidget
+  size: 18 18
+  focusable: false
+  margin-left: 2
+
+PassiveCooldownIcon < UIWidget
+  size: 24 24
+  image-size: 24 24
+  image-source: /images/game/spells/defaultspells
+  focusable: false
+
+  $!first:
+    margin-left: 1
+
+CooldownHudStrip < UIWidget
+  id: cooldownHudStrip
+  size: 196 84
+  focusable: false
+  phantom: true
+
+  Panel
+    id: effectsPanel
+    anchors.top: parent.top
+    anchors.right: parent.right
+    height: 18
+    width: 196
+    phantom: true
+    layout:
+      type: horizontalBox
+      align-right: true
+
+  Panel
+    id: cooldownSlot
+    anchors.top: effectsPanel.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-top: 4
+    phantom: true
+
+    // the window contents look up their scroll bar by id when they move here
+    VerticalScrollBar
+      id: miniwindowScrollBar
+      anchors.top: parent.top
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      visible: false

@@ -234,4 +234,16 @@ function onExtendedOpcode(protocol, code, json_data)
 		passives = json_data.passives
 		setPassiveLists()
 	end
+	-- passive cooldowns, shown with the spell cooldowns
+	if modules.game_cooldown and modules.game_cooldown.onPassiveCooldown then
+		if type(json_data.passiveCooldown) == 'table' then
+			modules.game_cooldown.onPassiveCooldown(json_data.passiveCooldown)
+		end
+		if type(json_data.cooldowns) == 'table' then
+			for i, cooldown in ipairs(json_data.cooldowns) do
+				if i > 50 then break end
+				modules.game_cooldown.onPassiveCooldown(cooldown)
+			end
+		end
+	end
 end
