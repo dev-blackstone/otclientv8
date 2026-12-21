@@ -95,7 +95,13 @@ local communicationSettings = {
   whitelistedPlayers = {}
 }
 
+-- chat windows (see openChatWindow)
+local chatWindows = {}        -- tab name -> window
+local pendingChatWindows = {} -- saved windows whose channel is not open yet
+local CHAT_WINDOW_LINES = 200
+
 function init()
+  g_ui.importStyle('chatwindow')
   connect(g_game, {
     onTalk = onTalk,
     onChannelList = onChannelList,
@@ -536,6 +542,11 @@ function addTab(name, focus)
     if not focus then focus = true end
   else
     tab = consoleTabBar:addTab(name, nil, processChannelTabMenu)
+    -- a saved chat window waits for its channel
+    local pending = pendingChatWindows[name]
+    if pending then
+      addEvent(function() openChatWindow(name, tonumber(pending.width)) end)
+    end
   end
   if focus then
     consoleTabBar:selectTab(tab)
@@ -571,6 +582,7 @@ function removeTab(tab)
     consoleTabBar:selectTab(defaultTab)
   end
 
+  closeChatWindow(tab:getText())
   consoleTabBar:removeTab(tab)
 end
 
@@ -948,6 +960,11 @@ function addTabText(text, speaktype, tab, creatureName)
   label:setColor(speaktype.color)
   consoleTabBar:blinkTab(tab)
 
+  local chatWindow = chatWindows[tab:getText()]
+  if chatWindow then
+    addChatWindowLine(chatWindow, text, speaktype.color)
+  end
+
   if speaktype.npcChat and (g_game.getCharacterName() ~= creatureName or g_game.getCharacterName() == 'Account Manager') then
     local highlightData = getNewHighlightedText(text, speaktype.color, "#1f9ffe")
     if #highlightData > 2 then
@@ -1081,6 +1098,16 @@ function processChannelTabMenu(tab, mousePos, mouseButton)
   if tab ~= defaultTab and tab ~= serverTab then
     menu:addOption(tr('Close'), function() removeTab(channelName) end)
     --menu:addOption(tr('Show Server Messages'), function() --[[TODO]] end)
+    menu:addSeparator()
+  end
+
+  if not g_app.isMobile() then
+    local tabName = tab:getText()
+    if chatWindows[tabName] then
+      menu:addOption(tr('Close its own window'), function() closeChatWindow(tabName) end)
+    else
+      menu:addOption(tr('Show in own window'), function() openChatWindow(tabName) end)
+    end
     menu:addSeparator()
   end
 
@@ -1785,6 +1812,125 @@ function onClickIgnoreButton()
   end
 end
 
+-- chat windows: a channel shown in its own free window (movable, resizable, saved in the
+-- HUD profile, see game_hudlayout); its messages still go to the main chat as well
+
+local function savedChatWindows()
+  local saved = modules.game_hudlayout and modules.game_hudlayout.getProfileData('chatWindows')
+  return type(saved) == 'table' and saved or {}
+end
+
+function saveChatWindows()
+  if not modules.game_hudlayout then return end
+  local list = {}
+  for name, window in pairs(chatWindows) do
+    list[name] = { width = window:getWidth() }
+  end
+  for name, data in pairs(pendingChatWindows) do
+    list[name] = data
+  end
+  modules.game_hudlayout.setProfileData('chatWindows', list)
+end
+
+function addChatWindowLine(window, text, color)
+  local panel = window:getChildById('contentsPanel')
+  local label
+  if panel:getChildCount() >= CHAT_WINDOW_LINES then
+    label = panel:getFirstChild()
+    panel:moveChildToIndex(label, panel:getChildCount())
+  else
+    label = g_ui.createWidget('ConsoleLabel', panel)
+  end
+  label:setText(text)
+  label:setColor(color)
+  label:setPhantom(true)
+  -- keep showing the newest line
+  addEvent(function()
+    local scrollbar = window:getChildById('miniwindowScrollBar')
+    if scrollbar then scrollbar:setValue(scrollbar:getMaximum()) end
+  end)
+end
+
+function openChatWindow(name, width)
+  local window = chatWindows[name]
+  if window then
+    window:open()
+    window:raise()
+    return window
+  end
+  local root = modules.game_interface.getRootPanel()
+  window = g_ui.createWidget('ChatWindow', root)
+  window:setId('chatWindow_' .. name:gsub('[^%w]', '_'))
+  window:setText(name)
+  -- new windows open a little apart; a saved position (setup) wins
+  local open = 0
+  for _ in pairs(chatWindows) do open = open + 1 end
+  window:setPosition({ x = root:getX() + root:getWidth() / 2 - 160 + open * 24, y = root:getY() + 120 + open * 24 })
+  if width then window:setWidth(width) end
+  window:setup()
+  window:open()
+  chatWindows[name] = window
+  pendingChatWindows[name] = nil
+  window.onClose = function()
+    closeChatWindow(name)
+  end
+  window.onHudResized = saveChatWindows
+  connect(window, { onWidthChange = function() scheduleEvent(saveChatWindows, 200) end })
+
+  -- start with the last lines of the channel
+  local tab = getTab(name)
+  if tab then
+    local buffer = consoleTabBar:getTabPanel(tab):getChildById('consoleBuffer')
+    local count = buffer:getChildCount()
+    for i = math.max(1, count - 50), count do
+      local line = buffer:getChildByIndex(i)
+      if line then addChatWindowLine(window, line:getText(), line:getColor()) end
+    end
+  end
+  saveChatWindows()
+  return window
+end
+
+function closeChatWindow(name, keepSaved)
+  local window = chatWindows[name]
+  if not window then return end
+  chatWindows[name] = nil
+  if keepSaved then
+    pendingChatWindows[name] = { width = window:getWidth() }
+  end
+  window.onClose = nil
+  window:destroy()
+  if not keepSaved then saveChatWindows() end
+end
+
+-- reopen the saved windows of this character (channels opened later follow in addTab)
+local function restoreChatWindows()
+  local saved = savedChatWindows()
+  pendingChatWindows = {}
+  for name, data in pairs(saved) do
+    if type(data) == 'table' then
+      if getTab(name) then
+        openChatWindow(name, tonumber(data.width))
+      else
+        pendingChatWindows[name] = data
+      end
+    end
+  end
+end
+
+local function closeAllChatWindows()
+  for name in pairs(chatWindows) do
+    closeChatWindow(name, true)
+  end
+  pendingChatWindows = {}
+end
+
+-- the HUD profile was loaded (login or another profile chosen)
+function reloadChatWindows()
+  closeAllChatWindows()
+  restoreChatWindows()
+end
+
 function online()
   defaultTab = addTab(tr('Default'), true)
   serverTab = addTab(tr('Server Log'), false)
@@ -1823,12 +1969,14 @@ function online()
   end
   scheduleEvent(function() consoleTabBar:selectTab(defaultTab) end, 500)
   scheduleEvent(function() ignoredChannels = {} end, 3000)
+  -- the chat windows are opened by game_hudlayout once the HUD profile is loaded
 end
 
 function offline()
   if g_game.getClientVersion() < 862 then
     Keybind.delete("Dialogs", "Open Rule Violation")
   end
+  closeAllChatWindows()
   clear()
 end
 

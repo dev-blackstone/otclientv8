@@ -1,0 +1,22 @@
+// a chat channel in its own free window (HUD); the messages also stay in the main chat
+ChatWindow < MiniWindow
+  width: 320
+  height: 180
+  &save: true
+  &hudResizeWidth: true
+
+  MiniWindowContents
+    layout:
+      type: verticalBox
+      align-bottom: true
+
+  ResizeBorder
+    id: rightResizeBorder
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    width: 3
+    minimum: 180
+    maximum: 900
+    margin-top: 22
+    margin-bottom: 3
