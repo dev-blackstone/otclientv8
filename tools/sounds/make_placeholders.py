@@ -861,17 +861,22 @@ def ambient_wind(rng):
 
 
 def ambient_cave(rng):
-    S = 30.0
+    # few, quiet drips: players found frequent loud ones annoying (2026-12-21). The room keeps the
+    # level it had before (rms 0.083); drips peak at about a third of what they did (0.59 -> 0.2).
+    S, DRIPS = 60.0, 5
     L = Loop(S)
     L.add("room", band(noise(rng, L.n), hi=170, circular=True) * (0.6 + 0.4 * slow_mod(rng, L.n, S)), 0)
-    for _ in range(18):
+    for i in range(DRIPS):
         k = secs(0.25)
-        f0 = rng.uniform(700, 1300)
-        drip = osc(sweep(f0, f0 * rng.uniform(1.8, 2.6), k), k) * env(k, 0.001, 0.03) * rng.uniform(0.3, 1)
-        L.add("drip", drip, rng.uniform(0, S))
-    room = band(L.get("room"), hi=170, circular=True) * 0.8
-    drips = reverb(L.get("drip"), rng, 2.2, 0.55, circular=True) * 0.5
-    return finish(room + drips, 0.6, fade=False)
+        f0 = rng.uniform(700, 1100)
+        drip = osc(sweep(f0, f0 * rng.uniform(1.5, 2.0), k), k) * env(k, 0.002, 0.04) * rng.uniform(0.6, 1)
+        L.add("drip", drip, (i + rng.uniform(0.25, 0.75)) * S / DRIPS)   # evenly spread, no clusters
+    room = band(L.get("room"), hi=170, circular=True)
+    room = room / (np.sqrt(np.mean(room ** 2)) or 1) * 0.083
+    drips = reverb(L.get("drip"), rng, 2.2, 0.55, circular=True)
+    drips = drips / (np.max(np.abs(drips)) or 1) * 0.2
+    x = room + drips
+    return (x - np.mean(x)).astype(np.float32)
 
 
 def ambient_town(rng):
