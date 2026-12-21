@@ -202,7 +202,7 @@ function refresh()
     onStatesChange(player, player:getStates(), 0)
   end
 
-  purseButton:setVisible(g_game.getFeature(GamePurseSlot))
+  purseButton:setVisible(false) -- no purse (store inbox) on this server
 end
 
 function toggle()

@@ -128,6 +128,28 @@ function refreshContainerPages(container)
   end
 end
 
+-- a corpse, chest or bag lying around: its item is not worn and not in another open container
+-- (the server says "has parent" for corpses too, so that flag cannot tell)
+function isGroundContainer(container, previousContainer)
+  if previousContainer then return previousContainer.isLoot == true end
+  local item = container:getContainerItem()
+  local player = g_game.getLocalPlayer()
+  if not item or not player then return false end
+  local id = item:getId()
+  for slot = InventorySlotFirst, InventorySlotLast do
+    local worn = player:getInventoryItem(slot)
+    if worn and worn:getId() == id then return false end
+  end
+  for _, other in pairs(g_game.getContainers()) do
+    if other ~= container and not other.isLoot then
+      for _, inside in ipairs(other:getItems()) do
+        if inside:getId() == id then return false end
+      end
+    end
+  end
+  return true
+end
+
 function onContainerOpen(container, previousContainer)
   local containerWindow
   if previousContainer then
@@ -148,6 +170,12 @@ function onContainerOpen(container, previousContainer)
   end
   
   containerWindow:setId('container' .. container:getId())
+
+  -- HUD view: corpses and other containers on the ground open at the loot window place (more of
+  -- them stack below each other there); each closes once it is empty
+  local hud = modules.game_hudlayout and modules.game_hudlayout.isActive and modules.game_hudlayout.isActive()
+  container.isLoot = hud and isGroundContainer(container, previousContainer) or nil
+  containerWindow.hudKey = container.isLoot and 'lootWindow' or nil
   if gameStart + 1000 < g_clock.millis() then
     containerWindow:clearSettings()
   end
@@ -247,6 +275,10 @@ end
 
 function onContainerChangeSize(container, size)
   if not container.window then return end
+  if container.isLoot and container:getItemsCount() == 0 then
+    g_game.close(container)
+    return
+  end
   refreshContainerItems(container)
 end
 

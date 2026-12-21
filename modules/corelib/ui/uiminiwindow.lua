@@ -1,6 +1,12 @@
 -- @docclass
 UIMiniWindow = extends(UIWindow, "UIMiniWindow")
 
+-- HUD view (game_hudlayout): mini-windows are free on the HUD instead of in side panels
+local function hudActive()
+  return modules.game_hudlayout and modules.game_hudlayout.isActive and modules.game_hudlayout.isActive()
+end
+
+
 function UIMiniWindow.create()
   local miniwindow = UIMiniWindow.internalCreate()
   miniwindow.UIMiniWindowContainer = true
@@ -15,6 +21,8 @@ function UIMiniWindow:open(dontSave)
   end
 
   signalcall(self.onOpen, self)
+  -- a window in a hidden side panel gets no visibility change: hand it to the HUD here
+  if self.miniLoaded and hudActive() then modules.game_hudlayout.onWindowVisibility(self, true) end
 end
 
 function UIMiniWindow:close(dontSave)
@@ -217,6 +225,8 @@ end
 
 function UIMiniWindow:onVisibilityChange(visible)
   self:fitOnParent()
+  -- HUD view: opened windows come out of the side panels, closed ones leave their stack
+  if self.miniLoaded and hudActive() then modules.game_hudlayout.onWindowVisibility(self, visible) end
 end
 
 function UIMiniWindow:onDragEnter(mousePos)
@@ -224,6 +234,7 @@ function UIMiniWindow:onDragEnter(mousePos)
   if not parent then return false end
   -- "Lock HUD": windows move only in the HUD layout editor
   if modules.game_hudlayout and modules.game_hudlayout.isLocked() then return false end
+  if hudActive() then modules.game_hudlayout.onWindowDragStart(self) end
 
   if parent:getClassName() == 'UIMiniWindowContainer' then
     local containerParent = parent:getParent():getParent()
@@ -257,6 +268,8 @@ function UIMiniWindow:onDragMove(mousePos, mouseMoved)
   local oldMousePosY = mousePos.y - mouseMoved.y
   local children = rootWidget:recursiveGetChildrenByMarginPos(mousePos)
   local overAnyWidget = false
+  -- HUD view: no side panels to drop into
+  if hudActive() then children = {} end
   for i=1,#children do
     local child = children[i]
     if child:getParent():getClassName() == 'UIMiniWindowContainer' then
@@ -392,6 +405,8 @@ function UIMiniWindow:clearSettings()
 end
 
 function UIMiniWindow:saveParent(parent)
+  -- HUD view: the HUD profile keeps the places; the classic places stay as they were
+  if hudActive() then return end
   local parent = self:getParent()
   if parent then
     if parent:getClassName() == 'UIMiniWindowContainer' then

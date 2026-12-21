@@ -15,10 +15,9 @@ SideActionButton < UIButton
     border-color: #00000000
     
     $!on:
-      image-source: /images/game/actionbar/actionbarslot
-      image-color: #dfdfdf
-      image-clip: 0 0 34 34
-      image-border: 0
+      image-source: /images/ui/item
+      image-color: #ffffff
+      image-border: 2
 
     $on:
       image-source: /images/ui/button

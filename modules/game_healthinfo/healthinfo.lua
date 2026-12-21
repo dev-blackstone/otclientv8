@@ -34,6 +34,7 @@ healthCircle = nil
 manaCircle = nil
 topHealthBar = nil
 topManaBar = nil
+topExpBar = nil
 
 function init()
   connect(LocalPlayer, { onHealthChange = onHealthChange,
@@ -70,6 +71,14 @@ function init()
   manaCircle = overlay:getChildById('manaCircle')
   topHealthBar = overlay:getChildById('topHealthBar')
   topManaBar = overlay:getChildById('topManaBar')
+  -- experience under the health and mana bars; only the HUD view shows it
+  topExpBar = g_ui.createWidget('ProgressBar', overlay)
+  topExpBar:setId('topExpBar')
+  topExpBar:setHeight(12)
+  topExpBar:setWidth(200)
+  topExpBar:setBackgroundColor('#b0892e')
+  topExpBar:setFont('verdana-9px')
+  topExpBar:hide()
   
   connect(overlay, { onGeometryChange = onOverlayGeometryChange })
   
@@ -217,6 +226,11 @@ function onLevelChange(localPlayer, value, percent)
   experienceBar:setText(percent .. '%')
   experienceBar:setTooltip(tr(experienceTooltip, percent, value+1))
   experienceBar:setPercent(percent)
+  if topExpBar then
+    topExpBar:setText(tr('Level') .. ' ' .. value .. ' (' .. percent .. '%)')
+    topExpBar:setTooltip(tr(experienceTooltip, percent, value+1))
+    topExpBar:setPercent(percent)
+  end
 end
 
 function onSoulChange(localPlayer, soul)
@@ -286,6 +300,7 @@ end
 
 -- classic view: the bars at the top of the map (the HUD layout moves them freely otherwise)
 function restoreTopBars()
+  topExpBar:hide()
   topHealthBar:breakAnchors()
   topHealthBar:addAnchor(AnchorTop, 'parent', AnchorTop)
   topHealthBar:addAnchor(AnchorLeft, 'parent', AnchorLeft)

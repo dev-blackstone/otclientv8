@@ -11,7 +11,6 @@ local snapping = true  -- snap to the grid and to edges (Grid menu; Shift turns 
 
 -- id: widget id under gameRootPanel; w/h: may be resized in that direction
 local ELEMENTS = {
-  { id = 'gameTopBar',           name = 'Status bar',   w = true, hideOption = 'topBar' },
   { id = 'gameBottomActionPanel', name = 'Action bars', w = true },
   { id = 'gameBottomPanel',      name = 'Chat',         w = true, h = true, minW = 240, minH = 80 },
   { id = 'gameRightPanels',      name = 'Right panels', h = true, minH = 120 },
@@ -23,6 +22,13 @@ local ELEMENTS = {
     restore = function() modules.game_healthinfo.restoreTopBars() end },
   { id = 'topManaBar', name = 'Mana bar', w = true, minW = 80, hideOption = 'topHealtManaBar',
     get = function() return modules.game_healthinfo and modules.game_healthinfo.topManaBar end,
+    restore = function() modules.game_healthinfo.restoreTopBars() end },
+  { id = 'topExpBar', name = 'Experience bar', shortName = 'XP', w = true, minW = 80, hideOption = 'topHealtManaBar',
+    get = function() return modules.game_healthinfo and modules.game_healthinfo.topExpBar end,
+    activate = function()
+      local bar = modules.game_healthinfo and modules.game_healthinfo.topExpBar
+      if bar then bar:setVisible(modules.client_options.getOption('topHealtManaBar') ~= false) end
+    end,
     restore = function() modules.game_healthinfo.restoreTopBars() end },
   { id = 'fpsBox', name = 'FPS and ping',
     get = function() return modules.game_stats and modules.game_stats.ui end,
@@ -117,9 +123,9 @@ local function storeSaved(layout)
 end
 
 -- action bars ---------------------------------------------------------------
--- a new profile starts with bars 1-3 stacked in the middle and 4-5 upright on the right
+-- a new profile starts with bars 1-2 stacked in the middle and bar 4 upright on the right
 
-local DEFAULT_BARS_ON = { [1] = true, [2] = true, [3] = true, [4] = true, [5] = true }
+local DEFAULT_BARS_ON = { [1] = true, [2] = true, [4] = true }
 
 local function barData(n)
   local bars = getProfileData('bars')
@@ -222,7 +228,7 @@ end
 -- level and experience at the top middle, the FPS box in the top left corner
 
 local BAR_BUTTON = 37
-local BAR_LENGTH = 12 * BAR_BUTTON + 60
+local BAR_LENGTH = 12 * BAR_BUTTON + 54   -- 12 buttons plus the arrow and lock columns
 local BAR_THICK = 40
 local MARGIN = 8
 local RIGHT_SLOTS = { [4] = 1, [5] = 2, [8] = 3, [9] = 4, [10] = 5 }
@@ -245,9 +251,33 @@ local function defaultGeometry()
   g.mapRight = (shownPanel(right) and right:getWidth() < r.width / 2) and (r.x + r.width - right:getWidth()) or (r.x + r.width)
   local left = panel:getChildById('gameLeftPanels')
   g.mapLeft = (shownPanel(left) and left:getWidth() < r.width / 2) and (r.x + left:getWidth()) or r.x
+  -- free mini-windows docked at a side of the window count like a side panel there
+  for _, child in ipairs(panel:getChildren()) do
+    if child:getClassName() == 'UIMiniWindow' and child:isVisible() then
+      local cr = child:getRect()
+      if cr.x + cr.width >= r.x + r.width - 4 then g.mapRight = math.min(g.mapRight, cr.x)
+      elseif cr.x <= r.x + 4 then g.mapLeft = math.max(g.mapLeft, cr.x + cr.width) end
+    end
+  end
   g.barsX = g.cx - math.floor(BAR_LENGTH / 2)
-  g.rowY = function(row) return g.bottom - MARGIN - row * BAR_THICK - (row - 1) * 2 end
-  g.resourceY = g.rowY(3) - 4 - 16
+  -- rows 1-3 hold bars 1-3, each as thick as its buttons (larger buttons push the rows above up)
+  g.rowY = function(row)
+    local y = g.bottom - MARGIN
+    for i = 1, row do
+      y = y - (i <= 3 and getBarSize(i) + 4 or BAR_THICK) - (i > 1 and 2 or 0)
+    end
+    return y
+  end
+  -- above the highest of bars 1-3 that is on: the experience bar, above it health and mana
+  local top = 1
+  for n = 1, 3 do
+    local b = barData(n)
+    local on = b and b.on
+    if b == nil then on = DEFAULT_BARS_ON[n] end
+    if on then top = n end
+  end
+  g.expY = g.rowY(top) - 3 - 12
+  g.resourceY = g.expY - 3 - 16
   g.chatH = 168
   g.chatW = math.floor(math.max(240, math.min(400, g.barsX - MARGIN - g.mapLeft - MARGIN)) / GRID) * GRID
   return g
@@ -298,6 +328,8 @@ function defaultPartRect(id, widget)
     return { x = g.barsX, y = g.resourceY, width = math.floor(BAR_LENGTH / 2) - 2, height = h }
   elseif id == 'topManaBar' then
     return { x = g.cx + 2, y = g.resourceY, width = math.floor(BAR_LENGTH / 2) - 2, height = h }
+  elseif id == 'topExpBar' then
+    return { x = g.barsX, y = g.expY, width = BAR_LENGTH, height = h }
   elseif id == 'fpsBox' then
     return { x = g.mapLeft + MARGIN, y = r.y + MARGIN, width = w, height = h }
   end
@@ -383,16 +415,22 @@ end
 
 -- some parts take their classic anchors from style states (e.g. $!mobile in gameinterface.otui),
 -- which the client applies again when the state changes (focus, hover...): free them again
+local keptFree = setmetatable({}, { __mode = 'k' })  -- widgets watched by this load of the module
 local function keepFree(element, widget)
-  if widget.hudKeepFree then return end
-  widget.hudKeepFree = true
-  connect(widget, { onStyleApply = function(w)
-    if not active or not w.hudRect or getWidget(element) ~= w then return end
+  if keptFree[widget] then return end
+  keptFree[widget] = true
+  local function refree(w)
+    if not active or not w.hudRect or w:isDestroyed() or getWidget(element) ~= w then return end
     local rect = w.hudRect
     w:breakAnchors()
     w:setMarginTop(0)
     w:setMarginLeft(0)
     placeWidget(w, element, rect)
+  end
+  connect(widget, { onStyleApply = function(w)
+    refree(w)
+    -- state styles can add their anchors after this call: free the part again once they did
+    addEvent(function() refree(w) end)
   end })
 end
 
@@ -417,17 +455,20 @@ end
 
 local function collectEdges(except)
   local r = root():getRect()
+  -- a window drags the windows stacked below it along: they are no edges to snap to
+  local skip = windowChain and windowChain(except) or {}
+  if except then skip[except] = true end
   local xs, ys = { r.x, r.x + r.width }, { r.y, r.y + r.height }
   for _, element in ipairs(allElements()) do
     local w = getWidget(element)
-    if w ~= except and isUsable(w) then
+    if not skip[w] and isUsable(w) then
       local wr = w:getRect()
       table.insert(xs, wr.x) table.insert(xs, wr.x + wr.width)
       table.insert(ys, wr.y) table.insert(ys, wr.y + wr.height)
     end
   end
   for _, child in ipairs(root():getChildren()) do
-    if child ~= except and child:getClassName() == 'UIMiniWindow' and child:isVisible() then
+    if not skip[child] and child:getClassName() == 'UIMiniWindow' and child:isVisible() then
       local wr = child:getRect()
       table.insert(xs, wr.x) table.insert(xs, wr.x + wr.width)
       table.insert(ys, wr.y) table.insert(ys, wr.y + wr.height)
@@ -456,11 +497,13 @@ function init()
   connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
   g_keyboard.bindKeyDown('Ctrl+Shift+L', toggleEditMode)
   editButton = modules.client_topmenu.addRightGameButton('hudLayoutButton', tr('Edit HUD layout') .. ' (Ctrl+Shift+L)',
-    '/images/topbuttons/buttons', toggleEditMode)
+    '/images/topbuttons/hudlayout', toggleEditMode)
   if g_game.isOnline() then
     if modules.game_actionbar and modules.game_actionbar.registerHudBars then
       modules.game_actionbar.registerHudBars()
     end
+    -- parts of modules loaded before this one
+    if modules.game_cooldown and modules.game_cooldown.registerHud then modules.game_cooldown.registerHud() end
     scheduleApply()
   end
 end
@@ -493,41 +536,424 @@ function applyHidden()
   end
 end
 
--- free mini-windows (HUD view): their places are kept in the profile like the other parts
+-- free mini-windows (HUD view) ------------------------------------------------
+-- In the HUD view no window sits in a side panel: every mini-window is free on the HUD and
+-- the side panels are hidden. A window dropped with its top on the bottom edge of another
+-- one sticks to it (a stack): it hangs below it, moves with it and follows its height
+-- (resize, minimize). Dragging the top window of a stack moves the whole stack; dragging
+-- any other window takes it out and closes the gap. Places and stacks are kept in the
+-- profile (windows[id] = place, plus `under` = the window it hangs below).
+
+local function isMiniWindow(w)
+  return w and not w:isDestroyed() and w:getClassName() == 'UIMiniWindow'
+end
+
 local function freeWindows()
   local list = {}
   for _, child in ipairs(root():getChildren()) do
-    if child:getClassName() == 'UIMiniWindow' and child:isVisible() then table.insert(list, child) end
+    if isMiniWindow(child) and child:isVisible() then table.insert(list, child) end
   end
   return list
 end
 
-local function placeWindow(window)
+local function isFree(w)
+  return isMiniWindow(w) and w:getParent() == root() and w:isVisible()
+end
+
+-- the window hanging directly below w
+local function followerOf(w)
+  for _, child in ipairs(freeWindows()) do
+    if child.hudAbove == w then return child end
+  end
+  return nil
+end
+
+-- w and every window hanging below it
+local function chainOf(w)
+  local list, seen = {}, {}
+  while w and not seen[w] do
+    seen[w] = true
+    table.insert(list, w)
+    w = followerOf(w)
+  end
+  return list
+end
+
+local function tailOf(w)
+  local chain = chainOf(w)
+  return chain[#chain]
+end
+
+local function topOf(w)
+  local seen = {}
+  while w.hudAbove and isFree(w.hudAbove) and not seen[w] do
+    seen[w] = true
+    w = w.hudAbove
+  end
+  return w
+end
+
+-- hang w below `above` (only the anchors; no other window changes)
+local function hang(w, above)
+  w:breakAnchors()
+  w:setMarginTop(0)
+  w:setMarginLeft(0)
+  w.hudAbove = above
+  w:addAnchor(AnchorTop, above:getId(), AnchorBottom)
+  w:addAnchor(AnchorLeft, above:getId(), AnchorLeft)
+end
+
+-- take w out of its stack where it is; the window below it moves up into its place
+local function unhang(w)
+  local rect = w:getRect()
+  local above = w.hudAbove
+  local below = followerOf(w)
+  w:breakAnchors()
+  w.hudAbove = nil
+  w:setPosition({ x = rect.x, y = rect.y })
+  if below then
+    if above and isFree(above) then
+      hang(below, above)
+    else
+      below:breakAnchors()
+      below.hudAbove = nil
+      below:setPosition({ x = rect.x, y = rect.y })
+    end
+  end
+end
+
+-- hang w (with the windows below it) below `above`; what hung below `above` goes under w's stack
+local function attach(w, above)
+  if w == above then return end
+  for _, c in ipairs(chainOf(w)) do
+    if c == above then return end -- no loops
+  end
+  local old = followerOf(above)
+  local tail = tailOf(w)
+  hang(w, above)
+  if old and old ~= w then hang(old, tail) end
+end
+
+-- the key a window's place is saved under: its id, or a shared one (all loot windows share one place)
+local function windowKey(w)
+  return w.hudKey or w:getId()
+end
+
+local function windowByKey(key)
+  for _, child in ipairs(root():getChildren()) do
+    if isMiniWindow(child) and windowKey(child) == key then return child end
+  end
+  return nil
+end
+
+local function windowPart(window)
+  return { w = window.hudResizeWidth == true, h = window:isResizeable() }
+end
+
+-- remember every shown free window: its place and the window it hangs below
+local function saveWindows()
+  -- not while logging out: modules close their windows one by one then
+  if not profile or not g_game.isOnline() then return end
   local windows = getProfileData('windows')
-  local s = type(windows) == 'table' and windows[window:getId()]
-  if type(s) ~= 'table' then return end
-  local part = { w = window.hudResizeWidth == true, h = window:isResizeable() }
+  if type(windows) ~= 'table' then windows = {} end
+  for _, w in ipairs(freeWindows()) do
+    -- windows sharing a key (loot windows) save the place of the first one only
+    local follower = w.hudKey and w.hudAbove and windowKey(w.hudAbove) == windowKey(w)
+    if not follower then
+      local place = toSaved(w:getRect())
+      if w.hudAbove and isFree(w.hudAbove) then place.under = windowKey(w.hudAbove) end
+      windows[windowKey(w)] = place
+    end
+  end
+  setProfileData('windows', windows)
+end
+
+local function savedWindow(window)
+  local windows = getProfileData('windows')
+  local s = type(windows) == 'table' and windows[windowKey(window)]
+  return type(s) == 'table' and s or nil
+end
+
+-- put a window at its saved place, or below the window it was saved under
+local function placeWindow(window, s)
+  s = s or savedWindow(window)
+  if not s then return false end
+  local part = windowPart(window)
   local rect = fromSaved(s, window, part)
   if part.w then window:setWidth(rect.width) end
   if part.h then window:setHeight(rect.height) end
-  window:setPosition({ x = rect.x, y = rect.y })
+  local above = s.under and windowByKey(s.under)
+  if above and isFree(above) and above ~= window then
+    attach(window, above)
+  else
+    if window.hudAbove then unhang(window) end
+    window:breakAnchors()
+    window:setPosition({ x = rect.x, y = rect.y })
+  end
+  return true
 end
 
--- UIMiniWindow: a window was opened (setup) or dropped somewhere
+-- where a window with no saved place goes: below the first stack from the right edge of the
+-- HUD that has room for it, else at the top of a new stack left of them
+local function defaultWindowPlace(window)
+  local r = root():getRect()
+  local tops = {}
+  for _, w in ipairs(freeWindows()) do
+    if w ~= window and not w.hudAbove then table.insert(tops, w) end
+  end
+  table.sort(tops, function(a, b) return a:getX() + a:getWidth() > b:getX() + b:getWidth() end)
+  for _, top in ipairs(tops) do
+    local tail = tailOf(top)
+    if tail ~= window and tail:getY() + tail:getHeight() + window:getHeight() <= r.y + r.height then
+      attach(window, tail)
+      return
+    end
+  end
+  window:breakAnchors()
+  local last = tops[#tops]
+  if last then
+    window:setPosition({ x = math.max(r.x, last:getX() - window:getWidth() - 2), y = last:getY() })
+  else
+    window:setPosition({ x = r.x + r.width - window:getWidth() - MARGIN, y = r.y + 56 })
+  end
+end
+
+-- take a window out of its side panel onto the HUD (it goes back for the classic view)
+local function adoptWindow(window, rect, above)
+  local panel = window:getParent()
+  window.hudHome = { panel = panel, index = window.hudHomeIndex or panel:getChildIndex(window) }
+  panel:removeChild(window)
+  root():addChild(window)
+  window:breakAnchors()
+  window:setMarginTop(0)
+  window:setMarginLeft(0)
+  if savedWindow(window) then
+    placeWindow(window)
+  elseif above then
+    attach(window, above)
+  elseif rect and rect.width > 0 then
+    window:setPosition({ x = rect.x, y = rect.y })
+  else
+    defaultWindowPlace(window)
+  end
+end
+
+local function sidePanels()
+  local list = {}
+  for _, id in ipairs({ 'gameRightPanels', 'gameLeftPanels' }) do
+    local holder = root():getChildById(id)
+    if holder then
+      for _, panel in ipairs(holder:getChildren()) do
+        if panel:getClassName() == 'UIMiniWindowContainer' then table.insert(list, panel) end
+      end
+    end
+  end
+  return list
+end
+
+-- every shown window in a side panel comes out; a panel's column becomes one stack
+local function adoptAllWindows()
+  local r = root():getRect()
+  -- remember every window's place in its panel before any of them leaves it
+  for _, panel in ipairs(sidePanels()) do
+    for i, window in ipairs(panel:getChildren()) do window.hudHomeIndex = i end
+  end
+  for _, panel in ipairs(sidePanels()) do
+    local previous, top = nil, nil
+    for _, window in ipairs(panel:getChildren()) do
+      if isMiniWindow(window) and window:isExplicitlyVisible() and not window.hudSkip then
+        local rect = panel:isVisible() and window:getRect() or nil
+        local above = previous
+        -- a column taller than the window goes on in a new stack to its left
+        if previous and top and previous:getY() + previous:getHeight() + window:getHeight() > r.y + r.height then
+          rect = { x = top:getX() - window:getWidth() - 2, y = top:getY(), width = window:getWidth(), height = window:getHeight() }
+          above = nil
+        end
+        adoptWindow(window, rect, above)
+        if not window.hudAbove then top = window end
+        previous = window
+      end
+    end
+  end
+  for _, id in ipairs({ 'gameRightPanels', 'gameLeftPanels' }) do
+    local holder = root():getChildById(id)
+    if holder then holder:hide() end
+  end
+end
+
+-- back to the classic view: adopted windows return to their side panel
+local function returnWindows()
+  local back = {}
+  for _, child in ipairs(root():getChildren()) do
+    if isMiniWindow(child) then
+      child:breakAnchors()
+      child.hudAbove = nil
+      if child.hudHome and child.hudHome.panel and not child.hudHome.panel:isDestroyed() then
+        table.insert(back, child)
+      end
+    end
+  end
+  -- in their old order: the first of a panel first
+  table.sort(back, function(a, b) return (a.hudHome.index or 0) < (b.hudHome.index or 0) end)
+  for _, child in ipairs(back) do
+    local home = child.hudHome
+    child.hudHome = nil
+    child.hudHomeIndex = nil
+    root():removeChild(child)
+    home.panel:insertChild(math.min(home.index or 1, home.panel:getChildCount() + 1), child)
+    home.panel:fitAll(child)
+  end
+  for _, id in ipairs({ 'gameRightPanels', 'gameLeftPanels' }) do
+    local holder = root():getChildById(id)
+    if holder then holder:show() end
+  end
+end
+
+-- windows must never cover each other: a stack whose top overlaps another stack hangs below that
+-- stack's last window (after a window grew, the game window shrank or a saved place got stale).
+-- One merge per pass; the next pass runs after the layout has moved the merged windows.
+local overlapEvent = nil
+local overlapPasses = 0
+
+local function rectsOverlap(a, b)
+  return a.x < b.x + b.width and b.x < a.x + a.width and a.y < b.y + b.height and b.y < a.y + a.height
+end
+
+local function resolveOverlaps()
+  overlapEvent = nil
+  if not active or not profile then return end
+  if g_ui.getDraggingWidget and g_ui.getDraggingWidget() then return end
+  local tops = {}
+  for _, w in ipairs(freeWindows()) do
+    if not (w.hudAbove and isFree(w.hudAbove)) then table.insert(tops, w) end
+  end
+  table.sort(tops, function(a, b)
+    if a:getY() ~= b:getY() then return a:getY() < b:getY() end
+    return a:getX() > b:getX()
+  end)
+  for i, top in ipairs(tops) do
+    local r = top:getRect()
+    for j = 1, i - 1 do
+      for _, w in ipairs(chainOf(tops[j])) do
+        if rectsOverlap(r, w:getRect()) then
+          attach(top, tailOf(tops[j]))
+          overlapPasses = overlapPasses + 1
+          if overlapPasses < 20 then
+            overlapEvent = addEvent(resolveOverlaps)
+          end
+          return
+        end
+      end
+    end
+  end
+  if overlapPasses > 0 then saveWindows() end
+  overlapPasses = 0
+end
+
+function checkOverlaps()
+  if overlapEvent or not active then return end
+  overlapPasses = 0
+  overlapEvent = scheduleEvent(resolveOverlaps, 50)
+end
+
+-- a window that grows or shrinks (resized, minimized, more items) may now cover the next stack
+local watchedWindows = setmetatable({}, { __mode = 'k' })
+local function watchWindow(window)
+  if watchedWindows[window] then return end
+  watchedWindows[window] = true
+  local lastHeight = window:getHeight()
+  connect(window, { onGeometryChange = function()
+    if window:getHeight() ~= lastHeight then
+      lastHeight = window:getHeight()
+      if active and window:getParent() == root() then checkOverlaps() end
+    end
+  end })
+end
+
+-- UIMiniWindow: a window was set up, opened or closed
 function onWindowSetup(window)
-  if active and profile and window:getParent() == root() then placeWindow(window) end
+  if not active or not profile or window.hudSkip then return end
+  if not window:isExplicitlyVisible() then return end
+  local parent = window:getParent()
+  if parent and parent:getClassName() == 'UIMiniWindowContainer' then
+    adoptWindow(window)
+  elseif parent == root() then
+    -- another window with the same key is open (a second corpse): go below the last of them
+    local same = nil
+    if window.hudKey then
+      for _, w in ipairs(freeWindows()) do
+        if w ~= window and windowKey(w) == window.hudKey then same = w end
+      end
+    end
+    if same then
+      if window.hudAbove then unhang(window) end
+      local last = same
+      for _, c in ipairs(chainOf(topOf(same))) do
+        if c ~= window and windowKey(c) == window.hudKey then last = c end
+      end
+      attach(window, last)
+    elseif not placeWindow(window) then
+      defaultWindowPlace(window)
+    end
+  end
+  watchWindow(window)
+  checkOverlaps()
+end
+
+function onWindowVisibility(window, visible)
+  if not active or not profile or not g_game.isOnline() then return end
+  if visible then
+    onWindowSetup(window)
+    saveWindows()
+  elseif window:getParent() == root() then
+    -- closed: the window below moves up into its place; its own place stays saved
+    unhang(window)
+    saveWindows()
+  end
+end
+
+-- UIMiniWindow: dragging starts; a window in a stack comes out of it (a stack's top takes it along)
+function onWindowDragStart(window)
+  if not active or window:getParent() ~= root() then return end
+  if window.hudAbove then unhang(window) end
+end
+
+-- dropped: stick to the window whose bottom edge it was dropped on (or let one stick below it)
+local function stickWindow(window)
+  local wr = window:getRect()
+  local chain = {}
+  for _, c in ipairs(chainOf(window)) do chain[c] = true end
+  local tail = tailOf(window)
+  local tr = tail:getRect()
+  for _, other in ipairs(freeWindows()) do
+    if not chain[other] then
+      local o = other:getRect()
+      if math.abs(wr.x - o.x) <= MAGNET then
+        if math.abs(wr.y - (o.y + o.height)) <= MAGNET then
+          attach(window, other)
+          return
+        elseif not other.hudAbove and math.abs((tr.y + tr.height) - o.y) <= MAGNET then
+          attach(other, tail)
+          return
+        end
+      end
+    end
+  end
 end
 
 function onWindowMoved(window)
   if not active or not profile or not isHudView() then return end
-  local windows = getProfileData('windows')
-  if type(windows) ~= 'table' then windows = {} end
-  if window:getParent() == root() then
-    windows[window:getId()] = toSaved(window:getRect())
-  else
-    windows[window:getId()] = nil -- back in a side panel
+  if window:getParent() == root() and not window.hudAbove then stickWindow(window) end
+  saveWindows()
+end
+
+-- the windows of a stack are dragged with it: they snap as one, so leave them out of the edges
+function windowChain(window)
+  local set = {}
+  if window and window:getParent() == root() then
+    for _, c in ipairs(chainOf(topOf(window))) do set[c] = true end
   end
-  setProfileData('windows', windows)
+  return set
 end
 
 function onGameEnd()
@@ -592,7 +1018,11 @@ function apply()
   local saved = loadSaved()
   local splitter = root():getChildById('bottomSplitter')
   if splitter then splitter:hide() end
+  -- no status bar at the top: health, mana and experience are HUD parts at the bottom
+  local topBar = root():getChildById('gameTopBar')
+  if topBar then topBar:hide() end
   for _, element in ipairs(allElements()) do
+    if element.activate then element.activate() end
     local widget = getWidget(element)
     if widget then
       local rect = widget:getRect()
@@ -615,14 +1045,29 @@ function apply()
           defaults[element.id] = toSaved(rect)
         end
       end
+      -- action bars hold whole buttons, never a cut-off one
+      if element.bar and widget.tabBar then
+        local size = getBarSize(element.bar)
+        if widget.vertical then
+          rect.height = fitBarLength(widget, size, rect.height)
+        else
+          rect.width = fitBarLength(widget, size, rect.width)
+        end
+      end
       placeWidget(widget, element, rect)
     end
   end
-  for _, window in ipairs(freeWindows()) do placeWindow(window) end
   if not active then
     active = true
     connect(root(), { onGeometryChange = onRootResize })
   end
+  adoptAllWindows()
+  for _, window in ipairs(freeWindows()) do
+    placeWindow(window)
+    watchWindow(window)
+  end
+  saveWindows()
+  checkOverlaps()
   if editLayer then refreshFrames() end
 end
 
@@ -644,6 +1089,7 @@ function onRootResize()
     end
   end
   for _, window in ipairs(freeWindows()) do placeWindow(window) end
+  checkOverlaps()
   if editLayer then refreshFrames() end
 end
 
@@ -652,6 +1098,7 @@ function restore()
   if not active then return end
   active = false
   disconnect(root(), { onGeometryChange = onRootResize })
+  returnWindows()
   local panel = root()
   for id, anchors in pairs(CLASSIC_ANCHORS) do
     local widget = panel:getChildById(id)
@@ -666,6 +1113,7 @@ function restore()
   for _, element in ipairs(allElements()) do
     if element.restore and getWidget(element) then element.restore() end
   end
+  if modules.game_topbar and modules.game_topbar.show then modules.game_topbar.show() end
   defaults = {}
 end
 
@@ -761,7 +1209,7 @@ local function cleanPlaces(t)
     if count >= 200 then break end
     if cleanId(id) and type(s) == 'table' and VALID_AX[s.ax] and VALID_AY[s.ay] then
       local p = { ax = s.ax, ay = s.ay, x = cleanNumber(s.x), y = cleanNumber(s.y), w = cleanNumber(s.w), h = cleanNumber(s.h),
-                  fw = s.fw == true or nil, fh = s.fh == true or nil }
+                  fw = s.fw == true or nil, fh = s.fh == true or nil, under = cleanId(s.under) and s.under or nil }
       if p.x and p.y and p.w and p.h and p.w >= 0 and p.h >= 0 then
         out[id] = p
         count = count + 1
@@ -982,8 +1430,52 @@ function resetPart(id)
   apply()
 end
 
-function setBarSize(n, size)
-  beginChange()
+-- a bar holds whole buttons only: each button takes size + 1 pixels (its 1px margin),
+-- the rest of the bar (scroll and lock buttons) stays the same
+function fitBarLength(bar, size, length)
+  local tab = bar.tabBar
+  if not tab then return length end
+  local extra = bar.vertical and (bar:getHeight() - tab:getHeight()) or (bar:getWidth() - tab:getWidth())
+  local count = math.max(2, math.floor((length - extra) / (size + 1) + 0.5))
+  return extra + count * (size + 1)
+end
+
+-- thickness of a bar with buttons of this size (see game_actionbar setupActionBar)
+local function barThickness(bar, size)
+  return bar.vertical and size + 1 or size + 4
+end
+
+local function nearestBarSize(thickness, vertical)
+  local best = BAR_SIZES[1]
+  for _, s in ipairs(BAR_SIZES) do
+    local t = vertical and s + 1 or s + 4
+    if math.abs(t - thickness) < math.abs((vertical and best + 1 or best + 4) - thickness) then best = s end
+  end
+  return best
+end
+
+-- keepLength: the bar already has its new length (resized with the grip)
+function setBarSize(n, size, keepLength)
+  if not keepLength then
+    beginChange()
+    -- keep the number of buttons: the bar grows or shrinks with its buttons
+    local element = findElement('actionbar.' .. n)
+    local bar = element and getWidget(element)
+    if bar and bar.tabBar then
+      local old = getBarSize(n)
+      local tab = bar.tabBar
+      local extra = bar.vertical and (bar:getHeight() - tab:getHeight()) or (bar:getWidth() - tab:getWidth())
+      local count = math.max(2, math.floor((bar.vertical and tab:getHeight() or tab:getWidth()) / (old + 1) + 0.5))
+      if bar.vertical then
+        bar:setHeight(extra + count * (size + 1))
+        bar:setWidth(barThickness(bar, size))
+      else
+        bar:setWidth(extra + count * (size + 1))
+        bar:setHeight(barThickness(bar, size))
+      end
+      savePart(element, bar)
+    end
+  end
   local bars = getProfileData('bars')
   if type(bars) ~= 'table' then bars = {} end
   local b = type(bars[tostring(n)]) == 'table' and bars[tostring(n)] or {}
@@ -1019,7 +1511,9 @@ local function makeFrame(target, o)
   frame.onDone = o.onDone
   frame.fillMenu = o.menu
   frame.label = g_ui.createWidget('HudEditName', editLayer)
-  frame.label:setText(frame.pinned and (tr(o.name) .. ' (' .. tr('pinned') .. ')') or tr(o.name))
+  frame.fullName = frame.pinned and (tr(o.name) .. ' (' .. tr('pinned') .. ')') or tr(o.name)
+  frame.shortName = o.shortName
+  frame.label:setText(frame.fullName)
   frame:setOn(frame.pinned)
   syncFrame(frame)
 
@@ -1034,6 +1528,7 @@ local function makeFrame(target, o)
   end
   frame.onDragEnter = function(self, mousePos)
     if self.pinned then return false end
+    if o.onStart then o.onStart(target) end
     local p = self:getPosition()
     self.ref = { x = mousePos.x - p.x, y = mousePos.y - p.y }
     beginChange()
@@ -1055,12 +1550,13 @@ local function makeFrame(target, o)
     return true
   end
 
-  if (o.w or o.h) and not frame.pinned then
+  if (o.w or o.h or o.bar) and not frame.pinned then
     local grip = g_ui.createWidget('HudResizeGrip', frame)
-    grip:setTooltip(tr('Drag to resize'))
+    grip:setTooltip(o.bar and tr('Drag to resize: along the bar adds or removes buttons, across it picks the button size') or tr('Drag to resize'))
     grip.onDragEnter = function(self, mousePos)
       local r = target:getRect()
       self.ref = { x = r.x + r.width - mousePos.x, y = r.y + r.height - mousePos.y }
+      if o.bar then self.barSize = getBarSize(o.bar) end
       beginChange()
       return true
     end
@@ -1068,6 +1564,22 @@ local function makeFrame(target, o)
       local r = target:getRect()
       local right = mousePos.x + self.ref.x
       local bottom = mousePos.y + self.ref.y
+      if o.bar then
+        -- whole buttons along the bar; across it one of the three button sizes
+        local vertical = target.vertical
+        local size = nearestBarSize(vertical and right - r.x or bottom - r.y, vertical)
+        self.barSize = size
+        local length = fitBarLength(target, size, vertical and bottom - r.y or right - r.x)
+        if vertical then
+          target:setHeight(length)
+          target:setWidth(barThickness(target, size))
+        else
+          target:setWidth(length)
+          target:setHeight(barThickness(target, size))
+        end
+        syncFrame(frame)
+        return true
+      end
       if snapping and not g_keyboard.isShiftPressed() then
         local rr = root():getRect()
         right = rr.x + math.floor((right - rr.x) / GRID + 0.5) * GRID
@@ -1080,6 +1592,9 @@ local function makeFrame(target, o)
     end
     grip.onDragLeave = function(self)
       o.onDone(target)
+      if o.bar and self.barSize and self.barSize ~= getBarSize(o.bar) then
+        setBarSize(o.bar, self.barSize, true)
+      end
       return true
     end
   end
@@ -1105,19 +1620,69 @@ local function makeFrame(target, o)
     end
     prev = button
   end
+  -- a label inside a narrow part goes below its stacked buttons
+  frame.narrow = narrow
+  frame.topInset = narrow and (#list * 18 + 2) or 0
   if target == selectedTarget then frame:setChecked(true) end
   table.insert(frames, frame)
   return frame
 end
 
--- the frame covers its part; the name sits just above it so it does not hide small parts
--- (inside, when the part is at the top edge of the window)
-function syncFrame(frame)
+local function overlaps(a, b)
+  return a.x < b.x + b.width and b.x < a.x + a.width and a.y < b.y + b.height and b.y < a.y + a.height
+end
+
+-- the name of a part sits just above it, so it does not hide small parts. Where that spot
+-- covers another part or name (stacked or side-by-side bars), it goes inside the part, in
+-- its short form when the full name does not fit.
+local function placeLabel(frame)
+  local label = frame.label
+  if not label then return end
   local rect = frame.target:getRect()
-  frame:setRect(rect)
-  local y = rect.y - frame.label:getHeight() - 1
-  if y < root():getY() then y = rect.y + 2 end
-  frame.label:setPosition({ x = rect.x + 2, y = y })
+  local rr = root():getRect()
+  local function free(c, inside)
+    if c.y < rr.y or c.x + c.width > rr.x + rr.width then return false end
+    for _, f in ipairs(frames) do
+      if f ~= frame and f.target and not f.target:isDestroyed() then
+        if not inside and overlaps(c, f.target:getRect()) then return false end
+        if f.labelRect and overlaps(c, f.labelRect) then return false end
+      end
+    end
+    return true
+  end
+  local function inside(text)
+    label:setText(text)
+    local w, h = label:getWidth(), label:getHeight()
+    -- wide parts: bottom left, clear of the resize grip; narrow ones: below their buttons
+    local room = frame.narrow and rect.width - 2 or rect.width - 18
+    local y = frame.narrow and rect.y + frame.topInset or rect.y + rect.height - h - 1
+    if w > room or y + h > rect.y + rect.height then return nil end
+    return { x = rect.x + 1, y = y, width = w, height = h }
+  end
+  label:setText(frame.fullName)
+  local above = { x = rect.x + 2, y = rect.y - label:getHeight() - 1, width = label:getWidth(), height = label:getHeight() }
+  local c = free(above, false) and above
+  if not c then
+    c = inside(frame.fullName)
+    if c and not free(c, true) then c = nil end
+  end
+  if not c and frame.shortName then
+    c = inside(frame.shortName)
+  end
+  if not c then
+    label:setText(frame.fullName)
+    c = above
+    if c.y < rr.y then c.y = rect.y + 2 end
+  end
+  label:setPosition({ x = c.x, y = c.y })
+  frame.labelRect = c
+end
+
+-- the frame covers its part
+function syncFrame(frame)
+  frame:setRect(frame.target:getRect())
+  frame.labelRect = nil
+  placeLabel(frame)
 end
 
 local function destroyFrames()
@@ -1176,6 +1741,7 @@ function refreshFrames()
     local widget = getWidget(element)
     if isUsable(widget) then
       makeFrame(widget, { name = element.name, w = element.w, h = element.h, minW = element.minW, minH = element.minH,
+        bar = element.bar, shortName = element.shortName or (element.bar and tostring(element.bar)),
         pinned = isPinned(element.id), actions = element.actions, menu = partMenu(element),
         onDone = function(w) savePart(element, w) end })
     end
@@ -1187,12 +1753,17 @@ function refreshFrames()
     -- mini-windows keep their width (except chat windows)
     makeFrame(child, { name = name, w = child.hudResizeWidth == true, h = child:isResizeable(), minW = 180, minH = 60,
       pinned = child:getSettings('locked') == true, menu = windowMenu(child),
+      onStart = function(w) onWindowDragStart(w) end,
       onDone = function(w)
-        w:saveParent(w:getParent())
         onWindowMoved(w)
         if w.onHudResized then w.onHudResized() end
+        -- windows stacked below moved along
+        addEvent(function() for _, f in ipairs(frames) do if not f:isDestroyed() then syncFrame(f) end end end)
       end })
   end
+  -- names again now that every frame exists, so they can avoid each other
+  for _, f in ipairs(frames) do f.labelRect = nil end
+  for _, f in ipairs(frames) do placeLabel(f) end
   editLayer:getChildById('toolbar'):raise()
   updateToolbar()
 end

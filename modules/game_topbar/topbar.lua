@@ -303,7 +303,9 @@ end
 
 function show()
     if not g_game.isOnline() then return end
-    topBar:setVisible(g_settings.getBoolean("topBar", false))
+    -- the HUD view has the health, mana and experience bars at the bottom instead
+    local hud = modules.game_hudlayout and modules.game_hudlayout.isActive and modules.game_hudlayout.isActive()
+    topBar:setVisible(g_settings.getBoolean("topBar", false) and not hud)
 end
 
 function setupSkillPanel(id, parent, experience, defaultOff)
@@ -313,12 +315,13 @@ function setupSkillPanel(id, parent, experience, defaultOff)
     widget.icon:setTooltip(id)
     widget.icon:setImageClip({x = iconsTable[id]*9, y = 0, width = 9,height = 9})
 
-    if not experience then 
-        widget.progress:setBackgroundColor('#00c000') 
-        widget.shop:setVisible(false)
-        widget.shop:disable()
-        widget.shop:setWidth(0)
-        widget.progress:setMarginRight(1)
+    -- no XP boost shop on this server
+    widget.shop:setVisible(false)
+    widget.shop:disable()
+    widget.shop:setWidth(0)
+    widget.progress:setMarginRight(1)
+    if not experience then
+        widget.progress:setBackgroundColor('#00c000')
     end
 
     settings[id] = settings[id] ~= nil and settings[id] or defaultOff
