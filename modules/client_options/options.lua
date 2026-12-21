@@ -5,6 +5,7 @@ local defaultOptions = {
   showPing = true,
   fullscreen = false,
   classicView = false,
+  hudOpacity = 80,
   cacheMap = g_app.isMobile(),
   classicControl = not g_app.isMobile(),
   smartWalk = false,
@@ -604,6 +605,9 @@ function updateValues(key, value)
     gameMapPanel:setDrawLights(value and options["ambientLight"] < 100)
     graphicsPanel:getChildById("ambientLight"):setEnabled(value)
     graphicsPanel:getChildById("ambientLightLabel"):setEnabled(value)
+  elseif key == "hudOpacity" then
+    gameWindowPanel:getChildById("hudOpacityLabel"):setText(tr("HUD opacity: %s%%", value))
+    modules.game_interface.applyHudOpacity(value)
   elseif key == "floorFading" then
     gameMapPanel:setFloorFading(value)
     gameWindowPanel:getChildById("floorFadingLabel"):setText(tr("Floor fading: %s ms", value))

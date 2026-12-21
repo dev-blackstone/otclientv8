@@ -12,6 +12,23 @@ OptionPanel
     $mobile:
       visible: false
 
+  Label
+    id: hudOpacityLabel
+    margin-top: 6
+    @onSetup: |
+      local value = modules.client_options.getOption('hudOpacity')
+      self:setText(tr('HUD opacity: %s%%', value))
+    $mobile:
+      visible: false
+
+  OptionScrollbar
+    id: hudOpacity
+    margin-top: 3
+    minimum: 30
+    maximum: 100
+    $mobile:
+      visible: false
+
   OptionCheckBox
     id: cacheMap
     !text: tr('Cache map (for non-classic view)')

@@ -143,6 +143,7 @@ function terminate()
   disconnect(gameMapPanel, { onGeometryChange = updateSize })
   disconnect(g_game, { onMapChangeAwareRange = onAwareRangeChange })
   stopHudRetry()
+  stopHudOpacity()
   connect(gameMapPanel, { onGeometryChange = updateSize, onVisibleDimensionChange = updateSize })
 
   logoutButton:destroy()
@@ -163,6 +164,7 @@ end
 
 function onGameEnd()
   hide()
+  applyHudOpacity()
   modules.client_topmenu.getTopMenu():setImageColor('white')
 end
 
@@ -1058,6 +1060,7 @@ function refreshViewMode()
   end
   
   updateSize()
+  applyHudOpacity()
 end
 
 -- HUD view range: always 25x13 visible tiles, whatever the window size. The client asks for
@@ -1114,6 +1117,53 @@ function onAwareRangeChange()
     end
   end
   updateSize()
+end
+
+-- HUD opacity: in the HUD view the panels, bars and free mini-windows are drawn with
+-- the "HUD opacity" option over the map; the one under the mouse is fully visible
+local hudOpacityEvent = nil
+
+local function getHudElements()
+  local list = { gameLeftPanels, gameRightPanels, gameBottomPanel, gameTopBar,
+                 gameBottomActionPanel, gameLeftActionPanel, gameRightActionPanel }
+  for _, child in ipairs(gameRootPanel:getChildren()) do
+    -- free mini-windows (also chat windows) and the free action bars of the HUD layout
+    if child:getClassName() == 'UIMiniWindow' or child:getId():find('^actionbar%.') then
+      table.insert(list, child)
+    end
+  end
+  return list
+end
+
+function stopHudOpacity()
+  if hudOpacityEvent then
+    removeEvent(hudOpacityEvent)
+    hudOpacityEvent = nil
+  end
+end
+
+function applyHudOpacity(percent)
+  stopHudOpacity()
+  local classic = g_settings.getBoolean("classicView") or g_app.isMobile()
+  local opacity = 1
+  if not classic and g_game.isOnline() then
+    percent = percent or (modules.client_options and modules.client_options.getOption('hudOpacity')) or 80
+    opacity = math.max(0.3, math.min(1, percent / 100))
+  end
+
+  for _, widget in ipairs(getHudElements()) do
+    widget:setOpacity(opacity)
+  end
+  if opacity >= 1 then return end
+
+  hudOpacityEvent = cycleEvent(function()
+    local mousePos = g_window.getMousePosition()
+    for _, widget in ipairs(getHudElements()) do
+      if widget:isVisible() then
+        widget:setOpacity(widget:containsPoint(mousePos) and 1 or opacity)
+      end
+    end
+  end, 150)
 end
 
 function limitZoom()
