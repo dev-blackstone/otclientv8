@@ -4,10 +4,10 @@ updateEvent = nil
 function init()
   ui = g_ui.loadUI('stats', modules.game_interface.getMapPanel())
   
-  if not modules.client_options.getOption("showPing") then
+  if not modules.client_options.getOption("showFps") then
     ui.fps:hide()
   end
-  if not modules.client_options.getOption("showFps") then
+  if not modules.client_options.getOption("showPing") then
     ui.ping:hide()
   end
   
@@ -51,6 +51,14 @@ end
 
 function show()
   ui:setVisible(true)
+end
+
+-- classic view: top left corner of the map (the HUD layout moves it freely otherwise)
+function restorePlace()
+  ui:breakAnchors()
+  ui:addAnchor(AnchorTop, 'parent', AnchorTop)
+  ui:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+  ui:setMarginLeft(3)
 end
 
 function hide()

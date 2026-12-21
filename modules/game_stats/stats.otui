@@ -3,15 +3,24 @@ UIWidget
   anchors.top: parent.top
   anchors.left: parent.left
   margin-left: 3
-  size: 100 100
+  width: 78
   visible: false
+  padding: 3 6
+  background-color: #1a1410b3
+  border-width: 1
+  border-color: #e6c36a40
+  phantom: true
   layout:
-    type: verticalBox  
-  
+    type: verticalBox
+    fit-children: true
+
   Label
     id: fps
     font: verdana-11px-rounded
+    color: #f2e6c9
+    text-auto-resize: true
 
   Label
     id: ping
     font: verdana-11px-rounded
+    text-auto-resize: true
