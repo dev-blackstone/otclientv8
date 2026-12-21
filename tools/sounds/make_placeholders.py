@@ -617,15 +617,30 @@ def crafting(rng):
 
 
 def munch(rng, v):
-    """Two or three bites: a crunchy noise burst each, with a soft jaw thump."""
-    n = secs(0.9)
+    """A crisp first crunch, softer chews after it, then a small swallow (the user wanted it cooler)."""
+    n = secs(1.05)
     x = np.zeros(n)
+    # the bite: a dense crackle of tiny breaks, bright noise and the jaw closing
+    k = secs(0.14)
+    crunch = sparks(rng, k, 28, 2000, 8000, 0.0025) * 0.9
+    crunch += band(noise(rng, k), lo=1500, hi=6500) * env(k, 0.002, 0.03) * 0.7
+    crunch += thud(rng, k, 150, 60, 0.035) * 0.45
+    x += at(n, crunch, 0.0)
+    # chews: lower and wetter, each a bit quieter
+    t = rng.uniform(0.17, 0.21)
     for i in range(2 + v):
-        k = secs(0.16)
-        bite = band(noise(rng, k), lo=600, hi=4000) * env(k, 0.004, 0.035) * (0.8 + 0.4 * np.abs(osc(37, k)))
-        bite += sparks(rng, k, 6, 1500, 6000, 0.003) * 0.4 + thud(rng, k, 110, 70, 0.03) * 0.3
-        x += at(n, bite * rng.uniform(0.7, 1.0), i * rng.uniform(0.22, 0.28))
-    return finish(reverb(x, rng, 0.3, 0.08), 0.6)
+        k = secs(0.13)
+        wobble = 0.6 + 0.4 * np.abs(osc(rng.uniform(16, 24), k))
+        chew = band(noise(rng, k), lo=350, hi=2200) * env(k, 0.006, 0.04) * wobble
+        chew += sparks(rng, k, 5, 1200, 4000, 0.002) * 0.25 + thud(rng, k, 110, 70, 0.025) * 0.2
+        x += at(n, chew * (0.6 - 0.12 * i) * rng.uniform(0.9, 1.1), t)
+        t += rng.uniform(0.15, 0.19)
+    # the swallow: a short falling tone with a soft click
+    k = secs(0.12)
+    gulp = osc(sweep(320, 150, k), k) * env(k, 0.01, 0.05) * 0.22
+    gulp += band(noise(rng, k), lo=200, hi=900) * env(k, 0.002, 0.015) * 0.15
+    x += at(n, gulp, min(t + 0.05, 1.05 - 0.13))
+    return finish(reverb(x, rng, 0.25, 0.06), 0.65)
 
 
 def grab(rng, v):
