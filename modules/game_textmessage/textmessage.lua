@@ -60,6 +60,8 @@ function init()
 
   connect(g_game, 'onGameEnd', clearMessages)
   messagesPanel = g_ui.loadUI('textmessage', modules.game_interface.getRootPanel())
+  connect(g_game, { onGameStart = registerHud })
+  registerHud()
 end
 
 function terminate()
@@ -68,12 +70,117 @@ function terminate()
   end
 
   disconnect(g_game, 'onGameEnd', clearMessages)
+  disconnect(g_game, { onGameStart = registerHud })
   clearMessages()
+  if modules.game_hudlayout and modules.game_hudlayout.unregisterElement then
+    modules.game_hudlayout.unregisterElement('statusMessageBox')
+  end
+  leaveHud()
+  if statusBox then statusBox:destroy() statusBox = nil end
   messagesPanel:destroy()
 end
 
 function calculateVisibleTime(text)
   return math.max(#text * 50, 3000)
+end
+
+-- the bottom status line rises above HUD parts (action bars, health and mana bars) that cover it
+local function freeMargin(left, width, height)
+  local area = messagesPanel:getRect()
+  local bottom = area.y + area.height
+  -- HUD parts: small visible widgets on the root panel or inside full-screen layers on it
+  local parts = {}
+  local function collect(parent, depth)
+    for _, w in ipairs(parent:getChildren()) do
+      if w ~= messagesPanel and w ~= statusBox and w:isVisible() then
+        if w:getHeight() < area.height / 2 then
+          table.insert(parts, w:getRect())
+        elseif depth < 3 then
+          collect(w, depth + 1)
+        end
+      end
+    end
+  end
+  collect(modules.game_interface.getRootPanel(), 1)
+  local margin = 0
+  for _ = 1, 8 do
+    local moved = false
+    for _, r in ipairs(parts) do
+      local top = bottom - margin - height
+      if r.x < left + width and left < r.x + r.width
+         and r.y < bottom - margin and top < r.y + r.height and r.y > area.y then
+        margin = bottom - r.y + 2
+        moved = true
+      end
+    end
+    if not moved then break end
+  end
+  return margin
+end
+
+local function placeStatusLabel(label)
+  local area = messagesPanel:getRect()
+  local width = math.min(area.width, label:getTextSize().width + 16)
+  label:setMarginBottom(freeMargin(area.x + math.floor((area.width - width) / 2), width, label:getHeight()))
+end
+
+-- HUD view: the status line lives in a box players can move and snap like the other HUD parts
+statusBox = nil
+local STATUS_BOX_W, STATUS_BOX_H = 440, 30
+
+local function statusLabel()
+  return messagesPanel and messagesPanel:recursiveGetChildById('statusLabel')
+end
+
+local function enterHud()
+  local label = statusLabel()
+  if not label then return end
+  if not statusBox then
+    statusBox = g_ui.createWidget('UIWidget', modules.game_interface.getRootPanel())
+    statusBox:setId('statusMessageBox')
+    statusBox:setPhantom(true)
+    statusBox:setFocusable(false)
+    statusBox:resize(STATUS_BOX_W, STATUS_BOX_H)
+  end
+  statusBox:show()
+  if label:getParent() ~= statusBox then
+    label:setParent(statusBox)
+    label:breakAnchors()
+    label:addAnchor(AnchorBottom, 'parent', AnchorBottom)
+    label:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+    label:addAnchor(AnchorRight, 'parent', AnchorRight)
+    label:setMarginBottom(0)
+  end
+end
+
+local function leaveHud()
+  local label = statusBox and statusBox:recursiveGetChildById('statusLabel')
+  if label then
+    label:setParent(messagesPanel)
+    label:breakAnchors()
+    label:addAnchor(AnchorBottom, 'parent', AnchorBottom)
+    label:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+    label:addAnchor(AnchorRight, 'parent', AnchorRight)
+    label:setMarginBottom(0)
+  end
+  if statusBox then statusBox:hide() end
+end
+
+function registerHud()
+  if not (modules.game_hudlayout and modules.game_hudlayout.registerElement) then return end
+  modules.game_hudlayout.registerElement({
+    id = 'statusMessageBox', name = 'Status messages', shortName = 'Status',
+    get = function() return statusBox end,
+    activate = enterHud,
+    restore = leaveHud,
+    -- default: centred over the map, just above the bars at the bottom
+    defaultRect = function()
+      local area = messagesPanel:getRect()
+      local left = area.x + math.floor((area.width - STATUS_BOX_W) / 2)
+      local y = area.y + area.height - freeMargin(left, STATUS_BOX_W, STATUS_BOX_H) - STATUS_BOX_H
+      return { x = left, y = y, width = STATUS_BOX_W, height = STATUS_BOX_H }
+    end
+  })
 end
 
 function displayMessage(mode, text)
@@ -93,9 +200,11 @@ function displayMessage(mode, text)
 
   if msgtype.screenTarget then
     local label = messagesPanel:recursiveGetChildById(msgtype.screenTarget)
+      or (statusBox and statusBox:recursiveGetChildById(msgtype.screenTarget))
     label:setText(text)
     label:setColor(msgtype.color)
     label:setVisible(true)
+    if label:getId() == 'statusLabel' and label:getParent() == messagesPanel then placeStatusLabel(label) end
     removeEvent(label.hideEvent)
     label.hideEvent = scheduleEvent(function() label:setVisible(false) end, calculateVisibleTime(text))
   end
@@ -122,10 +231,12 @@ function displayBroadcastMessage(text)
 end
 
 function clearMessages()
-  for _i,child in pairs(messagesPanel:recursiveGetChildren()) do
-    if child:getId():match('Label') then
-      child:hide()
-      removeEvent(child.hideEvent)
+  for _, panel in ipairs({ messagesPanel, statusBox }) do
+    for _i,child in pairs(panel:recursiveGetChildren()) do
+      if child:getId():match('Label') then
+        child:hide()
+        removeEvent(child.hideEvent)
+      end
     end
   end
 end
