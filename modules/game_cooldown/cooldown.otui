@@ -118,28 +118,18 @@ PassiveCooldownIcon < UIWidget
 
 CooldownHudStrip < UIWidget
   id: cooldownHudStrip
-  size: 196 84
+  size: 196 76
   focusable: false
   phantom: true
 
-  Panel
-    id: effectsPanel
-    anchors.top: parent.top
-    anchors.right: parent.right
-    height: 18
-    width: 196
-    phantom: true
-    layout:
-      type: horizontalBox
-      align-right: true
-
+  // spell groups first (their own 3px top margin is taken back), the player's effects below
   Panel
     id: cooldownSlot
-    anchors.top: effectsPanel.bottom
+    anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin-top: 4
+    height: 58
+    margin-top: -3
     phantom: true
 
     // the window contents look up their scroll bar by id when they move here
@@ -149,3 +139,14 @@ CooldownHudStrip < UIWidget
       anchors.right: parent.right
       anchors.bottom: parent.bottom
       visible: false
+
+  Panel
+    id: effectsPanel
+    anchors.top: cooldownSlot.bottom
+    anchors.left: parent.left
+    height: 18
+    width: 196
+    margin-top: 1
+    phantom: true
+    layout:
+      type: horizontalBox
