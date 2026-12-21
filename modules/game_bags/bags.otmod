@@ -1,0 +1,8 @@
+Module
+  name: game_bags
+  description: One window for all bags of the bag rack (server docs/inventory-concept.md)
+  author: Rising Continents
+  sandboxed: true
+  scripts: [ bags ]
+  @onLoad: init()
+  @onUnload: terminate()

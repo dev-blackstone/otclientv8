@@ -15,6 +15,7 @@ Module
     - game_skills
     - game_inventory
     - game_containers
+    - game_bags
     - game_viplist
     - game_battle
     - game_minimap

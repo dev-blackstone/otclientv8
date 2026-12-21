@@ -1,0 +1,344 @@
+-- One "Bags" window for the bag rack (server docs/inventory-concept.md): the rack in the backpack slot holds up
+-- to 6 bags. This module opens the rack and its bags as ordinary containers, keeps them out of game_containers'
+-- windows (see claim), and draws them together: a bag bar, then one section of slots per bag. Every move is
+-- an ordinary item move, so the server checks all of it; a stock client simply shows the containers.
+
+-- The rack reuses the pannier backpack's picture (client id 19159), so the client knows it by the worn item
+-- and by the container name the server sends.
+RACK_CLIENT_ID = 19159
+RACK_NAME = 'bag rack'
+
+bagsWindow = nil
+bagsButton = nil
+
+local rack = nil            -- the rack's Container
+local bags = {}             -- containerId -> Container, bags of the rack that are open for this window
+local pendingOpens = {}     -- item id -> times (g_clock.millis) of bag opens asked for and not yet answered
+local OPEN_GAP = 350        -- the server refuses item use more often than this
+local OPEN_TIMEOUT = 1500   -- an open without an answer by then is asked again
+local syncEvent = nil
+local refreshEvent = nil
+local openRackEvent = nil
+
+local function enabled()
+  return bagsWindow ~= nil and g_game.isOnline()
+end
+
+local function wornRack()
+  local player = g_game.getLocalPlayer()
+  local item = player and player:getInventoryItem(InventorySlotBack)
+  if item and item:getId() == RACK_CLIENT_ID then return item end
+  return nil
+end
+
+-- item id -> how many bags of that id the rack holds
+local function rackBagIds()
+  local ids = {}
+  if rack then
+    for _, item in ipairs(rack:getItems()) do
+      if item:isContainer() then ids[item:getId()] = (ids[item:getId()] or 0) + 1 end
+    end
+  end
+  return ids
+end
+
+-- open bags by item id
+local function openBagIds()
+  local ids = {}
+  for _, container in pairs(bags) do
+    local item = container:getContainerItem()
+    if item then ids[item:getId()] = (ids[item:getId()] or 0) + 1 end
+  end
+  return ids
+end
+
+-- Called by game_containers before it makes a window: true means this module shows the container.
+function claim(container, previousContainer)
+  if not enabled() then return false end
+  local item = container:getContainerItem()
+  if not item then return false end
+  local id = item:getId()
+
+  if container:getName():lower() == RACK_NAME and wornRack() then
+    rack = container
+    scheduleRefresh()
+    return true
+  end
+
+  -- a bag of the rack: one we asked to open, or one the server opened again after login
+  if previousContainer and bags[previousContainer:getId()] then
+    bags[previousContainer:getId()] = nil
+  end
+  if pendingOpens[id] and #pendingOpens[id] > 0 then
+    table.remove(pendingOpens[id], 1)
+    bags[container:getId()] = container
+    scheduleRefresh()
+    return true
+  end
+  if rack and container:hasParent() then
+    local wanted, open = rackBagIds(), openBagIds()
+    if (wanted[id] or 0) > (open[id] or 0) then
+      bags[container:getId()] = container
+      scheduleRefresh()
+      return true
+    end
+  end
+  return false
+end
+
+function isClaimed(container)
+  return container == rack or bags[container:getId()] ~= nil
+end
+
+-- take over the rack and its bags when they are already open (opened again after login, or this module reloaded):
+-- opening an open container again would close it
+function adoptOpenContainers()
+  local list = g_game.getContainers()
+  local function take(container)
+    if claim(container) and container.window and modules.game_containers then
+      modules.game_containers.destroy(container)
+    end
+  end
+  for _, container in pairs(list) do
+    if not rack and container:getName():lower() == RACK_NAME then take(container) end
+  end
+  for _, container in pairs(list) do
+    if rack and not isClaimed(container) then take(container) end
+  end
+end
+
+-- Open the rack's bags that are not open yet, and close bags that left the rack.
+function syncBags()
+  if not rack then return end
+  adoptOpenContainers()
+  local wanted, open = rackBagIds(), openBagIds()
+  for id, container in pairs(bags) do
+    local item = container:getContainerItem()
+    local itemId = item and item:getId()
+    if itemId and (open[itemId] or 0) > (wanted[itemId] or 0) then
+      open[itemId] = open[itemId] - 1
+      bags[id] = nil
+      g_game.close(container)
+    end
+  end
+  -- forget opens the server never answered
+  local now = g_clock.millis()
+  for id, times in pairs(pendingOpens) do
+    for i = #times, 1, -1 do
+      if now - times[i] > OPEN_TIMEOUT then table.remove(times, i) end
+    end
+  end
+  -- open one missing bag now, the next one a moment later
+  local asked = {}
+  for _, item in ipairs(rack:getItems()) do
+    local id = item:getId()
+    if item:isContainer() then
+      asked[id] = (asked[id] or 0) + 1
+      local pending = pendingOpens[id] and #pendingOpens[id] or 0
+      if asked[id] > (open[id] or 0) + pending then
+        pendingOpens[id] = pendingOpens[id] or {}
+        table.insert(pendingOpens[id], now)
+        g_game.open(item)
+        if not syncEvent then
+          syncEvent = scheduleEvent(function() syncEvent = nil syncBags() end, OPEN_GAP)
+        end
+        return
+      end
+    end
+  end
+  -- opens still waiting for an answer: look again once they time out
+  for _, times in pairs(pendingOpens) do
+    if #times > 0 and not syncEvent then
+      syncEvent = scheduleEvent(function() syncEvent = nil syncBags() refresh() end, OPEN_TIMEOUT)
+      break
+    end
+  end
+end
+
+local function titleOf(container)
+  local name = container:getName()
+  return name:sub(1, 1):upper() .. name:sub(2)
+end
+
+-- bags in rack order (each rack item matched to one open bag of the same id)
+local function orderedBags()
+  local result, used = {}, {}
+  if not rack then return result end
+  for _, item in ipairs(rack:getItems()) do
+    for cid, container in pairs(bags) do
+      local bagItem = container:getContainerItem()
+      if not used[cid] and bagItem and bagItem:getId() == item:getId() then
+        used[cid] = true
+        result[#result + 1] = container
+        break
+      end
+    end
+  end
+  return result
+end
+
+function refresh()
+  refreshEvent = nil
+  if not bagsWindow then return end
+  local bar = bagsWindow:recursiveGetChildById('bagBar')
+  local sections = bagsWindow:recursiveGetChildById('sections')
+  bar:destroyChildren()
+  sections:destroyChildren()
+
+  local free, total = 0, 0
+  if rack then
+    for slot = 0, rack:getCapacity() - 1 do
+      local widget = g_ui.createWidget('BagBarSlot', bar)
+      local item = rack:getItem(slot)
+      widget:setItem(item)
+      widget:setOn(item ~= nil)
+      widget.position = rack:getSlotPosition(slot)
+    end
+    for _, container in ipairs(orderedBags()) do
+      local used, capacity = container:getItemsCount(), container:getCapacity()
+      free, total = free + capacity - used, total + capacity
+      local label = g_ui.createWidget('BagSectionLabel', sections)
+      label:setText(string.format('%s  %d/%d', titleOf(container), used, capacity))
+      local grid = g_ui.createWidget('BagSectionGrid', sections)
+      for slot = 0, capacity - 1 do
+        local widget = g_ui.createWidget('Item', grid)
+        widget:setItem(container:getItem(slot))
+        widget:setMargin(0)
+        widget.position = container:getSlotPosition(slot)
+      end
+    end
+  else
+    local label = g_ui.createWidget('BagSectionLabel', sections)
+    label:setText(tr('No bag rack worn.'))
+  end
+  bagsWindow:setText(rack and string.format('%s  %d/%d', tr('Bags'), total - free, total) or tr('Bags'))
+  if modules.game_inventory and modules.game_inventory.setBagSlots then
+    modules.game_inventory.setBagSlots(rack and free or nil, total)
+  end
+
+  -- fit the window to its bags
+  local contents = bagsWindow:getChildById('contentsPanel')
+  contents:getLayout():update()
+  local height = contents:getHeight()
+  bagsWindow:setContentMinimumHeight(math.min(height, 70))
+  bagsWindow:setContentMaximumHeight(height)
+  bagsWindow:setContentHeight(height)
+end
+
+function scheduleRefresh()
+  if refreshEvent then return end
+  refreshEvent = scheduleEvent(function()
+    syncBags()
+    refresh()
+  end, 50)
+end
+
+local function onContainerChange(container)
+  if isClaimed(container) then scheduleRefresh() end
+end
+
+local function onContainerClose(container)
+  if container == rack then
+    rack = nil
+    scheduleRefresh()
+  elseif bags[container:getId()] then
+    bags[container:getId()] = nil
+    scheduleRefresh()
+  end
+end
+
+-- after login (or when a rack is put on): open the rack if the server did not open it again
+local function openRack()
+  openRackEvent = nil
+  if not g_game.isOnline() then return end
+  adoptOpenContainers()
+  if rack then
+    scheduleRefresh()
+    return
+  end
+  local item = wornRack()
+  if item then g_game.open(item) end
+end
+
+local function onInventoryChange(player, slot, item, oldItem)
+  if slot ~= InventorySlotBack then return end
+  if item and item:getId() == RACK_CLIENT_ID then
+    if not rack and not openRackEvent then openRackEvent = scheduleEvent(openRack, 300) end
+  elseif rack then
+    local old = rack
+    rack = nil
+    for id, container in pairs(bags) do g_game.close(container) end
+    bags = {}
+    g_game.close(old)
+    scheduleRefresh()
+  end
+end
+
+local function onGameStart()
+  rack, bags, pendingOpens = nil, {}, {}
+  if openRackEvent then removeEvent(openRackEvent) end
+  openRackEvent = scheduleEvent(openRack, 1500)
+  scheduleRefresh()
+end
+
+local function onGameEnd()
+  rack, bags, pendingOpens = nil, {}, {}
+  if openRackEvent then removeEvent(openRackEvent) openRackEvent = nil end
+  if bagsWindow then
+    bagsWindow:recursiveGetChildById('bagBar'):destroyChildren()
+    bagsWindow:recursiveGetChildById('sections'):destroyChildren()
+  end
+end
+
+function toggle()
+  if bagsButton:isOn() then
+    bagsWindow:close()
+    bagsButton:setOn(false)
+  else
+    bagsWindow:open()
+    bagsButton:setOn(true)
+  end
+end
+
+function onMiniWindowClose()
+  if bagsButton then bagsButton:setOn(false) end
+end
+
+function init()
+  bagsButton = modules.client_topmenu.addRightGameToggleButton('bagsButton', tr('Bags') .. ' (Alt+B)', '/images/topbuttons/inventory', toggle, false, 4)
+  bagsButton:setOn(true)
+  bagsWindow = g_ui.loadUI('bags', modules.game_interface.getRightPanel())
+  bagsWindow:setup()
+
+  Keybind.new("Windows", "Toggle bags", "Alt+B", "")
+  Keybind.bind("Windows", "Toggle bags", {{ type = KEY_DOWN, callback = toggle }})
+
+  connect(Container, { onSizeChange = onContainerChange, onUpdateItem = onContainerChange,
+                       onAddItem = onContainerChange, onRemoveItem = onContainerChange,
+                       onClose = onContainerClose })
+  connect(LocalPlayer, { onInventoryChange = onInventoryChange })
+  connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
+  if g_game.isOnline() then onGameStart() end
+end
+
+function terminate()
+  Keybind.delete("Windows", "Toggle bags")
+  disconnect(Container, { onSizeChange = onContainerChange, onUpdateItem = onContainerChange,
+                          onAddItem = onContainerChange, onRemoveItem = onContainerChange,
+                          onClose = onContainerClose })
+  disconnect(LocalPlayer, { onInventoryChange = onInventoryChange })
+  disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
+  if refreshEvent then removeEvent(refreshEvent) refreshEvent = nil end
+  if syncEvent then removeEvent(syncEvent) syncEvent = nil end
+  if openRackEvent then removeEvent(openRackEvent) openRackEvent = nil end
+  rack, bags = nil, {}
+  if bagsWindow then bagsWindow:destroy() bagsWindow = nil end
+  -- hand the containers back to normal windows
+  if g_game.isOnline() and modules.game_containers and modules.game_containers.reloadContainers then
+    modules.game_containers.reloadContainers()
+  end
+  if bagsButton then bagsButton:destroy() bagsButton = nil end
+  if modules.game_inventory and modules.game_inventory.setBagSlots then
+    modules.game_inventory.setBagSlots(nil)
+  end
+end

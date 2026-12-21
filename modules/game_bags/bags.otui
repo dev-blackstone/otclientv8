@@ -1,0 +1,48 @@
+BagBarSlot < Item
+  size: 30 30
+  margin-right: 2
+  $!on:
+    opacity: 0.35
+
+BagSectionLabel < Label
+  height: 14
+  margin-top: 4
+  font: verdana-11px-rounded
+  color: #c8b98f
+  text-auto-resize: false
+  text-align: left
+  phantom: true
+
+BagSectionGrid < Panel
+  layout:
+    type: grid
+    cell-size: 34 34
+    flow: true
+    fit-children: true
+
+MiniWindow
+  id: bagsWindow
+  !text: tr('Bags')
+  height: 220
+  icon: /images/topbuttons/inventory
+  @onClose: modules.game_bags.onMiniWindowClose()
+  &save: true
+
+  MiniWindowContents
+    id: contentsPanel
+    padding: 2 3 4 3
+    layout:
+      type: verticalBox
+      fit-children: true
+
+    Panel
+      id: bagBar
+      height: 32
+      layout:
+        type: horizontalBox
+
+    Panel
+      id: sections
+      layout:
+        type: verticalBox
+        fit-children: true

@@ -151,6 +151,12 @@ function isGroundContainer(container, previousContainer)
 end
 
 function onContainerOpen(container, previousContainer)
+  -- the bag rack and its bags are drawn by game_bags in one window
+  if modules.game_bags and modules.game_bags.claim and modules.game_bags.claim(container, previousContainer) then
+    if previousContainer then destroy(previousContainer) end
+    return
+  end
+
   local containerWindow
   if previousContainer then
     containerWindow = previousContainer.window

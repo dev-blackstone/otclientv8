@@ -477,8 +477,23 @@ function onSoulChange(localPlayer, soul)
   soulLabel:setText(tr('Soul') .. ':\n' .. soul)
 end
 
+-- With a bag rack (game_bags) the label shows free bag slots instead of capacity, which no longer limits anything.
+local bagSlots = nil
+function setBagSlots(free, total)
+  bagSlots = free and { free = free, total = total } or nil
+  if not capLabel then return end
+  if bagSlots then
+    capLabel:setText(tr('Bags') .. ':\n' .. bagSlots.free .. '/' .. bagSlots.total)
+    capLabel:setTooltip(tr('Free bag slots'))
+  else
+    local player = g_game.getLocalPlayer()
+    capLabel:setTooltip('')
+    if player then onFreeCapacityChange(player, player:getFreeCapacity()) end
+  end
+end
+
 function onFreeCapacityChange(player, freeCapacity)
-  if not freeCapacity then return end
+  if not freeCapacity or bagSlots then return end
   if freeCapacity > 99 then
     freeCapacity = math.floor(freeCapacity * 10) / 10
   end
