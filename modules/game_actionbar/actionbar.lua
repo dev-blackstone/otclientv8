@@ -1,4 +1,7 @@
 local actionBars = {}
+local BAR_COUNT = 10
+local BUTTON_SIZE = 37
+local createdForHud = nil -- the view the bars were built for (nil: not built)
 local settings = {}
 local settingsFile = ""
 local cachedSettings = nil
@@ -79,40 +82,158 @@ function terminate()
     onSpellGroupCooldown = onSpellGroupCooldown,
     onSpellCooldown = onSpellCooldown
   })
+  -- a reloaded module must not leave its bars and hotkeys behind
+  if createdForHud ~= nil then
+    offline()
+  elseif mouseGrabberWidget then
+    mouseGrabberWidget:destroy()
+  end
+end
+
+-- HUD view (desktop): every bar is a free HUD part (game_hudlayout) and can be horizontal
+-- or vertical. Classic view: 1-3 bottom, 4-6 left, 7-10 right.
+local function isHudView()
+  return not g_app.isMobile() and not g_settings.getBoolean("classicView")
+end
+
+local function isVertical(n)
+  if isHudView() and modules.game_hudlayout then
+    return modules.game_hudlayout.getBarVertical(n)
+  end
+  return n > 3
+end
+
+-- where a bar goes the first time it is shown in the HUD view (see game_hudlayout)
+local function defaultBarRect(n, vertical)
+  return modules.game_hudlayout.defaultBarRect(n, vertical)
+end
+
+local function registerHudBar(bar)
+  if not isHudView() or not modules.game_hudlayout then return end
+  local n = bar.n
+  modules.game_hudlayout.registerElement({
+    id = bar:getId(), name = tr('Action bar %d', n), widget = bar, bar = n, hideOption = "actionbar"..n,
+    w = not bar.vertical, h = bar.vertical, minW = 120, minH = 120,
+    defaultRect = function() return defaultBarRect(n, bar.vertical) end,
+    actions = {
+      { text = tr('Flip'), tooltip = tr('Horizontal / vertical'), onClick = function() flipBar(n) end },
+      { text = tr('Hide'), tooltip = tr('Hide this action bar'), onClick = function() modules.game_hudlayout.setPartShown(bar:getId(), false) end },
+    }
+  })
+end
+
+-- tell the HUD layout about the bars again (when game_hudlayout was (re)loaded)
+function registerHudBars()
+  if createdForHud == nil then return end
+  for n = 1, BAR_COUNT do
+    if actionBars[n] then registerHudBar(actionBars[n]) end
+  end
+end
+
+local function createBar(n)
+  local vertical = isVertical(n)
+  local layout = vertical and 'sideactionbar' or 'actionbar'
+  local parent, index
+  if isHudView() then
+    parent = modules.game_interface.getRootPanel()
+  elseif n <= 3 then
+    parent, index = modules.game_interface.getBottomActionPanel(), n
+  elseif n <= 6 then
+    parent, index = modules.game_interface.getLeftActionPanel(), n - 3
+  else
+    parent, index = modules.game_interface.getRightActionPanel(), n - 6
+  end
+
+  local bar = g_ui.loadUI(layout, parent)
+  bar:setId("actionbar."..n)
+  bar.n = n
+  bar.vertical = vertical
+  if index then
+    parent:moveChildToIndex(bar, index)
+  else
+    local rect = defaultBarRect(n, vertical)
+    bar:setRect(rect)
+  end
+  actionBars[n] = bar
+  registerHudBar(bar)
+  return bar
 end
 
 function createActionBars()
-  local bottomPanel = modules.game_interface.getBottomActionPanel()
-  local leftPanel = modules.game_interface.getLeftActionPanel()
-  local rightPanel = modules.game_interface.getRightActionPanel()
-
-  -- 1-3: bottom
-  -- 4-6: left
-  -- 7-9: right
-  for i=1,9 do
-    local parent
-    local index
-    local layout
-
-    if i <= 3 then
-      parent = bottomPanel
-      index = i
-      layout = 'actionbar'
-    elseif i <= 6 then
-      parent = leftPanel
-      index = i - 3
-      layout = 'sideactionbar'
-    else
-      parent = rightPanel
-      index = i - 6
-      layout = 'sideactionbar'
-    end
-
-    actionBars[i] = g_ui.loadUI(layout, parent)
-    actionBars[i]:setId("actionbar."..i)
-    actionBars[i].n = i
-    parent:moveChildToIndex(actionBars[i], index)
+  createdForHud = isHudView()
+  for n = 1, BAR_COUNT do
+    createBar(n)
   end
+end
+
+local function unbindBar(actionbar)
+  if not actionbar.tabBar then return end
+  local gameRootPanel = modules.game_interface.getRootPanel()
+  for i, actionButton in ipairs(actionbar.tabBar:getChildren()) do
+    local callback = actionButton.callback
+    local hotkey = actionButton.hotkey and actionButton.hotkey:len() > 0 and actionButton.hotkey or false
+    if callback and hotkey then
+      g_keyboard.unbindKeyPress(hotkey, callback, gameRootPanel)
+    end
+  end
+end
+
+local function destroyBar(n)
+  local bar = actionBars[n]
+  if not bar then return end
+  unbindBar(bar)
+  if modules.game_hudlayout then modules.game_hudlayout.unregisterElement(bar:getId()) end
+  bar:destroy()
+  actionBars[n] = nil
+end
+
+-- the view changed (classic <-> HUD): build the bars again in their new places
+function rebuild()
+  if createdForHud == nil or createdForHud == isHudView() then return end
+  reload()
+end
+
+-- build all bars again (the view or the HUD profile changed)
+function reload()
+  if createdForHud == nil then return end
+  save()
+  destroyAssignWindows()
+  for n = 1, BAR_COUNT do destroyBar(n) end
+  createActionBars()
+  show()
+end
+
+-- HUD view: turn a bar between horizontal and vertical, keeping its corner in place
+function flipBar(n)
+  local bar = actionBars[n]
+  if not bar or not isHudView() then return end
+  local rect = bar:getRect()
+  modules.game_hudlayout.beginChange()
+  save()
+  destroyAssignWindows()
+  modules.game_hudlayout.setBarVertical(n, not bar.vertical)
+  destroyBar(n)
+  bar = createBar(n)
+  bar:setOn(g_settings.getBoolean("actionbar"..n, false))
+  setupActionBar(n)
+  if modules.game_interface.applyHudGlass then
+    modules.game_interface.applyHudGlass()
+  end
+  if modules.game_hudlayout then
+    modules.game_hudlayout.setPlace(bar:getId(), { x = rect.x, y = rect.y,
+      width = bar.vertical and bar:getWidth() or rect.height, height = bar.vertical and rect.width or bar:getHeight() })
+  end
+end
+
+-- HUD view: show the next hidden bar
+function addBar()
+  for n = 1, BAR_COUNT do
+    if not g_settings.getBoolean("actionbar"..n, false) then
+      modules.client_options.setOption("actionbar"..n, true)
+      return true
+    end
+  end
+  return false
 end
 
 function offline()
@@ -123,25 +244,11 @@ function offline()
   destroyAssignWindows()
   mouseGrabberWidget:destroy()
 
-  -- remove binds
-  for index, actionbar in ipairs(actionBars) do
-    if actionbar.tabBar then
-      for i, actionButton in ipairs(actionbar.tabBar:getChildren()) do
-        local callback = actionButton.callback
-        local hotkey = actionButton.hotkey and actionButton.hotkey:len() > 0 and actionButton.hotkey or false
-
-        if callback and hotkey then
-          local gameRootPanel = modules.game_interface.getRootPanel()
-          g_keyboard.unbindKeyPress(hotkey, callback, gameRootPanel)
-        end
-      end
-    end
+  -- remove binds and destroy the bars
+  for n = 1, BAR_COUNT do
+    destroyBar(n)
   end
-
-  -- destroy actionbars
-  for i, panel in ipairs(actionBars) do
-    panel:destroy()
-  end
+  createdForHud = nil
 end
 
 function online()
@@ -159,12 +266,19 @@ function online()
 end
 
 function show()
-  for i=1,#actionBars do
+  for i = 1, BAR_COUNT do
     local actionbar = actionBars[i]
-    local enabled = g_settings.getBoolean("actionbar"..i, false)
-
-    actionbar:setOn(enabled)
-    setupActionBar(i)
+    if actionbar then
+      local enabled = g_settings.getBoolean("actionbar"..i, false)
+      actionbar:setOn(enabled)
+      setupActionBar(i)
+    end
+  end
+  if modules.game_interface.applyHudGlass then
+    modules.game_interface.applyHudGlass()
+  end
+  if modules.game_hudlayout and modules.game_hudlayout.isEditing() then
+    modules.game_hudlayout.refreshFrames()
   end
 end
 
@@ -329,10 +443,19 @@ function setupActionBar(n)
     return actionbar.tabBar:destroyChildren() -- will hopefully lower stress
   else
     actionbar.tabBar:destroyChildren()
+    -- HUD view: the button size of the bar (HUD layout editor), classic view: 36
+    local size = isHudView() and modules.game_hudlayout and modules.game_hudlayout.getBarSize(n) or 36
+    -- after the $on style (40 high / 37 wide) is applied
+    addEvent(function()
+      if actionBars[n] ~= actionbar or not actionbar:isOn() then return end
+      if actionbar.vertical then actionbar:setWidth(size + 1) else actionbar:setHeight(size + 4) end
+      if size ~= 36 and modules.game_hudlayout then modules.game_hudlayout.scheduleApply() end
+    end)
     for i=1,50 do
-      local layout = n < 4 and 'ActionButton' or 'SideActionButton'
+      local layout = actionbar.vertical and 'SideActionButton' or 'ActionButton'
       local widget = g_ui.createWidget(layout, actionbar.tabBar)
       widget:setId(actionbar.n.."."..i)
+      if actionbar.vertical then widget:setHeight(size) else widget:setWidth(size) end
 
       setupButton(widget)
     end
@@ -900,9 +1023,12 @@ function assignHotkey(widget)
   window:raise()
   window:focus()
 
-  local barN = widget:getParent():getParent().n
+  local bar = widget:getParent():getParent()
+  local barN = bar.n
   local barDesc
-  if barN < 4 then
+  if isHudView() then
+    barDesc = "Bar "..barN
+  elseif barN < 4 then
     barDesc = "Bottom"
   elseif barN < 7 then
     barDesc = "Left"

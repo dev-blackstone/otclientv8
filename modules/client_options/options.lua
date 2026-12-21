@@ -65,6 +65,7 @@ local defaultOptions = {
   actionbar7 = false,
   actionbar8 = false,
   actionbar9 = false,
+  actionbar10 = false,
 
   actionbarLock = false,
 

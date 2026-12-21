@@ -1062,6 +1062,11 @@ function refreshViewMode()
   updateSize()
   applyHudOpacity()
 
+  -- action bars live in different places in the two views
+  if modules.game_actionbar and modules.game_actionbar.rebuild then
+    modules.game_actionbar.rebuild()
+  end
+
   -- HUD view: free layout (game_hudlayout); classic view: the anchored panels
   if modules.game_hudlayout then
     if classic or g_app.isMobile() then
