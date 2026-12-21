@@ -970,6 +970,15 @@ void Application::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_sounds", "isAudioEnabled", &SoundManager::isAudioEnabled, &g_sounds);
 
     g_lua.registerClass<SoundSource>();
+    g_lua.bindClassMemberFunction<SoundSource>("stop", &SoundSource::stop);
+    g_lua.bindClassMemberFunction<SoundSource>("isPlaying", &SoundSource::isPlaying);
+    g_lua.bindClassMemberFunction<SoundSource>("setGain", &SoundSource::setGain);
+    g_lua.bindClassMemberFunction<SoundSource>("getGain", &SoundSource::getGain);
+    g_lua.bindClassMemberFunction<SoundSource>("setPitch", &SoundSource::setPitch);
+    g_lua.bindClassMemberFunction<SoundSource>("setLooping", &SoundSource::setLooping);
+    g_lua.bindClassMemberFunction<SoundSource>("setSpatialPosition", &SoundSource::setSpatialPosition);
+    g_lua.bindClassMemberFunction<SoundSource>("fadeOut", &SoundSource::fadeOut);
+    g_lua.bindClassMemberFunction<SoundSource>("getName", &SoundSource::getName);
     g_lua.registerClass<CombinedSoundSource, SoundSource>();
     g_lua.registerClass<StreamSoundSource, SoundSource>();
 

@@ -53,8 +53,10 @@ public:
     virtual void setGain(float gain);
     virtual void setPitch(float pitch);
     virtual void setPosition(const Point& pos);
+    virtual void setSpatialPosition(float x, float y, float z);
     virtual void setVelocity(const Point& velocity);
     virtual void setFading(FadeState state, float fadetime);
+    void fadeOut(float fadetime) { setFading(FadingOff, fadetime); }
 
     std::string getName() { return m_name; }
     uchar getChannel() { return m_channel; }

@@ -45,6 +45,7 @@ public:
     void stop();
 
     bool isPlaying() { return m_playing; }
+    void setLooping(bool looping) { m_looping = looping; }
 
     void setSoundFile(const SoundFilePtr& soundFile);
 

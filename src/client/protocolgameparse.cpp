@@ -1518,6 +1518,8 @@ void ProtocolGame::parseMagicEffect(const InputMessagePtr& msg)
     auto effect = std::make_shared<Effect>();
     effect->setId(effectId);
     g_map.addThing(effect, pos);
+
+    g_lua.callGlobalField("g_game", "onMagicEffect", pos, effectId);
 }
 
 void ProtocolGame::parseAnimatedText(const InputMessagePtr& msg)
@@ -1557,6 +1559,8 @@ void ProtocolGame::parseDistanceMissile(const InputMessagePtr& msg)
     missile->setId(shotId);
     missile->setPath(fromPos, toPos);
     g_map.addThing(missile, fromPos);
+
+    g_lua.callGlobalField("g_game", "onDistanceMissile", fromPos, toPos, shotId);
 }
 
 void ProtocolGame::parseCreatureMark(const InputMessagePtr& msg)

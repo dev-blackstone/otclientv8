@@ -47,6 +47,7 @@ public:
     void setGain(float gain);
     void setPitch(float pitch);
     void setPosition(const Point& pos);
+    void setSpatialPosition(float x, float y, float z) { } // keeps the stereo split of its sources
     void setVelocity(const Point& velocity);
     void setFading(FadeState state, float fadetime);
 

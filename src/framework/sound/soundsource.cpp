@@ -113,6 +113,11 @@ void SoundSource::setPosition(const Point& pos)
     alSource3f(m_sourceId, AL_POSITION, pos.x, pos.y, 0);
 }
 
+void SoundSource::setSpatialPosition(float x, float y, float z)
+{
+    alSource3f(m_sourceId, AL_POSITION, x, y, z);
+}
+
 void SoundSource::setVelocity(const Point& velocity)
 {
     alSource3f(m_sourceId, AL_VELOCITY, velocity.x, velocity.y, 0);
