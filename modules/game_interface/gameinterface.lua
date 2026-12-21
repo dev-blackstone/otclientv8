@@ -1066,6 +1066,7 @@ function refreshViewMode()
   if modules.game_actionbar and modules.game_actionbar.rebuild then
     modules.game_actionbar.rebuild()
   end
+  applyHudGlass()
 
   -- HUD view: free layout (game_hudlayout); classic view: the anchored panels
   if modules.game_hudlayout then
@@ -1154,6 +1155,60 @@ function stopHudOpacity()
     removeEvent(hudOpacityEvent)
     hudOpacityEvent = nil
   end
+end
+
+-- HUD glass look: in the HUD view mini-windows, the chat, the status bar and the action bars
+-- get a dark see-through background with a thin gold edge; the classic view keeps its skin
+local HUD_GLASS_WINDOW = '/images/ui/hud_glass_window'
+local HUD_GLASS_PANEL = '/images/ui/hud_glass_panel'
+
+local function isHudGlass()
+  return not g_app.isMobile() and not g_settings.getBoolean("classicView")
+end
+
+local function setGlass(widget, image, borderTop)
+  if isHudGlass() and g_game.isOnline() then
+    if not widget.classicSkin then
+      widget.classicSkin = { image = widget:getImageSource(), top = widget:getImageBorderTop(),
+        right = widget:getImageBorderRight(), bottom = widget:getImageBorderBottom(), left = widget:getImageBorderLeft() }
+    end
+    widget:setImageSource(image)
+    widget:setImageBorder(4)
+    if borderTop then widget:setImageBorderTop(borderTop) end
+  elseif widget.classicSkin then
+    local s = widget.classicSkin
+    widget.classicSkin = nil
+    widget:setImageSource(s.image)
+    widget:setImageBorderTop(s.top)
+    widget:setImageBorderRight(s.right)
+    widget:setImageBorderBottom(s.bottom)
+    widget:setImageBorderLeft(s.left)
+  end
+end
+
+-- one mini-window (also called by UIMiniWindow:setup for windows opened later)
+function skinHudWidget(widget)
+  if widget:getClassName() == 'UIMiniWindow' then
+    setGlass(widget, HUD_GLASS_WINDOW, 20)
+  end
+end
+
+function applyHudGlass()
+  if not gameRootPanel then return end
+  local function walk(widget)
+    for _, child in ipairs(widget:getChildren()) do
+      if child:getClassName() == 'UIMiniWindow' then
+        skinHudWidget(child)
+      elseif child:getId():find('^actionbar%.') then
+        setGlass(child, HUD_GLASS_PANEL)
+      else
+        walk(child)
+      end
+    end
+  end
+  walk(gameRootPanel)
+  setGlass(gameBottomPanel, HUD_GLASS_PANEL)
+  setGlass(gameTopBar, HUD_GLASS_PANEL)
 end
 
 function applyHudOpacity(percent)

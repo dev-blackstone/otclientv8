@@ -193,6 +193,11 @@ function UIMiniWindow:setup()
 
   self.miniLoaded = true
 
+  -- HUD view: glass look (game_interface)
+  if modules.game_interface and modules.game_interface.skinHudWidget then
+    modules.game_interface.skinHudWidget(self)
+  end
+
   if self.save then
     if oldParent and oldParent:getClassName() == 'UIMiniWindowContainer' and not self.containerWindow then
       addEvent(function() oldParent:order() end)
