@@ -56,3 +56,37 @@ function load()
     g_game.setProtocolVersion(0)
   end
 end
+
+-- Client files check: the server says which Tibia.dat/Tibia.spr it expects (opcode 15).
+-- Old files would draw new items wrong, so the player is told to update.
+local OPCODE_ASSETS = 15
+
+function init()
+  ProtocolGame.registerExtendedJSONOpcode(OPCODE_ASSETS, function(...) onAssetsOpcode(...) end)
+  connect(g_game, { onGameStart = requestAssets })
+end
+
+function terminate()
+  disconnect(g_game, { onGameStart = requestAssets })
+  ProtocolGame.unregisterExtendedJSONOpcode(OPCODE_ASSETS)
+end
+
+function requestAssets()
+  local protocolGame = g_game.getProtocolGame()
+  if protocolGame and g_game.getFeature(GameExtendedOpcode) then
+    protocolGame:sendExtendedJSONOpcode(OPCODE_ASSETS, {action = "get"})
+  end
+end
+
+function onAssetsOpcode(protocol, opcode, data)
+  if type(data) ~= "table" or type(data.datSignature) ~= "number" or type(data.sprSignature) ~= "number" then
+    return
+  end
+  if data.datSignature == g_things.getDatSignature() and data.sprSignature == g_sprites.getSprSignature() then
+    return
+  end
+  local version = tonumber(data.version) or 0
+  local box = displayErrorBox(tr('Client files outdated'),
+    tr('This server uses client files version %d, yours are different.\nItems may look wrong. Please download the current client from the website.', version))
+  addEvent(function() box:raise() box:focus() end)
+end
