@@ -477,15 +477,18 @@ local function onLevelChange(player, level, percent, oldLevel)
 end
 
 -- what food makes a creature say (data/actions/scripts/other/food.lua)
-local EATING_WORDS = { ["Munch."] = true, ["Mmmm."] = true, ["Gulp."] = true, ["Yum."] = true,
-                       ["Chomp."] = true, ["Crunch."] = true, ["Slurp."] = true, ["Burp."] = true }
+-- and the sound that fits: a crunch, a soft chew (cheese, cake, meat) or a drink
+local EATING_WORDS = { ["Crunch."] = "eating", ["Chomp."] = "eating",
+                       ["Munch."] = "eating_soft", ["Mmmm."] = "eating_soft", ["Mmmmm!"] = "eating_soft",
+                       ["Yum."] = "eating_soft", ["Smack."] = "eating_soft", ["Urgh."] = "eating_soft",
+                       ["Gulp."] = "eating_drink", ["Slurp."] = "eating_drink", ["Burp."] = "eating_drink" }
 
 local function onTalk(name, level, mode, text, channelId, pos)
   if mode == MessageModes.PrivateFrom or mode == MessageModes.GamemasterPrivateFrom then
     playEvent("privateMessage")
   elseif (mode == MessageModes.MonsterSay or mode == MessageModes.BarkLow or mode == MessageModes.BarkLoud)
-      and EATING_WORDS[text] and pos then
-    playEvent("eating", pos)
+      and EATING_WORDS[text:match("^%S+") or ""] and pos then
+    playEvent(EATING_WORDS[text:match("^%S+")], pos)   -- enhanced food adds " So fine."
   end
 end
 

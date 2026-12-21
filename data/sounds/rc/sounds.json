@@ -484,6 +484,24 @@
       "pitch": 0.08,
       "throttle": 400
     },
+    "eating_soft": {
+      "files": [
+        "interface/chew_1",
+        "interface/chew_2"
+      ],
+      "pitch": 0.08,
+      "throttle": 400,
+      "group": "eating"
+    },
+    "eating_drink": {
+      "files": [
+        "interface/drink_1",
+        "interface/drink_2"
+      ],
+      "pitch": 0.06,
+      "throttle": 400,
+      "group": "eating"
+    },
     "grab": {
       "files": [
         "interface/grab_1",

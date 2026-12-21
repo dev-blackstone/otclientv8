@@ -643,6 +643,39 @@ def munch(rng, v):
     return finish(reverb(x, rng, 0.25, 0.06), 0.65)
 
 
+def chew(rng, v):
+    """Soft food (cheese, cake, meat): muffled, wet chews without crackle, then a swallow."""
+    n = secs(1.0)
+    x = np.zeros(n)
+    t = 0.0
+    for i in range(3 + v):
+        k = secs(0.15)
+        wobble = 0.5 + 0.5 * np.abs(osc(rng.uniform(12, 18), k))
+        c = band(noise(rng, k), lo=180, hi=1100) * env(k, 0.012, 0.05) * wobble
+        c += thud(rng, k, 95, 60, 0.03) * 0.25
+        x += at(n, c * (0.75 - 0.1 * i) * rng.uniform(0.9, 1.1), t)
+        t += rng.uniform(0.16, 0.2)
+    k = secs(0.12)
+    gulp = osc(sweep(300, 150, k), k) * env(k, 0.01, 0.05) * 0.2
+    x += at(n, gulp, min(t + 0.04, 1.0 - 0.13))
+    return finish(reverb(x, rng, 0.2, 0.05), 0.6)
+
+
+def drink(rng, v):
+    """A drink: two or three gulps, each a short falling tone with a soft wet pop."""
+    n = secs(0.95)
+    x = np.zeros(n)
+    t = 0.05
+    for i in range(2 + v):
+        k = secs(0.16)
+        f = rng.uniform(260, 340)
+        g = osc(sweep(f, f * 0.55, k), k) * env(k, 0.01, 0.06) * 0.5
+        g += band(noise(rng, k), lo=300, hi=1500) * env(k, 0.002, 0.012) * 0.25
+        x += at(n, g * rng.uniform(0.85, 1.0), t)
+        t += rng.uniform(0.24, 0.3)
+    return finish(reverb(x, rng, 0.25, 0.08), 0.6)
+
+
 def grab(rng, v):
     """An item taken or put down: a leather/cloth rustle and a soft knock."""
     n = secs(0.35)
@@ -669,6 +702,8 @@ WORK = {
     "work/smithing": smithing, "work/cooking": cooking, "work/alchemy": alchemy,
     "work/enchanting": enchanting, "work/crafting": crafting,
     "interface/munch_1": lambda r: munch(r, 0), "interface/munch_2": lambda r: munch(r, 1),
+    "interface/chew_1": lambda r: chew(r, 0), "interface/chew_2": lambda r: chew(r, 1),
+    "interface/drink_1": lambda r: drink(r, 0), "interface/drink_2": lambda r: drink(r, 1),
     "interface/grab_1": lambda r: grab(r, 0), "interface/grab_2": lambda r: grab(r, 1),
     "interface/coins": coins,
 }
