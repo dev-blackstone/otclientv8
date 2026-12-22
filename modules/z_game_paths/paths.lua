@@ -767,7 +767,9 @@ function showPassivesWithCooldowns()
   for _, tiers in ipairs(passives) do
     for _, details in ipairs(type(tiers) == 'table' and tiers or {}) do
       for _, entry in ipairs(type(details) == 'table' and type(details.abilities) == 'table' and details.abilities or {}) do
-        if type(entry) == 'table' and entry.kind == 'passive' and (tonumber(entry.playerPoints) or 0) > 0 then
+        -- passives and masteries; mastery spells (entry.spell) show with the spell cooldowns instead
+        local isPassive = type(entry) == 'table' and (entry.kind == 'passive' or (entry.kind == 'mastery' and not entry.spell))
+        if isPassive and (tonumber(entry.playerPoints) or 0) > 0 then
           table.insert(list, { name = entry.name, icon = entry.icon, cooldown = entry.cooldown })
         end
       end
