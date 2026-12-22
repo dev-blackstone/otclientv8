@@ -281,7 +281,28 @@ function askDropGold()
     amount = tonumber(amount)
     if amount and amount >= 1 then sendMoney({action = 'drop', amount = math.floor(amount)}) end
   end, function() dropBox = nil end)
-  dropBox:addSpinBox(tr('Gold to drop at your feet:'), 1, most, math.min(100, most), 1)
+  local spinBox = dropBox:addSpinBox(tr('Gold to drop at your feet:'), 1, most, math.min(100, most), 1)
+  -- a slider under the field: dragging sets the amount, typing moves the slider
+  local slider = g_ui.createWidget('HorizontalScrollBar', dropBox)
+  slider:setMarginTop(4)
+  slider:setMarginBottom(6)
+  slider:setMinimum(1)
+  slider:setMaximum(most)
+  slider:setStep(math.max(1, math.floor(most / 100)))
+  slider:setValue(spinBox:getValue())
+  local syncing = false
+  connect(slider, { onValueChange = function(self, value)
+    if syncing then return end
+    syncing = true
+    spinBox:setValue(value)
+    syncing = false
+  end })
+  connect(spinBox, { onValueChange = function(self, value)
+    if syncing then return end
+    syncing = true
+    slider:setValue(value)
+    syncing = false
+  end })
   dropBox:display(tr('Drop'), tr('Cancel'))
 end
 
@@ -302,9 +323,12 @@ function refresh()
   local free, total = 0, 0
   local ordered = rack and orderedBags() or {}
   local worn = wornRack()
+  -- collapsed: the slots and the search box are hidden, the bag bar and the money stay (click the rack button)
+  local collapsed = g_settings.getBoolean('rcBagsCollapsed')
   emptyLabel:setVisible(not rack)
   emptyLabel:setText(worn and tr('Opening your bags...') or tr('No bag rack worn.'))
-  search:setVisible(rack ~= nil)
+  search:setVisible(rack ~= nil and not collapsed)
+  sections:setVisible(rack ~= nil and not collapsed)
 
   -- bag bar, as WoW's: always at the bottom, the rack's 4 bags left of the rack itself (the big button at the
   -- right end); empty slots until the rack is open. Hovering a bag lights up its slots.
@@ -314,6 +338,7 @@ function refresh()
     local item = rack and slot < rack:getCapacity() and rack:getItem(slot) or nil
     widget:setItem(item)
     widget:setOn(item ~= nil)
+    if not item then widget:setTooltip(tr('Empty bag slot: drag a profession bag or a backpack here')) end
     if rack then widget.position = rack:getSlotPosition(slot) end
     -- a right-click would "use" the bag, which closes its container: the bar's bags only drag (in or out)
     widget.onMouseRelease = function(self, mousePos, button)
@@ -325,16 +350,22 @@ function refresh()
       local index = nextBag
       nextBag = nextBag + 1
       widget:setTooltip(string.format('%s  %d/%d', titleOf(container), container:getItemsCount(), container:getCapacity()))
-      widget.onHoverChange = function(self, hovered) highlightBag(index, hovered) end
+      -- connect, not assign: an assigned onHoverChange replaces the one that shows the tooltip
+      connect(widget, { onHoverChange = function(self, hovered) highlightBag(index, hovered) end })
     end
   end
   local rackButton = g_ui.createWidget('BagBarRack', bar)
   rackButton:setItem(worn)
   rackButton:setVirtual(true)   -- the rack stays in its slot: it cannot be dragged anywhere (the server refuses too)
-  rackButton:setTooltip(tr('Bag rack: holds 2 profession bags and 2 backpacks'))
-  rackButton.onHoverChange = function(self, hovered)
-    for index in pairs(cellsOfBag) do highlightBag(index, hovered) end
+  rackButton:setTooltip(tr('Bag rack: holds 2 profession bags and 2 backpacks') .. '\n'
+    .. (collapsed and tr('Click to show the bag slots') or tr('Click to hide the bag slots')))
+  rackButton.onMouseRelease = function(self, mousePos, button)
+    if button == MouseLeftButton and self:containsPoint(mousePos) then toggleCollapsed() end
+    return true
   end
+  connect(rackButton, { onHoverChange = function(self, hovered)
+    for index in pairs(cellsOfBag) do highlightBag(index, hovered) end
+  end })
 
   if rack then
 
@@ -380,7 +411,7 @@ function refresh()
   -- side panel (fixed width) keeps it, and the money line and bag bar end where the grid ends
   local contentsPanel = bagsWindow:getChildById('contentsPanel')
   local spare = 0
-  if rack and lastColumns > 0 then
+  if rack and lastColumns > 0 and not collapsed then
     spare = contentsPanel:getWidth() - contentsPanel:getPaddingLeft() - contentsPanel:getPaddingRight() - lastColumns * CELL
     if isFree and spare > 0 then
       bagsWindow:setWidth(bagsWindow:getWidth() - spare)
@@ -400,9 +431,9 @@ function refresh()
 
   -- fit the window to its bags: exactly the rows they need, no free space (the heights are set here, not
   -- by fit-children, which only applies a frame later)
-  if not rack then sections:setHeight(0) end
   local contents = bagsWindow:getChildById('contentsPanel')
-  local height = sections:getHeight() + sections:getMarginTop() + gold:getHeight() + gold:getMarginTop()
+  local gridHeight = sections:isVisible() and (sections:getHeight() + sections:getMarginTop()) or 0
+  local height = gridHeight + gold:getHeight() + gold:getMarginTop()
     + bar:getHeight() + bar:getMarginTop()
     + contents:getPaddingTop() + contents:getPaddingBottom()
   if search:isVisible() then height = height + search:getHeight() end
@@ -415,6 +446,12 @@ function refresh()
   scheduleEvent(function()
     if bagsWindow and rack and columnsOf(bagsWindow:getChildById('contentsPanel')) ~= lastColumns then scheduleRefresh() end
   end, 100)
+end
+
+function toggleCollapsed()
+  g_settings.set('rcBagsCollapsed', not g_settings.getBoolean('rcBagsCollapsed'))
+  for _, cell in ipairs(allCells) do cell:setBorderColor('#00000000') end
+  refresh()
 end
 
 -- a wider or narrower window fits a different number of columns
