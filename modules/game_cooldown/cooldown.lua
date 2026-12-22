@@ -304,6 +304,15 @@ function setPassives(list)
   passivesShown = keep
 end
 
+-- "1 h 5 min", "12 min 30 s", "45 s"
+function formatTimeLeft(seconds)
+  seconds = math.max(0, math.floor(seconds))
+  local h, m, s = math.floor(seconds / 3600), math.floor(seconds % 3600 / 60), seconds % 60
+  if h > 0 then return tr('%d h %d min left', h, m) end
+  if m > 0 then return tr('%d min %d s left', m, s) end
+  return tr('%d s left', s)
+end
+
 function onPassiveCooldown(data)
   if type(data) ~= 'table' then return end
   local name = type(data.name) == 'string' and data.name:sub(1, 64) or nil
@@ -324,13 +333,13 @@ function onPassiveCooldown(data)
     progressRect:fill('parent')
   end
   removeEvent(progressRect.event)
-  progressRect:setTooltip(name .. ' (' .. tr('passive') .. ')\n' .. tr('On cooldown'))
 
+  -- only the dark sweep on the icon (like the group cooldowns); the time left is in the tooltip
   local duration = seconds * 1000
   local updateFunc = function()
-    -- the seconds left first: the update may end the cooldown and destroy the overlay
+    -- the time left first: the update may end the cooldown and destroy the overlay
     local left = math.ceil(seconds * (100 - progressRect:getPercent()) / 100 - 0.05)
-    progressRect:setText(left > 0 and tostring(left) or '')
+    progressRect:setTooltip(name .. ' (' .. tr('passive') .. ')\n' .. tr('On cooldown') .. ' \183 ' .. formatTimeLeft(left))
     updateCooldown(progressRect, duration)
   end
   local finishFunc = function()

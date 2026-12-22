@@ -17,11 +17,8 @@ SpellProgressRect < UIProgressRect
   percent: 100
   focusable: false
 
-// a passive on cooldown: the seconds left on the icon
+// a passive on cooldown: only the dark sweep, the time left is in the tooltip
 PassiveProgressRect < SpellProgressRect
-  font: verdana-11px-rounded
-  color: #FFFFFF
-  text-align: center
 
 GroupCooldownParticles < UIParticles
   effect: groupcooldown-effect
