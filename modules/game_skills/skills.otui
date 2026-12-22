@@ -91,9 +91,11 @@ MiniWindow
         !text: tr('Soul Points')
       SkillValueLabel
 
+    // hidden: there is no capacity any more (bag slots instead, game_bags), the server sets it out of reach
     SkillButton
       id: capacity
       height: 15
+      visible: false
       SkillNameLabel
         !text: tr('Capacity')
       SkillValueLabel
