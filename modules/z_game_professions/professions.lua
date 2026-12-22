@@ -16,11 +16,13 @@ local KIND_TEXT = { gathering = 'Gathering', crafting = 'Crafting', everyone = '
 
 professionsWindow = nil
 craftingWindow = nil
+ordersWindow = nil
 professionsButton = nil
 craftingButton = nil
 
 info = nil       -- getProfessions answer: {professions = {...}, maxMain, mainCount, learnPrice, learnLevel}
 recipes = nil    -- getRecipes answer (learned recipes; empty tables stand for unknown ones)
+orders = nil     -- getOrders answer: {tokens, reset, near, orders = {...}}
 local selected = nil
 local cooldownUntil = 0
 local pickedStats = {}   -- recipe name -> the stat picked for gear (nil: the server picks one at random)
@@ -34,6 +36,8 @@ function init()
   professionsWindow:hide()
   craftingWindow = g_ui.displayUI('crafting')
   craftingWindow:hide()
+  ordersWindow = g_ui.displayUI('orders')
+  ordersWindow:hide()
   professionsButton = modules.client_topmenu.addRightGameToggleButton('professionsButton', tr('Professions'), 'professions', toggleProfessions, false, 10)
   craftingButton = modules.client_topmenu.addRightGameToggleButton('craftingButton', tr('Crafting'), 'crafting', toggleCrafting, false, 10)
   if g_game.isOnline() then
@@ -48,6 +52,8 @@ function terminate()
   disconnect(g_game, { onEnterGame = online, onGameEnd = offline })
   professionsWindow:destroy()
   craftingWindow:destroy()
+  ordersWindow:destroy()
+  ordersWindow = nil
   professionsButton:destroy()
   craftingButton:destroy()
   professionsWindow, craftingWindow, professionsButton, craftingButton = nil, nil, nil, nil
@@ -66,9 +72,10 @@ end
 
 function offline()
   ProtocolGame.unregisterExtendedJSONOpcode(CRAFTING_OPCODE, onExtendedOpcode)
-  info, recipes, selected = nil, nil, nil
+  info, recipes, selected, orders = nil, nil, nil, nil
   hideProfessions()
   hideCrafting()
+  hideOrders()
 end
 
 local function send(data)
@@ -111,6 +118,19 @@ end
 
 function toggleCrafting()
   if craftingWindow:isVisible() then hideCrafting() else showCrafting() end
+end
+
+function showOrders()
+  send({ action = 'getOrders' })
+  ordersWindow:show()
+  ordersWindow:raise()
+  ordersWindow:focus()
+end
+
+function hideOrders()
+  if ordersWindow then
+    ordersWindow:hide()
+  end
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -194,7 +214,8 @@ function refreshProfessions()
   if not info or not professionsWindow then
     return
   end
-  professionsWindow:recursiveGetChildById('count'):setText('Your professions: ' .. (info.mainCount or 0) .. ' of ' .. (info.maxMain or 2))
+  professionsWindow:recursiveGetChildById('count'):setText('Your professions: ' .. (info.mainCount or 0) .. ' of ' .. (info.maxMain or 2)
+    .. '  \183  Tokens: ' .. (tonumber(info.tokens) or 0))
   local cards = professionsWindow:recursiveGetChildById('cards')
   cards:destroyChildren()
   local sections = {
@@ -234,6 +255,52 @@ function refreshProfessions()
       end
     end
   end, 50)
+end
+
+----------------------------------------------------------------------------------------------------
+-- Work Orders window
+
+local function waitText(seconds)
+  seconds = tonumber(seconds) or 0
+  if seconds >= 3600 then
+    return math.floor(seconds / 3600) .. 'h ' .. math.floor((seconds % 3600) / 60) .. 'min'
+  end
+  return math.ceil(seconds / 60) .. 'min'
+end
+
+function refreshOrders()
+  if not orders or not ordersWindow then
+    return
+  end
+  ordersWindow:recursiveGetChildById('tokens'):setText('Profession tokens: ' .. (tonumber(orders.tokens) or 0))
+  ordersWindow:recursiveGetChildById('hint'):setText((orders.near and 'Fill orders with the items in your backpack and bags.'
+    or 'Stand at a notice board to fill orders.') .. ' New orders in ' .. waitText(orders.reset) .. '. Tamsin teaches rare recipes for tokens.')
+  local rows = ordersWindow:recursiveGetChildById('rows')
+  rows:destroyChildren()
+  local list = type(orders.orders) == 'table' and orders.orders or {}
+  ordersWindow:recursiveGetChildById('empty'):setVisible(#list == 0)
+  for _, order in ipairs(list) do
+    if type(order) == 'table' then
+      local row = g_ui.createWidget('OrderRow', rows)
+      row:getChildById('stripe'):setBackgroundColor(professionColor(order.profession))
+      row:getChildById('item'):setItemId(tonumber(order.clientId) or 0)
+      local count, have = tonumber(order.count) or 0, tonumber(order.have) or 0
+      row:getChildById('name'):setText(count .. 'x ' .. tostring(order.name or ''))
+      row:getChildById('detail'):setText(tostring(order.professionName or '') .. '  \183  ' ..
+        (order.done and 'done' or (have .. ' of ' .. count)) .. '  \183  ' .. (tonumber(order.gold) or 0) .. ' gold, ' ..
+        (tonumber(order.tokens) or 0) .. ((tonumber(order.tokens) == 1) and ' token' or ' tokens'))
+      local fill = row:getChildById('fill')
+      if order.done then
+        fill:setText(tr('Done'))
+        fill:setEnabled(false)
+      else
+        fill:setEnabled(orders.near == true and have >= count)
+        fill.onClick = function()
+          send({ action = 'fillOrder', profession = order.profession, slot = order.slot })
+        end
+      end
+    end
+  end
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -478,6 +545,18 @@ function onExtendedOpcode(protocol, code, data)
   if type(data.recipes) == 'table' then
     recipes = data.recipes
     refreshCrafting()
+  end
+  if type(data.orders) == 'table' then
+    orders = data.orders
+    if data.open then  -- a notice board was used
+      ordersWindow:show()
+      ordersWindow:raise()
+      ordersWindow:focus()
+    end
+    refreshOrders()
+    if data.orderResult == 'ok' and professionsWindow:isVisible() then
+      send({ action = 'getProfessions' })
+    end
   end
   if type(data.professions) == 'table' then
     info = data.professions

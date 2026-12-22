@@ -1,0 +1,130 @@
+// Work Orders window (opcode 13 getOrders / fillOrder): today's orders for the player's main professions.
+// Opened by using a notice board or from the Professions window; orders can only be filled at a board.
+
+OrderRow < Panel
+  height: 44
+  margin-bottom: 4
+  background-color: #2c2926
+  border-width: 1
+  border-color: #070605
+
+  UIWidget
+    id: stripe
+    width: 4
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    phantom: true
+
+  Item
+    id: item
+    size: 34 34
+    anchors.left: stripe.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    virtual: true
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: item.right
+    anchors.right: fill.left
+    anchors.top: parent.top
+    margin-left: 8
+    margin-right: 6
+    margin-top: 5
+    font: verdana-11px-rounded
+    color: #dfdfdf
+    text-auto-resize: false
+    phantom: true
+
+  ProfDim
+    id: detail
+    anchors.left: name.left
+    anchors.top: name.bottom
+    margin-top: 3
+
+  Button
+    id: fill
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+    width: 60
+    !text: tr('Fill')
+
+MainWindow
+  id: ordersWindow
+  !text: tr('Work Orders')
+  size: 540 480
+  @onEscape: modules.z_game_professions.hideOrders()
+
+  ProfInset
+    id: summary
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 60
+
+    Label
+      id: tokens
+      anchors.left: parent.left
+      anchors.top: parent.top
+      margin-left: 10
+      margin-top: 4
+      font: sans-bold-16px
+      color: #e6c36a
+      text-auto-resize: true
+
+    ProfDim
+      id: hint
+      anchors.left: tokens.left
+      anchors.right: parent.right
+      anchors.top: tokens.bottom
+      margin-right: 10
+      text-auto-resize: false
+      text-wrap: true
+      height: 30
+
+  ScrollablePanel
+    id: rows
+    anchors.top: summary.bottom
+    anchors.left: parent.left
+    anchors.right: rowsScroll.left
+    anchors.bottom: closeButton.top
+    margin-top: 6
+    margin-bottom: 8
+    margin-right: 4
+    vertical-scrollbar: rowsScroll
+    layout:
+      type: verticalBox
+
+  VerticalScrollBar
+    id: rowsScroll
+    anchors.top: summary.bottom
+    anchors.right: parent.right
+    anchors.bottom: closeButton.top
+    margin-top: 6
+    margin-bottom: 8
+    step: 40
+    pixels-scroll: true
+
+  Label
+    id: empty
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: summary.bottom
+    margin-top: 20
+    text-align: center
+    color: #a39c91
+    font: verdana-11px-rounded
+    text-wrap: true
+    !text: tr('No orders for you: learn a gathering or crafting profession at a profession trainer.')
+    visible: false
+
+  Button
+    id: closeButton
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    width: 70
+    !text: tr('Close')
+    @onClick: modules.z_game_professions.hideOrders()

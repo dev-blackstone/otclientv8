@@ -169,3 +169,12 @@ MainWindow
     width: 110
     !text: tr('Crafting')
     @onClick: modules.z_game_professions.showCrafting()
+
+  Button
+    id: ordersButton
+    anchors.right: craftingButton.left
+    anchors.bottom: parent.bottom
+    margin-right: 6
+    width: 100
+    !text: tr('Work Orders')
+    @onClick: modules.z_game_professions.showOrders()
