@@ -20,6 +20,7 @@
 Market = {}
 
 local protocol = runinsandbox('marketprotocol')
+runinsandbox('raritymarket')
 
 marketWindow = nil
 mainTabBar = nil
@@ -280,6 +281,9 @@ local function mergeOffer(offer)
   local offerType = offer:getType()
   local amount = offer:getAmount()
   local replaced = false
+  -- offers can arrive before any item was selected
+  marketOffers[MarketAction.Buy] = marketOffers[MarketAction.Buy] or {}
+  marketOffers[MarketAction.Sell] = marketOffers[MarketAction.Sell] or {}
 
   if offerType == MarketAction.Buy then
     if averagePrice > 0 then
@@ -856,10 +860,17 @@ local function initInterface()
   offerHistoryPanel = g_ui.loadUI('ui/myoffers/offerhistory')
   myOfferHistoryTab = offersTabBar:addTab(tr('Offer History'), offerHistoryPanel)
 
+  -- exact item offers (rarity), our client only
+  local rarityPanel = g_ui.loadUI('ui/rarityoffers')
+  local rarityTab = mainTabBar:addTab(tr('Rarity'), rarityPanel)
+  RarityMarket.setup(rarityPanel)
+
   balanceLabel = marketWindow:getChildById('balanceLabel')
 
   mainTabBar.onTabChange = function(widget, tab)
-    if tab == myOffersTab then
+    if tab == rarityTab then
+      RarityMarket.onEnter()
+    elseif tab == myOffersTab then
       local ctab = offersTabBar:getCurrentTab()
       if ctab == myCurrentOffersTab then
         Market.refreshMyOffers()    
@@ -998,6 +1009,7 @@ end
 
 function terminate()
   Market.close()
+  RarityMarket.terminate()
 
   unregisterMessageMode(MessageModes.Market, onMarketMessage)
 
@@ -1055,10 +1067,11 @@ function Market.updateCategories()
   subCategoryList:setEnabled(false)
 end
 
-function Market.displayMessage(message)
+-- the server sends successes ("Your offer is on the market.") and refusals the same way
+function Market.displayMessage(message, title)
   if marketWindow:isHidden() then return end
 
-  local infoBox = displayInfoBox(tr('Market Error'), message)
+  local infoBox = displayInfoBox(title or tr('Market'), message)
   infoBox:lock()
 end
 
@@ -1400,6 +1413,8 @@ function Market.onMarketEnter(depotItems, offers, balance, vocation, items)
   if table.empty(currentItems) then
     Market.loadMarketItems(MarketCategory.First)
   end
+
+  RarityMarket.onEnter()
 
   if g_game.isOnline() then
   --  marketWindow:lock()

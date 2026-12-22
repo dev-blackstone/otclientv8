@@ -72,20 +72,20 @@ Panel
     OfferTableHeaderRow
       id: header
       OfferTableHeaderColumn
-        !text: tr('Buyer Name')
-        width: 100
+        !text: tr('Seller Name')
+        width: 150
       OfferTableHeaderColumn
         !text: tr('Amount')
-        width: 60
+        width: 50
       OfferTableHeaderColumn
         !text: tr('Total Price')
-        width: 90
-      OfferTableHeaderColumn
-        !text: tr('Piece Price')
         width: 80
       OfferTableHeaderColumn
+        !text: tr('Piece Price')
+        width: 70
+      OfferTableHeaderColumn
         !text: tr('Auction End')
-        width: 120
+        width: 100
 
   TableData
     id: sellingTableData
@@ -145,20 +145,20 @@ Panel
     OfferTableHeaderRow
       id: header
       OfferTableHeaderColumn
-        !text: tr('Seller Name')
-        width: 100
+        !text: tr('Buyer Name')
+        width: 150
       OfferTableHeaderColumn
         !text: tr('Amount')
-        width: 60
+        width: 50
       OfferTableHeaderColumn
         !text: tr('Total Price')
-        width: 90
-      OfferTableHeaderColumn
-        !text: tr('Piece Price')
         width: 80
       OfferTableHeaderColumn
+        !text: tr('Piece Price')
+        width: 70
+      OfferTableHeaderColumn
         !text: tr('Auction End')
-        width: 120
+        width: 100
 
   TableData
     id: buyingTableData

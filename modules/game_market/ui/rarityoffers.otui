@@ -1,0 +1,331 @@
+// Rarity tab of the market (our client only, opcode 17): exact item offers with filters, and the rarity
+// items of this depot to offer. Stock clients see the same offers in the normal tables and use !market.
+
+RarityInset < Panel
+  background-color: #171513
+  border-width: 1
+  border-color: #070605
+
+RarityDim < Label
+  font: verdana-11px-rounded
+  color: #a39c91
+  text-auto-resize: true
+  phantom: true
+
+RarityOfferRow < UIButton
+  height: 38
+  background-color: alpha
+  border-width-bottom: 1
+  border-color-bottom: #24211e
+  focusable: false
+  $hover !on:
+    background-color: #24211e
+  $on:
+    background-color: #3a3125
+
+  UIItem
+    id: item
+    size: 34 34
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 4
+    virtual: true
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: item.right
+    anchors.top: parent.top
+    margin-left: 8
+    margin-top: 4
+    width: 170
+    font: verdana-11px-rounded
+    color: #dfdfdf
+    text-wrap: false
+    phantom: true
+
+  Label
+    id: label
+    anchors.left: name.left
+    anchors.top: name.bottom
+    margin-top: 2
+    width: 170
+    font: verdana-11px-rounded
+    text-wrap: false
+    phantom: true
+
+  Label
+    id: seller
+    anchors.left: name.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    width: 110
+    font: verdana-11px-rounded
+    color: #a39c91
+    text-wrap: false
+    phantom: true
+
+  Label
+    id: price
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+    width: 90
+    font: verdana-11px-rounded
+    color: #e6c36a
+    text-align: right
+    phantom: true
+
+RarityItemBox < UIButton
+  size: 40 40
+  margin-right: 4
+  background-color: #2c2926
+  border-width: 1
+  border-color: #070605
+  focusable: false
+  $hover !on:
+    border-color: #57514a
+  $on:
+    border-color: #e6c36a
+
+  UIItem
+    id: item
+    size: 34 34
+    anchors.centerIn: parent
+    virtual: true
+    phantom: true
+
+Panel
+  // filters
+  RarityDim
+    id: tierCaption
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 6
+    !text: tr('Tier')
+
+  ComboBox
+    id: tierBox
+    anchors.top: parent.top
+    anchors.left: tierCaption.right
+    margin-left: 6
+    width: 100
+    @onOptionChange: RarityMarket.search()
+
+  RarityDim
+    id: textCaption
+    anchors.top: parent.top
+    anchors.left: tierBox.right
+    margin-left: 12
+    margin-top: 6
+    !text: tr('Find')
+
+  TextEdit
+    id: textEdit
+    anchors.top: parent.top
+    anchors.left: textCaption.right
+    margin-left: 6
+    width: 150
+    placeholder: name or stat, e.g. magic
+    @onTextChange: RarityMarket.searchSoon()
+
+  RarityDim
+    id: priceCaption
+    anchors.top: parent.top
+    anchors.left: textEdit.right
+    margin-left: 12
+    margin-top: 6
+    !text: tr('Max price')
+
+  TextEdit
+    id: priceEdit
+    anchors.top: parent.top
+    anchors.left: priceCaption.right
+    margin-left: 6
+    width: 90
+    @onTextChange: RarityMarket.searchSoon()
+
+  CheckBox
+    id: onlySelected
+    anchors.top: parent.top
+    anchors.left: priceEdit.right
+    margin-left: 12
+    margin-top: 4
+    width: 160
+    !text: tr('Only the selected item')
+    @onCheckChange: RarityMarket.search()
+
+  // offers
+  RarityInset
+    id: listPanel
+    anchors.top: tierBox.bottom
+    anchors.left: parent.left
+    anchors.right: detail.left
+    anchors.bottom: sellPanel.top
+    margin-top: 6
+    margin-right: 6
+    margin-bottom: 6
+
+    ScrollablePanel
+      id: list
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: listScroll.left
+      anchors.bottom: parent.bottom
+      vertical-scrollbar: listScroll
+      layout:
+        type: verticalBox
+
+    VerticalScrollBar
+      id: listScroll
+      anchors.top: parent.top
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      step: 38
+      pixels-scroll: true
+
+    Label
+      id: empty
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: listScroll.left
+      margin-top: 30
+      font: verdana-11px-rounded
+      color: #a39c91
+      text-align: center
+      !text: tr('No rarity offers match.')
+
+  RarityInset
+    id: detail
+    anchors.top: tierBox.bottom
+    anchors.right: parent.right
+    anchors.bottom: sellPanel.top
+    margin-top: 6
+    margin-bottom: 6
+    width: 220
+    padding: 8
+
+    Label
+      id: description
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      font: verdana-11px-rounded
+      color: #dfdfdf
+      text-wrap: true
+      text-auto-resize: true
+      !text: tr('Select an offer to see the item.')
+
+    Label
+      id: buyStatus
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: buyButton.top
+      margin-bottom: 6
+      font: verdana-11px-rounded
+      color: #a39c91
+      text-wrap: true
+      text-auto-resize: true
+
+    Button
+      id: buyButton
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      height: 24
+      enabled: false
+      !text: tr('Buy')
+      @onClick: RarityMarket.buySelected()
+
+  // the player's rarity items at this depot
+  RarityInset
+    id: sellPanel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    height: 100
+    padding: 6
+
+    RarityDim
+      id: sellCaption
+      anchors.top: parent.top
+      anchors.left: parent.left
+      !text: tr('Your rarity items in this depot and your inbox')
+
+    Panel
+      id: myItems
+      anchors.top: sellCaption.bottom
+      anchors.left: parent.left
+      anchors.right: sellForm.left
+      margin-top: 4
+      margin-right: 8
+      height: 42
+      layout:
+        type: horizontalBox
+
+    Label
+      id: myItemsEmpty
+      anchors.top: myItems.top
+      anchors.left: parent.left
+      margin-top: 12
+      font: verdana-11px-rounded
+      color: #a39c91
+      text-auto-resize: true
+      !text: tr('None. Plain items are sold in Market Offers.')
+
+    Label
+      id: myItemText
+      anchors.top: myItems.bottom
+      anchors.left: parent.left
+      anchors.right: sellForm.left
+      margin-top: 6
+      margin-right: 8
+      font: verdana-11px-rounded
+      color: #dfdfdf
+      text-wrap: false
+
+    Panel
+      id: sellForm
+      anchors.top: parent.top
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      width: 220
+
+      RarityDim
+        id: sellPriceCaption
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 4
+        !text: tr('Price')
+
+      TextEdit
+        id: sellPrice
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-left: 40
+        @onTextChange: RarityMarket.updateFee()
+
+      CheckBox
+        id: anonymous
+        anchors.top: sellPrice.bottom
+        anchors.left: parent.left
+        margin-top: 6
+        width: 100
+        !text: tr('Anonymous')
+
+      RarityDim
+        id: fee
+        anchors.top: sellPrice.bottom
+        anchors.right: parent.right
+        margin-top: 7
+
+      Button
+        id: sellButton
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: 24
+        enabled: false
+        !text: tr('Offer for sale')
+        @onClick: RarityMarket.sellSelected()
