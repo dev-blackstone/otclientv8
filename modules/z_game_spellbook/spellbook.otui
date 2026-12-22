@@ -1,0 +1,403 @@
+// Spell book, after the "SpellBook" board of the client concept canvas: counts, groups (class and
+// paths), state filters and search, the list, and the details of the selected spell.
+
+BookInset < Panel
+  background-color: #171513
+  border-width: 1
+  border-color: #070605
+
+BookDim < Label
+  font: verdana-11px-rounded
+  color: #a39c91
+  text-auto-resize: true
+  phantom: true
+
+BookGroup < UIButton
+  height: 28
+  width: 120
+  margin-right: 4
+  background-color: #2c2926
+  border-width: 1
+  border-color: #070605
+  $hover !on:
+    background-color: #353029
+  $on:
+    background-color: #3a3125
+    border-color: #8f6d24
+
+  UIWidget
+    id: dot
+    size: 9 9
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    border-width: 1
+    border-color: #070605
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: dot.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    font: verdana-11px-rounded
+    color: #dfdfdf
+    text-auto-resize: true
+    phantom: true
+
+  BookDim
+    id: count
+    anchors.left: name.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 5
+
+BookFilter < UIButton
+  height: 24
+  width: 74
+  margin-right: 4
+  font: verdana-11px-rounded
+  color: #dfdfdf
+  border-width: 1
+  border-color: #57514a
+  $hover !on:
+    background-color: #2c2926
+  $on:
+    background-color: #e6c36a
+    border-color: #e6c36a
+    color: #1a1206
+
+BookColumns < Panel
+  height: 24
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 36
+    width: 138
+    font: verdana-11px-rounded
+    text-wrap: false
+    phantom: true
+
+  Label
+    id: words
+    anchors.left: name.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    width: 120
+    font: verdana-11px-rounded
+    color: #a39c91
+    text-wrap: false
+    phantom: true
+
+  Label
+    id: level
+    anchors.left: words.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    width: 30
+    font: verdana-11px-rounded
+    color: #dfdfdf
+    phantom: true
+
+  Label
+    id: gold
+    anchors.left: level.right
+    anchors.verticalCenter: parent.verticalCenter
+    width: 50
+    font: verdana-11px-rounded
+    color: #e6c36a
+    text-align: right
+    phantom: true
+
+  Label
+    id: state
+    anchors.left: gold.right
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 10
+    margin-right: 4
+    font: verdana-11px-rounded
+    text-wrap: false
+    phantom: true
+
+BookRow < UIButton
+  height: 30
+  background-color: alpha
+  border-width-bottom: 1
+  border-color-bottom: #24211e
+  focusable: false
+  $hover !on:
+    background-color: #24211e
+  $on:
+    background-color: #3a3125
+
+  UIWidget
+    id: mark
+    width: 2
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    phantom: true
+
+  UIWidget
+    id: icon
+    size: 24 24
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    phantom: true
+
+  BookColumns
+    id: columns
+    anchors.fill: parent
+    phantom: true
+
+BookDetailRow < Panel
+  height: 16
+  margin-top: 2
+
+  BookDim
+    id: key
+    anchors.left: parent.left
+    anchors.top: parent.top
+
+  Label
+    id: value
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-left: 50
+    font: verdana-11px-rounded
+    color: #dfdfdf
+    text-wrap: false
+
+MainWindow
+  id: spellBookWindow
+  !text: tr('Spell book')
+  size: 820 600
+  @onEscape: modules.z_game_spellbook.hide()
+
+  BookInset
+    id: summary
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 34
+
+    Label
+      id: className
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-left: 10
+      font: sans-bold-16px
+      text-auto-resize: true
+
+    BookDim
+      id: classLine
+      anchors.left: prev.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-left: 8
+
+    Label
+      id: counts
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 10
+      font: verdana-11px-rounded
+      color: #a39c91
+      text-auto-resize: true
+
+  Panel
+    id: groups
+    anchors.top: summary.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 8
+    height: 28
+    layout:
+      type: horizontalBox
+
+  Panel
+    id: filters
+    anchors.top: groups.bottom
+    anchors.left: parent.left
+    anchors.right: search.left
+    margin-top: 6
+    height: 24
+    layout:
+      type: horizontalBox
+
+  TextEdit
+    id: search
+    anchors.top: groups.bottom
+    anchors.right: parent.right
+    margin-top: 6
+    size: 200 24
+    placeholder: Find a name or words
+    @onTextChange: modules.z_game_spellbook.refreshList()
+
+  BookDim
+    id: searchCaption
+    anchors.right: search.left
+    anchors.verticalCenter: search.verticalCenter
+    margin-right: 6
+    !text: tr('Find')
+
+  BookInset
+    id: listPanel
+    anchors.top: filters.bottom
+    anchors.left: parent.left
+    anchors.right: detail.left
+    anchors.bottom: parent.bottom
+    margin-top: 8
+    margin-right: 10
+
+    BookColumns
+      id: listHeader
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      border-width-bottom: 1
+      border-color-bottom: #8f6d24
+
+    ScrollablePanel
+      id: list
+      anchors.top: listHeader.bottom
+      anchors.left: parent.left
+      anchors.right: listScroll.left
+      anchors.bottom: parent.bottom
+      vertical-scrollbar: listScroll
+      layout:
+        type: verticalBox
+
+    VerticalScrollBar
+      id: listScroll
+      anchors.top: listHeader.bottom
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      step: 30
+      pixels-scroll: true
+
+    Label
+      id: empty
+      anchors.top: listHeader.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 24
+      font: verdana-11px-rounded
+      color: #a39c91
+      text-align: center
+      visible: false
+      !text: tr('No spell matches.')
+
+  BookInset
+    id: detail
+    anchors.top: filters.bottom
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-top: 8
+    width: 250
+    padding: 10
+
+    UIWidget
+      id: icon
+      size: 32 32
+      anchors.top: parent.top
+      anchors.left: parent.left
+
+    BookDim
+      id: kind
+      anchors.left: icon.right
+      anchors.right: parent.right
+      anchors.top: icon.top
+      margin-left: 8
+      text-auto-resize: false
+      text-wrap: true
+      height: 30
+
+    Label
+      id: name
+      anchors.top: icon.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 6
+      font: sans-bold-16px
+      text-wrap: false
+      height: 20
+
+    Label
+      id: words
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 2
+      font: verdana-11px-rounded
+      color: #e6c36a
+      text-wrap: false
+      height: 16
+
+    BookDetailRow
+      id: rowLevel
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 10
+
+    BookDetailRow
+      id: rowPrice
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+
+    BookDetailRow
+      id: rowState
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+
+    Label
+      id: how
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 10
+      font: verdana-11px-rounded
+      color: #dfdfdf
+      text-wrap: true
+      text-auto-resize: true
+
+    Label
+      id: quest
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 10
+      padding: 6
+      background-color: #2c2926
+      border-width: 1
+      border-color: #070605
+      font: verdana-11px-rounded
+      color: #dfdfdf
+      text-wrap: true
+      text-auto-resize: true
+      !text: tr('A quest also teaches this spell. If you bought it before, the quest gives your gold back.')
+
+    BookDim
+      id: footnote
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      text-auto-resize: true
+      text-wrap: true
+      !text: tr('Spells are taught by Eryn for gold, not here. Signature spells are learned in the Paths window.')
+
+    Button
+      id: pathsButton
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: footnote.top
+      margin-bottom: 8
+      height: 24
+      !text: tr('Open Paths')
+      @onClick: modules.z_game_spellbook.openPaths()

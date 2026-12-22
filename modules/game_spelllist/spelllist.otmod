@@ -1,6 +1,6 @@
 Module
   name: game_spelllist
-  description: View available spells
+  description: Spell profiles for the action bar (the window is z_game_spellbook)
   author: Summ, Edubart
   website: https://github.com/edubart/otclient
   sandboxed: true

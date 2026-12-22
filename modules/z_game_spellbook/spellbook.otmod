@@ -1,0 +1,11 @@
+Module
+  name: z_game_spellbook
+  description: Spell book: every gold spell of the class with its price and state (opcode 12)
+  author: Blackstone
+  autoload: true
+  sandboxed: true
+  scripts: [ spellbook ]
+  @onLoad: init()
+  @onUnload: terminate()
+  dependencies:
+  - game_interface
