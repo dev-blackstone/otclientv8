@@ -34,7 +34,7 @@ function init()
   professionsWindow:hide()
   craftingWindow = g_ui.displayUI('crafting')
   craftingWindow:hide()
-  professionsButton = modules.client_topmenu.addRightGameToggleButton('professionsButton', tr('Professions'), '/images/topbuttons/skills', toggleProfessions, false, 10)
+  professionsButton = modules.client_topmenu.addRightGameToggleButton('professionsButton', tr('Professions'), 'professions', toggleProfessions, false, 10)
   craftingButton = modules.client_topmenu.addRightGameToggleButton('craftingButton', tr('Crafting'), 'crafting', toggleCrafting, false, 10)
   if g_game.isOnline() then
     online()

@@ -87,6 +87,40 @@ const GLYPHS = {
     '.####....####.',
     '.####....####.',
   ],
+  // a pickaxe: the professions (gathering and crafting trades)
+  professions: [
+    '...######.....',
+    '.##########...',
+    '##....##..##..',
+    '#.....##...##.',
+    '......##....#.',
+    '......##......',
+    '......##......',
+    '......##......',
+    '......##......',
+    '......##......',
+    '......##......',
+    '......##......',
+    '.....####.....',
+    '..............',
+  ],
+  // a backpack with a flap and a pocket: the Bags window
+  bags: [
+    '.....####.....',
+    '....#....#....',
+    '..##########..',
+    '.############.',
+    '.#..........#.',
+    '.############.',
+    '.############.',
+    '.###......###.',
+    '.###.####.###.',
+    '.###......###.',
+    '.############.',
+    '.############.',
+    '..##########..',
+    '..............',
+  ],
   // the HUD layout editor: a screen split into panes
   hudlayout: [
     '##############',
@@ -110,7 +144,9 @@ const GLYPHS = {
 const TARGETS = {
   shop: [`${TOP}/shop.png`, 'modules/z_shop_module/shop.png'],
   healthinfo: [`${TOP}/healthinfo.png`],
-  crafting: ['modules/z_game_crafting/crafting.png'],
+  crafting: ['modules/z_game_professions/crafting.png'],
+  professions: ['modules/z_game_professions/professions.png'],
+  bags: ['modules/game_bags/bags.png'],
   passives: ['modules/z_game_passives/passives.png'],
   hudlayout: [`${TOP}/hudlayout.png`, 'data/images/topbuttons/hudlayout.png'],
 };
