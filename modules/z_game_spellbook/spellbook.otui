@@ -62,9 +62,9 @@ BookFilter < UIButton
   $hover !on:
     background-color: #2c2926
   $on:
-    background-color: #e6c36a
+    background-color: #3a3125
     border-color: #e6c36a
-    color: #1a1206
+    color: #e6c36a
 
 BookColumns < Panel
   height: 24
@@ -74,7 +74,7 @@ BookColumns < Panel
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 36
-    width: 138
+    width: 150
     font: verdana-11px-rounded
     text-wrap: false
     phantom: true
@@ -84,7 +84,7 @@ BookColumns < Panel
     anchors.left: name.right
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 6
-    width: 120
+    width: 136
     font: verdana-11px-rounded
     color: #a39c91
     text-wrap: false
@@ -95,7 +95,7 @@ BookColumns < Panel
     anchors.left: words.right
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 6
-    width: 30
+    width: 34
     font: verdana-11px-rounded
     color: #dfdfdf
     phantom: true
@@ -104,7 +104,7 @@ BookColumns < Panel
     id: gold
     anchors.left: level.right
     anchors.verticalCenter: parent.verticalCenter
-    width: 50
+    width: 44
     font: verdana-11px-rounded
     color: #e6c36a
     text-align: right
@@ -115,7 +115,7 @@ BookColumns < Panel
     anchors.left: gold.right
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    margin-left: 10
+    margin-left: 8
     margin-right: 4
     font: verdana-11px-rounded
     text-wrap: false

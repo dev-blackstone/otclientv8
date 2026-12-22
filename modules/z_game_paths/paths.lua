@@ -387,8 +387,17 @@ local function drawTabs()
   local tabs = window:recursiveGetChildById('tabs')
   tabs:destroyChildren()
   tabWidgets = {}
+  -- the tabs share the row's width
+  local gap = 4
+  local tabWidth = math.floor((tabs:getWidth() - gap * (#passives - 1)) / math.max(1, #passives))
   for category = 1, #passives do
     local tab = g_ui.createWidget('PathTab', tabs)
+    if tabWidth > 100 then
+      tab:setWidth(tabWidth)
+    end
+    if category == #passives then
+      tab:setMarginRight(0)
+    end
     local color = categoryColor(category)
     local on = category == selectedCategory
     tab:setOn(on)
@@ -400,7 +409,7 @@ local function drawTabs()
     local rank = tab:getChildById('rank')
     local role = tab:getChildById('role')
     if category == 1 then
-      rank:setText(spentIn(1) .. ' points')
+      rank:setText(spentIn(1) .. (spentIn(1) == 1 and ' point' or ' points'))
       role:hide()
     else
       rank:setText('rank ' .. spentIn(category))
@@ -564,7 +573,8 @@ local function drawDetail()
 
   setRow('rowRank', 'Rank', r .. ' of ' .. entry.passiveLevels .. (extra > 0 and (' (' .. extra .. ' planned)') or ''),
     r >= entry.passiveLevels and COLOR.good or nil)
-  setRow('rowCost', 'Cost', entry.pointsPerLevel .. (entry.passiveLevels > 1 and ' points per rank' or ' points'))
+  local pointWord = entry.pointsPerLevel == 1 and ' point' or ' points'
+  setRow('rowCost', 'Cost', entry.pointsPerLevel .. pointWord .. (entry.passiveLevels > 1 and ' per rank' or ''))
   local opens = 'Level ' .. tierLevel(c, t)
   if c > 1 and tierPathRank(c, t) > 0 then
     opens = opens .. ', ' .. tierPathRank(c, t) .. ' points below'

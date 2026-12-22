@@ -262,13 +262,22 @@ local function drawGroups()
       names[#names + 1] = { entry.path, pathColor(entry.path) }
     end
   end
-  for _, def in ipairs(names) do
+  -- the group buttons share the row's width
+  local gap = 4
+  local buttonWidth = math.floor((panel:getWidth() - gap * (#names - 1)) / math.max(1, #names))
+  for index, def in ipairs(names) do
     local name, color = def[1], def[2]
     local count = 0
     for _, entry in ipairs(book or {}) do
       if name == 'All' or groupOf(entry) == name then count = count + 1 end
     end
     local button = g_ui.createWidget('BookGroup', panel)
+    if buttonWidth > 80 then
+      button:setWidth(buttonWidth)
+    end
+    if index == #names then
+      button:setMarginRight(0)
+    end
     button:getChildById('dot'):setBackgroundColor(color)
     button:getChildById('name'):setText(name)
     button:getChildById('count'):setText(count)
@@ -288,7 +297,7 @@ local function drawFilters()
     local button = g_ui.createWidget('BookFilter', panel)
     button:setText(def.text)
     button:setOn(filter == def.id)
-    button:setColor(filter == def.id and '#1a1206' or COLOR.ink)
+    button:setColor(filter == def.id and COLOR.gold or COLOR.ink)
     button.onClick = function()
       filter = def.id
       drawFilters()

@@ -119,7 +119,8 @@ local function fillCard(card, entry)
   local name = card:getChildById('name')
   name:setText(entry.name)
   name:setColor(entry.known and color or COLOR.dim)
-  card:getChildById('kind'):setText(KIND_TEXT[entry.kind] or '')
+  -- the section heading already says "For everyone"
+  card:getChildById('kind'):setText(entry.kind ~= 'everyone' and KIND_TEXT[entry.kind] or '')
   local bar = card:getChildById('bar')
   local fill = bar:getChildById('fill')
   local unlocks = {}
@@ -189,6 +190,11 @@ function refreshProfessions()
       return
     end
     for _, card in ipairs(cards:getChildren()) do
+      -- wrapped lines make a card taller
+      local line2 = card:getChildById('line2')
+      if line2 then
+        card:setHeight(math.max(78, line2:getY() + line2:getHeight() - card:getY() + 7))
+      end
       if card.percent then
         local bar = card:getChildById('bar')
         bar:getChildById('fill'):setWidth(math.floor(math.max(0, bar:getWidth() - 2) * card.percent / 100))

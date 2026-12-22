@@ -86,14 +86,20 @@ ProfessionCard < Panel
   ProfDim
     id: line1
     anchors.left: name.left
+    anchors.right: parent.right
     anchors.top: bar.bottom
     margin-top: 4
+    margin-right: 10
+    text-wrap: true
 
   ProfDim
     id: line2
     anchors.left: name.left
+    anchors.right: parent.right
     anchors.top: line1.bottom
     margin-top: 1
+    margin-right: 10
+    text-wrap: true
 
 MainWindow
   id: professionsWindow
