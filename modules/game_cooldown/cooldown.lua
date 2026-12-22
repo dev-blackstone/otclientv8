@@ -128,6 +128,7 @@ end
 function refresh()
   cooldownPanel:destroyChildren()
   passiveCooldowns = {}
+  passivesShown = {}
 end
 
 -- HUD view -------------------------------------------------------------------
@@ -234,43 +235,114 @@ function refreshEffects()
   end
 end
 
--- passive cooldowns (server: opcode 11 "passiveCooldown" and "cooldowns"); shown after the spells
-passiveCooldowns = {}
+-- Passives: every learned passive shows in front of the spell cooldowns, in the order of the tree
+-- (z_game_paths sends the list: setPassives). Bright while it is ready or always on, dark with the
+-- seconds left while it is on cooldown (server: opcode 11 "passiveCooldown" and "cooldowns").
+passiveCooldowns = {}   -- key -> true while on cooldown
+passivesShown = {}      -- key -> true for the player's learned passives
 
-function onPassiveCooldown(data)
-  if type(data) ~= 'table' then return end
-  local name = type(data.name) == 'string' and data.name:sub(1, 64) or nil
-  local icon = tonumber(data.icon)
-  local seconds = tonumber(data.seconds)
-  local remaining = tonumber(data.remaining) or seconds
-  if not name or not icon or not seconds or seconds <= 0 or seconds > 86400 or not remaining or remaining <= 0 then return end
-  remaining = math.min(remaining, seconds)
-  icon = math.max(1, math.min(144, math.floor(icon)))
+local function passiveKey(name)
+  return 'passive_' .. (name:gsub('[^%w]', ''))
+end
 
-  local key = 'passive_' .. name:gsub('[^%w]', '')
+local function passiveClip(icon)
+  icon = math.max(1, math.min(144, math.floor(tonumber(icon) or 1)))
+  return (((icon - 1) % 12) * 32) .. ' ' .. ((math.ceil(icon / 12) - 1) * 32) .. ' 32 32'
+end
+
+local function readyTooltip(widget)
+  local text = widget.passiveName .. ' (' .. tr('passive') .. ')'
+  if widget.passiveCooldown then
+    text = text .. '\n' .. tr('Ready') .. ' \183 ' .. tr('cooldown %d s', widget.passiveCooldown)
+  else
+    text = text .. '\n' .. tr('Always on')
+  end
+  widget:setTooltip(text)
+end
+
+local function getPassiveIcon(name, icon)
+  local key = passiveKey(name)
   local widget = cooldownPanel:getChildById(key)
   if not widget then
     widget = g_ui.createWidget('PassiveCooldownIcon', cooldownPanel)
     widget:setId(key)
   end
-  local clip = (((icon - 1) % 12) * 32) .. ' ' .. ((math.ceil(icon / 12) - 1) * 32) .. ' 32 32'
-  widget:setImageClip(clip)
+  widget.passiveName = name
+  widget:setImageClip(passiveClip(icon))
+  return widget, key
+end
+
+local function countPassives()
+  local n = 0
+  for _ in pairs(passivesShown) do n = n + 1 end
+  return n
+end
+
+-- list: { {name =, icon =, cooldown = seconds or nil}, ... } of the learned passives
+function setPassives(list)
+  if type(list) ~= 'table' or not cooldownPanel then return end
+  local keep = {}
+  for i, passive in ipairs(list) do
+    if i > 32 then break end
+    if type(passive) == 'table' and type(passive.name) == 'string' then
+      local name = passive.name:sub(1, 64)
+      local widget, key = getPassiveIcon(name, passive.icon)
+      local seconds = tonumber(passive.cooldown)
+      widget.passiveCooldown = seconds and seconds > 0 and math.floor(seconds) or nil
+      cooldownPanel:moveChildToIndex(widget, i)
+      keep[key] = true
+      if not passiveCooldowns[key] then readyTooltip(widget) end
+    end
+  end
+  -- passives no longer learned go, unless their cooldown still runs (they go when it ends)
+  for _, child in ipairs(cooldownPanel:getChildren()) do
+    local id = child:getId()
+    if id:sub(1, 8) == 'passive_' and not keep[id] and not passiveCooldowns[id] then
+      child:destroy()
+    end
+  end
+  passivesShown = keep
+end
+
+function onPassiveCooldown(data)
+  if type(data) ~= 'table' then return end
+  local name = type(data.name) == 'string' and data.name:sub(1, 64) or nil
+  local seconds = tonumber(data.seconds)
+  local remaining = tonumber(data.remaining) or seconds
+  if not name or not tonumber(data.icon) or not seconds or seconds <= 0 or seconds > 86400 or not remaining or remaining <= 0 then return end
+  remaining = math.min(remaining, seconds)
+
+  local widget, key = getPassiveIcon(name, data.icon)
+  if not passivesShown[key] then
+    cooldownPanel:moveChildToIndex(widget, math.min(cooldownPanel:getChildCount(), countPassives() + 1))
+  end
 
   local progressRect = widget:getChildById('progress')
   if not progressRect then
-    progressRect = g_ui.createWidget('SpellProgressRect', widget)
+    progressRect = g_ui.createWidget('PassiveProgressRect', widget)
     progressRect:setId('progress')
-    progressRect.icon = widget
     progressRect:fill('parent')
   end
   removeEvent(progressRect.event)
-  progressRect:setTooltip(name .. ' (' .. tr('passive') .. ')')
+  progressRect:setTooltip(name .. ' (' .. tr('passive') .. ')\n' .. tr('On cooldown'))
 
   local duration = seconds * 1000
-  local updateFunc = function() updateCooldown(progressRect, duration) end
+  local updateFunc = function()
+    -- the seconds left first: the update may end the cooldown and destroy the overlay
+    local left = math.ceil(seconds * (100 - progressRect:getPercent()) / 100 - 0.05)
+    progressRect:setText(left > 0 and tostring(left) or '')
+    updateCooldown(progressRect, duration)
+  end
   local finishFunc = function()
-    removeCooldown(progressRect)
+    removeEvent(progressRect.event)
+    cooldowns[progressRect] = nil
     passiveCooldowns[key] = nil
+    if passivesShown[key] then
+      progressRect:destroy()   -- the passive stays, ready again
+      readyTooltip(widget)
+    else
+      widget:destroy()
+    end
   end
   initCooldown(progressRect, updateFunc, finishFunc)
   progressRect:setPercent(100 * (seconds - remaining) / seconds)

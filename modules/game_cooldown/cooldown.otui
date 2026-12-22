@@ -6,18 +6,22 @@ SpellGroupIcon < UIWidget
   focusable: false
   margin-top: 3
 
+// spell and passive icons: as big as the group icons, in rows under them (cooldownPanel)
 SpellIcon < UIWidget
-  size: 24 24
-  image-size: 24 24
+  size: 22 22
+  image-size: 22 22
   focusable: false
-
-  $!first:
-    margin-left: 1
 
 SpellProgressRect < UIProgressRect
   background: #585858AA
   percent: 100
   focusable: false
+
+// a passive on cooldown: the seconds left on the icon
+PassiveProgressRect < SpellProgressRect
+  font: verdana-11px-rounded
+  color: #FFFFFF
+  text-align: center
 
 GroupCooldownParticles < UIParticles
   effect: groupcooldown-effect
@@ -25,7 +29,7 @@ GroupCooldownParticles < UIParticles
 MiniWindow
   id: cooldownWindow
   !text: tr('Spell Cooldowns')
-  height: 82
+  height: 97
   icon: /images/topbuttons/cooldowns
   @onClose: modules.game_cooldown.onMiniWindowClose()
   &save: true
@@ -88,13 +92,17 @@ MiniWindow
       anchors.fill: groupIconSpecial
       !tooltip: tr('Special')
 
+    // the learned passives (always, in tree order), then the spells on cooldown: two rows of 8
     Panel
       id: cooldownPanel
       layout:
-        type: horizontalBox
-      height: 30
-      margin-top: 3
-      padding: 3
+        type: grid
+        cell-size: 22 22
+        cell-spacing: 2
+        flow: true
+      height: 46
+      margin-top: 2
+      margin-left: 2
       anchors.top: groupIconSpecial.bottom
       anchors.left: parent.left
       anchors.right: parent.right
@@ -108,17 +116,14 @@ HudEffectIcon < UIWidget
   margin-left: 2
 
 PassiveCooldownIcon < UIWidget
-  size: 24 24
-  image-size: 24 24
+  size: 22 22
+  image-size: 22 22
   image-source: /images/game/spells/defaultspells
   focusable: false
 
-  $!first:
-    margin-left: 1
-
 CooldownHudStrip < UIWidget
   id: cooldownHudStrip
-  size: 196 76
+  size: 196 91
   focusable: false
   phantom: true
 
@@ -128,7 +133,7 @@ CooldownHudStrip < UIWidget
     anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
-    height: 58
+    height: 73
     margin-top: -3
     phantom: true
 
@@ -146,7 +151,7 @@ CooldownHudStrip < UIWidget
     anchors.left: parent.left
     height: 18
     width: 196
-    margin-top: 1
+    margin-top: 2
     phantom: true
     layout:
       type: horizontalBox

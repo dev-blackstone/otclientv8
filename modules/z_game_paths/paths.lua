@@ -758,6 +758,24 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Answers
 
+-- every learned passive shows in the cooldown row (game_cooldown), whether it is on cooldown or not
+function showPassivesWithCooldowns()
+  if not (modules.game_cooldown and modules.game_cooldown.setPassives) or type(passives) ~= 'table' then
+    return
+  end
+  local list = {}
+  for _, tiers in ipairs(passives) do
+    for _, details in ipairs(type(tiers) == 'table' and tiers or {}) do
+      for _, entry in ipairs(type(details) == 'table' and type(details.abilities) == 'table' and details.abilities or {}) do
+        if type(entry) == 'table' and entry.kind == 'passive' and (tonumber(entry.playerPoints) or 0) > 0 then
+          table.insert(list, { name = entry.name, icon = entry.icon, cooldown = entry.cooldown })
+        end
+      end
+    end
+  end
+  modules.game_cooldown.setPassives(list)
+end
+
 function onExtendedOpcode(protocol, code, data)
   if type(data) ~= 'table' then
     return
@@ -792,6 +810,7 @@ function onExtendedOpcode(protocol, code, data)
   if type(data.passives) == 'table' then
     passives = data.passives
     plan = {}
+    showPassivesWithCooldowns()
   end
   if passives and window:isVisible() then
     refresh()
