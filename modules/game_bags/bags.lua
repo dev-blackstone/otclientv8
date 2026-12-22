@@ -773,7 +773,10 @@ function refresh()
   end
   -- the window may still settle its width after this: look again once it has
   scheduleEvent(function()
-    if bagsWindow and rack and columnsOf(bagsWindow:getChildById('contentsPanel')) ~= lastColumns then scheduleRefresh() end
+    if not bagsWindow or not rack then return end
+    -- count the scroll bar as the refresh did, or a scrolling window refreshes itself forever (flicker)
+    local scrolls = bagsWindow:recursiveGetChildById('slotScroll'):isExplicitlyVisible()
+    if columnsOf(bagsWindow:getChildById('contentsPanel'), scrolls and SCROLL_WIDTH or 0) ~= lastColumns then scheduleRefresh() end
   end, 100)
 end
 
