@@ -283,7 +283,31 @@ function toggleChat()
   end
 end
 
+-- the widget that gets the keys now (the end of the focus chain)
+local function focusedLeaf()
+  local widget = rootWidget
+  while widget:getFocusedChild() do
+    widget = widget:getFocusedChild()
+  end
+  return widget
+end
+
+-- focus() only picks the box inside its own parent: focus every parent up to the root, so the keys reach
+-- the box even after a click on a window
+local function focusTextEdit()
+  local widget = consoleTextEdit
+  while widget and widget:getParent() do
+    widget:getParent():focusChild(widget, ActiveFocusReason)
+    widget = widget:getParent()
+  end
+end
+
 function temporaryChatOn()
+  -- Enter in another text box (the bags search, a window's input field) belongs to that box
+  local leaf = focusedLeaf()
+  if leaf ~= consoleTextEdit and leaf:getClassName() == 'UITextEdit' and leaf:isVisible() then
+    return
+  end
   modules.game_walking.unbindTurnKeys()
   Keybind.unbind("Chat Mode", "Set On Temporarily")
   Keybind.setChatMode(CHAT_MODE.ON)
@@ -311,7 +335,7 @@ function enableChat(temporarily)
 
   consoleTextEdit:setVisible(true)
   consoleTextEdit:setText("")
-  consoleTextEdit:focus()
+  focusTextEdit()
 
   local gameRootPanel = modules.game_interface.getRootPanel()
   g_keyboard.unbindKeyDown("Enter", temporaryChatOn, gameRootPanel)
