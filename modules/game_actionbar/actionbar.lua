@@ -64,15 +64,22 @@ function init()
     onSpellCooldown = onSpellCooldown
   })
 
+  Keybind.new("Misc.", "Quick hotkey mode", "Alt+K", "")
+  Keybind.bind("Misc.", "Quick hotkey mode", {{ type = KEY_DOWN, callback = toggleQuickHotkeys }})
+
   if g_game.isOnline() then
     online()
   end
+end
 
-  -- taken from game_hotkeys
+-- taken from game_hotkeys: takes the mouse while an action is held (dragging between slots)
+local function createMouseGrabber()
+  if mouseGrabberWidget then return end
   mouseGrabberWidget = g_ui.createWidget('UIWidget')
   mouseGrabberWidget:setVisible(false)
   mouseGrabberWidget:setFocusable(false)
   mouseGrabberWidget.onMouseRelease = onDropActionButton
+  mouseGrabberWidget.onMouseMove = moveHeldGhost
 end
 
 function terminate()
@@ -82,11 +89,13 @@ function terminate()
     onSpellGroupCooldown = onSpellGroupCooldown,
     onSpellCooldown = onSpellCooldown
   })
+  Keybind.delete("Misc.", "Quick hotkey mode")
   -- a reloaded module must not leave its bars and hotkeys behind
   if createdForHud ~= nil then
     offline()
   elseif mouseGrabberWidget then
     mouseGrabberWidget:destroy()
+    mouseGrabberWidget = nil
   end
 end
 
@@ -242,7 +251,12 @@ function offline()
 
   -- destroy windows
   destroyAssignWindows()
-  mouseGrabberWidget:destroy()
+  stopQuickHotkeys()
+  dropHeld()
+  if mouseGrabberWidget then
+    mouseGrabberWidget:destroy()
+    mouseGrabberWidget = nil
+  end
 
   -- remove binds and destroy the bars
   for n = 1, BAR_COUNT do
@@ -255,6 +269,7 @@ function online()
   settingsFile = modules.client_profiles.getSettingsFilePath("actionbar_v2.json")
   -- load settings
   load()
+  createMouseGrabber()
 
   -- create actionbars
   createActionBars()
@@ -385,48 +400,258 @@ function moveActionButtons(widget)
   buttons[4].image:setOn(nextEnabled)
 end
 
+-- Moving actions between slots, as in WoW. Dragging a slot picks its action up (it follows the mouse).
+-- Dropping it on a slot that holds an action picks that one up in turn, to be put somewhere else with
+-- the next click; Shift while dropping swaps the two instead. A right-click, or a click away from the
+-- bars, puts what is held back where it came from (or into the first free slot of that bar).
+-- Hotkeys stay with their slot.
+local held = nil   -- { action =, from = slot, till =, start =, ghost = widget }
+local grabbing = false
+
+local function slotOf(widget)
+  while widget do
+    local style = widget:getStyleName()
+    if style and style:find('ActionButton') and widget.hotkeyLabel then
+      return widget
+    end
+    widget = widget:getParent()
+  end
+end
+
+local function slotAt(mousePosition)
+  local rootPanel = modules.game_interface.getRootPanel()
+  return slotOf(rootPanel:recursiveGetChildByPos(mousePosition, false))
+end
+
+local function isLocked(slot)
+  local bar = slot:getParent() and slot:getParent():getParent()
+  return bar and bar.locked
+end
+
+-- a slot's action without its hotkey, or nil when it is empty
+local function slotAction(slot)
+  local data = settings[slot:getId()]
+  if not data or not data.type or data.type == TYPE.BLANK then return nil end
+  local copy = {}
+  for k, v in pairs(data) do
+    if k ~= 'hotkey' then copy[k] = v end
+  end
+  return copy
+end
+
+local function unbindSlot(slot)
+  if slot.callback and slot.hotkey and slot.hotkey:len() > 0 then
+    g_keyboard.unbindKeyPress(slot.hotkey, slot.callback, modules.game_interface.getRootPanel())
+  end
+end
+
+-- puts an action (nil: none) into a slot; the slot keeps its hotkey
+local function setSlotAction(slot, action, till, start)
+  unbindSlot(slot)
+  local hotkey = settings[slot:getId()] and settings[slot:getId()].hotkey
+  local data = {}
+  for k, v in pairs(action or {}) do data[k] = v end
+  if hotkey and hotkey:len() > 0 then data.hotkey = hotkey end
+  settings[slot:getId()] = next(data) and data or nil
+  slot.cooldownTill, slot.cooldownStart = till or 0, start or 0
+  setupButton(slot)
+  updateCooldown(slot)
+end
+
+-- the held action under the mouse: its icon, item or text
+local function createGhost(action)
+  local ghost
+  if action.type == TYPE.ITEM and action.itemId then
+    ghost = g_ui.createWidget('UIItem', rootWidget)
+    ghost:setVirtual(true)
+    ghost:setItemId(action.itemId)
+  else
+    ghost = g_ui.createWidget('UIWidget', rootWidget)
+    if action.spellData and action.spellData.source then
+      ghost:setImageSource(action.spellData.source)
+      ghost:setImageClip(action.spellData.clip)
+    else
+      ghost:setBackgroundColor('#000000aa')
+      ghost:setColor('#ffffff')
+      ghost:setTextAlign(AlignCenter)
+      ghost:setText(tostring(action.sayText or ''):sub(1, 5))
+    end
+  end
+  ghost:setSize({ width = 32, height = 32 })
+  ghost:setPhantom(true)
+  ghost:setFocusable(false)
+  ghost:setOpacity(0.85)
+  return ghost
+end
+
+function moveHeldGhost(self, mousePosition)
+  if held and held.ghost then
+    held.ghost:setPosition({ x = mousePosition.x - 16, y = mousePosition.y - 16 })
+    held.ghost:raise()
+  end
+end
+
+local function pickUp(from, action, till, start)
+  held = { action = action, from = from, till = till, start = start, ghost = createGhost(action) }
+  moveHeldGhost(nil, g_window.getMousePosition())
+  if not grabbing then
+    grabbing = true
+    mouseGrabberWidget:grabMouse()
+    g_mouse.pushCursor('target')
+  end
+end
+
+local function endHold()
+  if held and held.ghost then held.ghost:destroy() end
+  held = nil
+  if grabbing then
+    grabbing = false
+    g_mouse.popCursor('target')
+    if mouseGrabberWidget then mouseGrabberWidget:ungrabMouse() end
+  end
+end
+
+-- back into its slot, or the first free slot of that bar (a full bar of 50: it is dropped)
+local function placeBack(from, action, till, start)
+  if not from or from:isDestroyed() then return end
+  if not slotAction(from) then
+    return setSlotAction(from, action, till, start)
+  end
+  for _, slot in ipairs(from:getParent():getChildren()) do
+    if not slotAction(slot) then
+      return setSlotAction(slot, action, till, start)
+    end
+  end
+  modules.game_textmessage.displayFailureMessage(tr('No free slot left on that action bar.'))
+end
+
+function dropHeld()
+  if not held then return end
+  local h = held
+  endHold()
+  placeBack(h.from, h.action, h.till, h.start)
+end
+
 function onDropActionButton(self, mousePosition, mouseButton)
-  if not g_ui.isMouseGrabbed() then return end
+  if not held then
+    endHold()
+    return true
+  end
+  local target = mouseButton == MouseLeftButton and slotAt(mousePosition)
+  if not target or isLocked(target) then
+    dropHeld()
+    return true
+  end
+  local h = held
+  local replaced = slotAction(target)
+  local rTill, rStart = target.cooldownTill, target.cooldownStart
+  setSlotAction(target, h.action, h.till, h.start)
+  if h.ghost then h.ghost:destroy() end
+  held = nil
+  if replaced and g_keyboard.isShiftPressed() then
+    endHold()
+    placeBack(h.from, replaced, rTill, rStart)   -- swapped
+  elseif replaced then
+    pickUp(target, replaced, rTill, rStart)       -- the replaced action is held now
+  else
+    endHold()
+  end
+  return true
+end
 
-  local clickedWidget = modules.game_interface.getRootPanel():recursiveGetChildByPos(mousePosition, false)
-  if clickedWidget and clickedWidget:getParent() and clickedWidget:getParent():getStyleName():find('ActionButton') then
-    if cachedSettings then
-      clickedWidget = clickedWidget:getParent()
-      if clickedWidget ~= cachedSettings.widget then
-        local clickedHotkey = clickedWidget.hotkey
-        local cachedHotkey = cachedSettings.widget.hotkey
+-- Quick hotkey mode (Alt+K, or a slot's menu): point at a slot and press a key to bind it, as in WoW.
+-- A key moves from the slot that had it; keys the game already uses are refused. Right-click clears
+-- a slot's key, Esc or Done ends the mode.
+local quickBind = nil
 
-        settings[cachedSettings.id] = settings[clickedWidget:getId()]
-        settings[clickedWidget:getId()] = cachedSettings.data
-        
-        local clickedTill = clickedWidget.cooldownTill or 0
-        local clickedStart = clickedWidget.cooldownStart or 0
-        local cachedTill = cachedSettings.widget.cooldownTill or 0
-        local cachedStart = cachedSettings.widget.cooldownStart or 0
+local function quickBindInfo(text, color)
+  if quickBind then
+    quickBind.info:setText(text)
+    quickBind.info:setColor(color or '#c8c8c8')
+  end
+end
 
-        cachedSettings.widget.cooldownTill = clickedTill
-        cachedSettings.widget.cooldownStart = clickedStart
-        clickedWidget.cooldownTill = cachedTill
-        clickedWidget.cooldownStart = cachedStart
-
-        -- hotkeys remain unchanged
-        settings[cachedSettings.id] = settings[cachedSettings.id] or {}
-        settings[cachedSettings.id].hotkey = cachedHotkey
-        settings[clickedWidget:getId()] = settings[clickedWidget:getId()] or {}
-        settings[clickedWidget:getId()].hotkey = clickedHotkey
-
-        updateCooldown(clickedWidget)
-        updateCooldown(cachedSettings.widget)
-        setupButton(cachedSettings.widget)
-        setupButton(clickedWidget)
+local function eachSlot(callback)
+  for _, bar in pairs(actionBars) do
+    if bar and bar.tabBar and bar:isVisible() then
+      for _, slot in ipairs(bar.tabBar:getChildren()) do
+        callback(slot)
       end
     end
   end
+end
 
-  cachedSettings.widget.item:setBorderColor('#00000000')
-  cachedSettings = nil
-  g_mouse.popCursor('target')
-  self:ungrabMouse()
+local function setSlotHotkey(slot, combo)
+  eachSlot(function(other)
+    if other ~= slot and combo ~= '' and other.hotkey == combo then
+      unbindSlot(other)
+      settings[other:getId()] = settings[other:getId()] or {}
+      settings[other:getId()].hotkey = nil
+      if not next(settings[other:getId()]) then settings[other:getId()] = nil end
+      setupButton(other)
+    end
+  end)
+  unbindSlot(slot)
+  settings[slot:getId()] = settings[slot:getId()] or {}
+  settings[slot:getId()].hotkey = combo ~= '' and combo or nil
+  if not next(settings[slot:getId()]) then settings[slot:getId()] = nil end
+  setupButton(slot)
+  if quickBind then slot.item:setBorderColor('#f0c850') end
+end
+
+local function onQuickHotkey(self, keyCode, keyboardModifiers)
+  if keyCode == KeyEscape and keyboardModifiers == KeyboardNoModifier then
+    stopQuickHotkeys()
+    return true
+  end
+  if keyCode == KeyCtrl or keyCode == KeyShift or keyCode == KeyAlt or keyCode == KeyMeta then
+    return true
+  end
+  local slot = slotAt(g_window.getMousePosition())
+  if not slot then
+    quickBindInfo(tr('Point at an action slot, then press the key.'), '#f0c850')
+    return true
+  end
+  if isLocked(slot) then
+    quickBindInfo(tr('That action bar is locked.'), '#ff8080')
+    return true
+  end
+  local combo = determineKeyComboDesc(keyCode, keyboardModifiers)
+  if Keybind.isKeyComboUsed(combo) then
+    quickBindInfo(tr('%s is already a game key (Options > Hotkeys).', combo), '#ff8080')
+    return true
+  end
+  setSlotHotkey(slot, combo)
+  quickBindInfo(tr('%s bound to slot %s.', combo, slot:getId()), '#80e080')
+  return true
+end
+
+function startQuickHotkeys()
+  if quickBind or not g_game.isOnline() then return end
+  destroyAssignWindows()
+  quickBind = g_ui.createWidget('QuickHotkeyBanner', rootWidget)
+  quickBind.done.onClick = stopQuickHotkeys
+  quickBind.onKeyDown = onQuickHotkey
+  quickBind:grabKeyboard()
+  quickBindInfo(tr('Point at a slot and press a key. Right-click a slot to clear its key.'))
+  eachSlot(function(slot) slot.item:setBorderColor('#f0c85060') end)
+end
+
+function stopQuickHotkeys()
+  if not quickBind then return end
+  quickBind:ungrabKeyboard()
+  quickBind:destroy()
+  quickBind = nil
+  eachSlot(function(slot) slot.item:setBorderColor('#00000000') end)
+  save()
+end
+
+function toggleQuickHotkeys()
+  if quickBind then stopQuickHotkeys() else startQuickHotkeys() end
+end
+
+function isQuickHotkeys()
+  return quickBind ~= nil
 end
 
 function setupActionBar(n)
@@ -529,16 +754,23 @@ function setupButton(widget)
   end
 
   widget.item.onDragEnter = function(self)
-    if g_ui.isMouseGrabbed() or actionbar.locked then return end
-    mouseGrabberWidget:grabMouse()
-    g_mouse.pushCursor('target')
-
-    self:setBorderColor('#FFFFFF')
-    cachedSettings = {id=widget:getId(), data=settings[widget:getId()], widget=widget}
+    if g_ui.isMouseGrabbed() or actionbar.locked or held or quickBind or not mouseGrabberWidget then return end
+    local action = slotAction(widget)
+    if not action then return end
+    local till, start = widget.cooldownTill, widget.cooldownStart
+    setSlotAction(widget, nil)
+    pickUp(widget, action, till, start)
   end
 
   -- popupmenu & execute action
   widget.onMouseRelease = function(widget, mousePos, mouseButton)
+    if quickBind then
+      if mouseButton == MouseRightButton and not isLocked(widget) then
+        setSlotHotkey(widget, '')
+        quickBindInfo(tr('Key cleared on slot %s.', widget:getId()), '#80e080')
+      end
+      return true
+    end
     if mouseButton == MouseRightButton then 
 
       local menu = g_ui.createWidget('PopupMenu')
@@ -547,6 +779,8 @@ function setupButton(widget)
       menu:addOption(widget.item:getItemId() > 100 and tr('Edit Object') or tr('Assign Object'), function() assignItem(widget) end)
       menu:addOption(widget.text:getText():len() > 0 and tr('Edit Text') or tr('Assign Text'), function() assignText(widget) end)
       menu:addOption(widget.hotkey and tr('Edit Hotkey') or tr('Assign Hotkey'), function() assignHotkey(widget) end)
+      local quickKey = Keybind.getKeybindKeys("Misc.", "Quick hotkey mode").primary
+      menu:addOption(tr('Quick hotkey mode') .. ((quickKey and quickKey ~= '') and (' (' .. quickKey .. ')') or ''), startQuickHotkeys)
 
       if widget.type > 0 then
         menu:addSeparator()
@@ -605,6 +839,9 @@ function setupButton(widget)
   local tooltip = "Action Button "..id
   tooltip = tooltip.."\n\n\tAction:  ".. actionDesc
   tooltip = tooltip.."\nHotkeys:  ".. hotkeyDesc
+  if widget.type ~= TYPE.BLANK then
+    tooltip = tooltip.."\n\nDrag to move (picks up what it replaces), Shift+drag to swap."
+  end
 
   widget.item:setTooltip(tooltip)
 end

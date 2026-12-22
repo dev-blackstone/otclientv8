@@ -261,3 +261,42 @@ Panel
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
     margin-right: 1
+// Quick hotkey mode (Alt+K): a banner at the top while the slots take keys
+QuickHotkeyBanner < UIWidget
+  id: quickHotkeyBanner
+  size: 460 58
+  anchors.top: parent.top
+  anchors.horizontalCenter: parent.horizontalCenter
+  margin-top: 70
+  background-color: #101010dd
+  border-width: 1
+  border-color: #f0c850
+  padding: 6
+  focusable: true
+
+  Label
+    id: title
+    !text: tr('Quick hotkey mode')
+    font: verdana-11px-rounded
+    color: #f0c850
+    anchors.top: parent.top
+    anchors.left: parent.left
+    text-auto-resize: true
+
+  Label
+    id: info
+    anchors.top: title.bottom
+    anchors.left: parent.left
+    anchors.right: done.left
+    margin-top: 6
+    margin-right: 8
+    text-wrap: true
+    text-auto-resize: true
+    color: #c8c8c8
+
+  Button
+    id: done
+    !text: tr('Done (Esc)')
+    width: 80
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
