@@ -7,8 +7,8 @@ RarityMarket = {}
 RARITY_MARKET_OPCODE = 17
 
 local COLOR = { gold = '#e6c36a', ink = '#dfdfdf', dim = '#a39c91', good = '#3ccf3c', bad = '#e05a4e' }
-local LABEL_COLOR = { Legendary = '#e6c36a', Epic = '#5fd35a', Special = '#b07ad8', Rare = '#5b8def', Enhanced = '#43c0c9', Unique = '#dfdfdf' }
-local TIERS = { 'Any', 'Legendary', 'Epic', 'Special', 'Rare', 'Enhanced', 'Unique' }
+local LABEL_COLOR = { Legendary = '#e6c36a', Epic = '#5fd35a', Special = '#b07ad8', Rare = '#5b8def', Handcrafted = '#c9a06a', Enhanced = '#43c0c9', Unique = '#dfdfdf' }
+local TIERS = { 'Any', 'Legendary', 'Epic', 'Special', 'Rare', 'Handcrafted', 'Enhanced', 'Unique' }
 
 local panel = nil
 local offers = {}
@@ -188,9 +188,12 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Offering your own items
 
-local function marketFee(price)
-  local fee = math.floor(price / 100)
-  return math.min(1000, math.max(20, fee))
+-- the server charges it: 1% of the total, 20 to 1000 gold; crafted goods half (0.5%, 10 to 500)
+local function marketFee(total, crafted)
+  if crafted then
+    return math.min(500, math.max(10, math.floor(total / 200)))
+  end
+  return math.min(1000, math.max(20, math.floor(total / 100)))
 end
 
 function RarityMarket.updateFee()
@@ -206,7 +209,7 @@ function RarityMarket.updateFee()
     end
   end
   if price and price >= 1 and entry then
-    form:getChildById('fee'):setText(tr('Fee: %s', formatGold(marketFee(price * entry.count))))
+    form:getChildById('fee'):setText(tr(entry.crafted and 'Fee: %s (crafted)' or 'Fee: %s', formatGold(marketFee(price * entry.count, entry.crafted))))
     form:getChildById('sellButton'):setEnabled(true)
   else
     form:getChildById('fee'):setText('')
@@ -306,6 +309,7 @@ function RarityMarket.onOpcode(protocol, code, data)
         myItems[#myItems + 1] = {
           handle = tonumber(entry.handle), clientId = tonumber(entry.clientId), name = tostring(entry.name or ''),
           count = tonumber(entry.count) or 1, label = tostring(entry.label or ''), description = tostring(entry.description or ''),
+          crafted = entry.crafted == true,
         }
       end
     end
