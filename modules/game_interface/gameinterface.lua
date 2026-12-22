@@ -449,7 +449,12 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
 
   if not classic and not g_app.isMobile() then shortcut = '(Ctrl)' else shortcut = nil end
   if useThing then
-    if useThing:isContainer() then
+    local parent = useThing:isContainer() and useThing:getParentContainer()
+    -- the bag rack's bags are open in the Bags window, and a bag inside them stays closed: no Open there
+    local inBags = parent and modules.game_bags and modules.game_bags.isClaimed and modules.game_bags.isClaimed(parent)
+    if useThing:isContainer() and inBags then
+      -- nothing to open
+    elseif useThing:isContainer() then
       if useThing:getParentContainer() then
         menu:addOption(tr('Open'), function() g_game.open(useThing, useThing:getParentContainer()) end, shortcut)
         menu:addOption(tr('Open in new window'), function() g_game.open(useThing) end)
