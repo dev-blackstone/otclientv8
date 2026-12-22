@@ -1,0 +1,472 @@
+// Paths window, after the "Paths" board of the client concept canvas:
+// header (vocation, points, reset), one tab per tree, tier sections with ability tiles,
+// a details panel to plan ranks, and a plan bar with Cancel and Confirm.
+
+PathsInset < Panel
+  background-color: #171513
+  border-width: 1
+  border-color: #070605
+
+PathsDim < Label
+  font: verdana-11px-rounded
+  color: #a39c91
+  text-auto-resize: true
+  phantom: true
+
+PathsTitle < Label
+  font: sans-bold-16px
+  color: #e6c36a
+  text-auto-resize: true
+  phantom: true
+
+PathTab < UIButton
+  size: 150 38
+  background-color: #2c2926
+  border-width: 1
+  border-color: #070605
+  margin-right: 4
+  $hover !on:
+    background-color: #353029
+  $on:
+    background-color: #3a3125
+    border-color: #8f6d24
+
+  UIWidget
+    id: stripe
+    height: 2
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    phantom: true
+
+  UIWidget
+    id: dot
+    size: 10 10
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    border-width: 1
+    border-color: #070605
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: dot.right
+    anchors.top: parent.top
+    margin-left: 7
+    margin-top: 3
+    font: verdana-11px-rounded
+    color: #dfdfdf
+    text-auto-resize: true
+    phantom: true
+
+  PathsDim
+    id: rank
+    anchors.left: name.left
+    anchors.top: name.bottom
+    margin-top: -2
+
+  Label
+    id: role
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 6
+    padding: 1 5
+    font: verdana-11px-rounded
+    text-auto-resize: true
+    border-width: 1
+    border-color: #070605
+    phantom: true
+
+AbilityTile < UIButton
+  size: 164 44
+  background-color: #24211e
+  border-width: 2
+  border-color: #070605
+  focusable: false
+  $hover:
+    background-color: #2f2b27
+
+  UIWidget
+    id: icon
+    size: 32 32
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 4
+    image-source: /images/game/spells/defaultspells
+    border-width: 2
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: icon.right
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-left: 6
+    margin-right: 2
+    margin-top: 4
+    font: verdana-11px-rounded
+    color: #dfdfdf
+    text-wrap: false
+    phantom: true
+
+  PathsDim
+    id: rank
+    anchors.left: name.left
+    anchors.top: name.bottom
+    margin-top: 0
+
+TierSection < Panel
+  background-color: #2c2926
+  border-width: 1
+  border-color: #070605
+  padding: 6
+  margin-bottom: 6
+
+  PathsTitle
+    id: title
+    anchors.top: parent.top
+    anchors.left: parent.left
+
+  PathsDim
+    id: gate
+    anchors.left: prev.right
+    anchors.bottom: prev.bottom
+    margin-left: 10
+    margin-bottom: 2
+
+  Label
+    id: state
+    anchors.right: parent.right
+    anchors.bottom: title.bottom
+    margin-bottom: 2
+    font: verdana-11px-rounded
+    text-auto-resize: true
+    phantom: true
+
+  Panel
+    id: tiles
+    anchors.top: title.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-top: 6
+    layout:
+      type: grid
+      cell-size: 164 44
+      cell-spacing: 4
+      flow: true
+
+DetailRow < Panel
+  height: 16
+  margin-top: 2
+
+  PathsDim
+    id: key
+    anchors.left: parent.left
+    anchors.top: parent.top
+
+  Label
+    id: value
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-left: 56
+    font: verdana-11px-rounded
+    color: #dfdfdf
+    text-wrap: false
+
+MainWindow
+  id: pathsWindow
+  !text: tr('Paths')
+  size: 820 640
+  @onEscape: modules.z_game_paths.hide()
+
+  // ---- header: who you are, and your points
+  PathsInset
+    id: whoPanel
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: pointsPanel.left
+    margin-right: 8
+    height: 62
+
+    UIWidget
+      id: classBadge
+      size: 44 44
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-left: 9
+      border-width: 2
+      phantom: true
+
+      Label
+        id: classLetter
+        anchors.centerIn: parent
+        font: sans-bold-16px
+        text-auto-resize: true
+        phantom: true
+
+    Label
+      id: vocationName
+      anchors.left: classBadge.right
+      anchors.top: parent.top
+      margin-left: 10
+      margin-top: 7
+      font: sans-bold-16px
+      text-auto-resize: true
+
+    PathsDim
+      id: levelText
+      anchors.left: prev.right
+      anchors.bottom: prev.bottom
+      margin-left: 8
+
+    PathsDim
+      id: identity
+      anchors.left: vocationName.left
+      anchors.top: vocationName.bottom
+      margin-top: 4
+
+  PathsInset
+    id: pointsPanel
+    anchors.top: parent.top
+    anchors.right: parent.right
+    size: 300 62
+
+    PathsDim
+      id: pointsCaption
+      anchors.left: parent.left
+      anchors.top: parent.top
+      margin-left: 10
+      margin-top: 5
+      !text: tr('Ability points')
+
+    Label
+      id: pointsValue
+      anchors.left: parent.left
+      anchors.top: prev.bottom
+      margin-left: 10
+      font: sans-bold-16px
+      color: #e6c36a
+      text-auto-resize: true
+
+    PathsDim
+      id: pointsOf
+      anchors.left: prev.right
+      anchors.bottom: prev.bottom
+      margin-left: 5
+      margin-bottom: 2
+
+    PathsDim
+      id: pointsNote
+      anchors.left: pointsValue.left
+      anchors.top: pointsValue.bottom
+
+    Button
+      id: resetButton
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 8
+      width: 110
+      @onClick: modules.z_game_paths.askReset()
+
+  // ---- one tab per tree
+  Panel
+    id: tabs
+    anchors.top: whoPanel.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 8
+    height: 38
+    layout:
+      type: horizontalBox
+
+  HorizontalSeparator
+    id: tabLine
+    anchors.top: tabs.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+
+  // ---- the tree of the selected tab
+  PathsDim
+    id: blurb
+    anchors.top: tabLine.bottom
+    anchors.left: parent.left
+    anchors.right: detail.left
+    margin-top: 6
+    margin-right: 10
+    text-auto-resize: false
+    text-wrap: false
+    height: 16
+
+  ScrollablePanel
+    id: tree
+    anchors.top: blurb.bottom
+    anchors.left: parent.left
+    anchors.right: treeScroll.left
+    anchors.bottom: planBar.top
+    margin-top: 6
+    margin-bottom: 8
+    vertical-scrollbar: treeScroll
+    layout:
+      type: verticalBox
+
+  VerticalScrollBar
+    id: treeScroll
+    anchors.top: blurb.bottom
+    anchors.bottom: planBar.top
+    anchors.right: detail.left
+    margin-top: 6
+    margin-bottom: 8
+    margin-right: 8
+    step: 48
+    pixels-scroll: true
+
+  // ---- details of the selected ability
+  PathsInset
+    id: detail
+    anchors.top: tabLine.bottom
+    anchors.right: parent.right
+    anchors.bottom: planBar.top
+    margin-top: 6
+    margin-bottom: 8
+    width: 240
+    padding: 10
+
+    UIWidget
+      id: icon
+      size: 48 48
+      anchors.top: parent.top
+      anchors.left: parent.left
+      image-source: /images/game/spells/defaultspells
+      border-width: 2
+
+    PathsDim
+      id: kind
+      anchors.left: icon.right
+      anchors.top: icon.top
+      anchors.right: parent.right
+      margin-left: 8
+      text-auto-resize: false
+      text-wrap: true
+      height: 30
+
+    Label
+      id: name
+      anchors.left: kind.left
+      anchors.right: parent.right
+      anchors.top: kind.bottom
+      font: sans-bold-16px
+      text-wrap: false
+      height: 20
+
+    Label
+      id: description
+      anchors.top: icon.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 10
+      font: verdana-11px-rounded
+      color: #dfdfdf
+      text-wrap: true
+      text-auto-resize: true
+
+    DetailRow
+      id: rowRank
+      anchors.top: description.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 10
+
+    DetailRow
+      id: rowCost
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+
+    DetailRow
+      id: rowOpens
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+
+    DetailRow
+      id: rowState
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+
+    Button
+      id: lowerButton
+      anchors.top: rowState.bottom
+      anchors.left: parent.left
+      margin-top: 12
+      size: 32 28
+      text: -
+      !tooltip: tr('Take back a planned rank (or right-click the ability)')
+      @onClick: modules.z_game_paths.lowerSelected()
+
+    Button
+      id: raiseButton
+      anchors.top: prev.top
+      anchors.left: prev.right
+      anchors.right: parent.right
+      margin-left: 4
+      height: 28
+      @onClick: modules.z_game_paths.raiseSelected()
+
+    Label
+      id: message
+      anchors.top: raiseButton.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 8
+      font: verdana-11px-rounded
+      text-wrap: true
+      text-auto-resize: true
+
+  // ---- what is planned, and Confirm
+  PathsInset
+    id: planBar
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    height: 34
+
+    Label
+      id: planText
+      anchors.left: parent.left
+      anchors.right: cancelButton.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-left: 10
+      margin-right: 8
+      font: verdana-11px-rounded
+      text-wrap: false
+
+    Button
+      id: closeButton
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 6
+      width: 70
+      !text: tr('Close')
+      @onClick: modules.z_game_paths.hide()
+
+    PrimaryButton
+      id: confirmButton
+      anchors.right: closeButton.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 6
+      width: 100
+      !text: tr('Confirm')
+      @onClick: modules.z_game_paths.confirm()
+
+    Button
+      id: cancelButton
+      anchors.right: confirmButton.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 6
+      width: 70
+      !text: tr('Cancel')
+      @onClick: modules.z_game_paths.cancelPlan()

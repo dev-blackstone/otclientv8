@@ -1,0 +1,11 @@
+Module
+  name: z_game_paths
+  description: Paths window: the class core and its three path trees (opcode 11)
+  author: Blackstone
+  autoload: true
+  sandboxed: true
+  scripts: [ paths ]
+  @onLoad: init()
+  @onUnload: terminate()
+  dependencies:
+  - game_interface
