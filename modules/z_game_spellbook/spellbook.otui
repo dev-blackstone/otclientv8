@@ -390,7 +390,7 @@ MainWindow
       anchors.bottom: parent.bottom
       text-auto-resize: true
       text-wrap: true
-      !text: tr('Spells are taught by Eryn for gold, not here. Signature spells are learned in the Paths window.')
+      !text: tr('Spells are taught for gold by your spell teacher, not here. Signature spells are learned in the Paths window.')
 
     Button
       id: pathsButton

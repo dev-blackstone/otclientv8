@@ -1,6 +1,6 @@
 -- Spell book (opcode 12): every gold spell of the player's class (class spells and the spells of its
--- three paths) with its price and state, as the server decides it. Nothing is bought here: Eryn teaches
--- spells for gold, signature spells are learned in the Paths window. Stock clients use !spells instead.
+-- three paths) with its price and state, as the server decides it. Nothing is bought here: the class's
+-- spell teacher (`teacher` in the answer: Eryn, Soya or Tyoric) teaches spells for gold, signature spells are learned in the Paths window. Stock clients use !spells instead.
 
 SPELLBOOK_OPCODE = 12
 
@@ -19,6 +19,7 @@ window = nil
 topButton = nil
 
 book = nil        -- list of {name, words, level, price, path, tier, state, quest}
+teacher = nil     -- the spell teacher of the class, from the answer (nil on servers that don't send it)
 local group = 'All'
 local filter = 'all'
 local selectedName = nil
@@ -143,7 +144,7 @@ local function howText(entry)
   if entry.state == 'known' then
     return 'You know this spell.'
   elseif entry.state == 'buyable' then
-    return 'Ask Eryn to teach it to you for ' .. entry.price .. ' gold.'
+    return 'Ask ' .. (teacher or 'your spell teacher') .. ' to teach it to you for ' .. entry.price .. ' gold.'
   elseif entry.state == 'level' then
     return 'You can buy it from level ' .. entry.level .. '.'
   elseif entry.state == 'path' then
@@ -386,6 +387,10 @@ function refresh()
   if not window or not book then
     return
   end
+  local footnote = window:recursiveGetChildById('footnote')
+  if footnote and teacher then
+    footnote:setText(tr('Spells are taught for gold by %s, not here. Signature spells are learned in the Paths window.', teacher))
+  end
   if not selectedName and book[1] then
     selectedName = book[1].name
   end
@@ -415,7 +420,10 @@ function onExtendedOpcode(protocol, code, data)
     return
   end
   if tonumber(data.code) == 405 then
-    modules.game_textmessage.displayFailureMessage(data.message or 'Spells are learned in the Paths window and from Eryn.')
+    modules.game_textmessage.displayFailureMessage(data.message or ('Spells are learned in the Paths window and from ' .. (teacher or 'your spell teacher') .. '.'))
+  end
+  if type(data.teacher) == 'string' then
+    teacher = data.teacher
   end
   if type(data.spell_book) == 'table' then
     book = {}
