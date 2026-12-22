@@ -1,6 +1,7 @@
 skillsWindow = nil
 skillsButton = nil
 professionsHeight = 0  -- extra content height of the Professions rows (setProfessions)
+lastProfessions = nil  -- the last getProfessions list (opcode 13), kept to rebuild the rows
 
       
 --[[
@@ -234,6 +235,7 @@ function refresh()
   end
 
   update()
+  setProfessions(lastProfessions)  -- Fishing is listed there even before (or without) the opcode 13 answer
 
   local contentsPanel = skillsWindow:getChildById('contentsPanel')
   skillsWindow:setContentMinimumHeight(44)
@@ -241,24 +243,35 @@ function refresh()
 end
 
 function setContentHeight()
-  local base = g_game.getFeature(GameAdditionalSkills) and 480 or 390
+  local base = g_game.getFeature(GameAdditionalSkills) and 457 or 367  -- without the hidden Fishing skill row
   skillsWindow:setContentMaximumHeight(base + professionsHeight)
 end
 
 function offline()
   if expSpeedEvent then expSpeedEvent:cancel() expSpeedEvent = nil end
+  lastProfessions = nil
   setProfessions(nil)
 end
 
 -- Professions (Rising Continents): the known main professions and Cooking, from the getProfessions
 -- answer of opcode 13 that z_game_professions receives (asked at login, pushed by the server when a
--- level or percent changes). Fishing keeps its own skill row.
+-- level or percent changes). Fishing is always the first row, from the player's fishing skill (it is
+-- a Tibia skill, so this works on every server); its own skill row stays hidden.
 function setProfessions(list)
+  lastProfessions = type(list) == 'table' and list or nil
   local panel = skillsWindow:recursiveGetChildById('professions')
   local header = skillsWindow:recursiveGetChildById('professionsHeader')
   panel:destroyChildren()
   local rows = 0
-  for _, entry in ipairs(type(list) == 'table' and list or {}) do
+  local player = g_game.isOnline() and g_game.getLocalPlayer()
+  if player then
+    local row = g_ui.createWidget('ProfessionSkillButton', panel)
+    row:setId('profession_fishing')
+    row:getChildById('name'):setText(tr('Fishing'))
+    rows = rows + 1
+    updateFishingRow(player)
+  end
+  for _, entry in ipairs(lastProfessions or {}) do
     if type(entry) == 'table' and entry.known and entry.key ~= 'fishing' and tonumber(entry.level) then
       local row = g_ui.createWidget('ProfessionSkillButton', panel)
       row:setId('profession_' .. tostring(entry.key))
@@ -284,6 +297,17 @@ function setProfessions(list)
   header:setVisible(rows > 0)
   professionsHeight = rows > 0 and (24 + rows * 23) or 0
   setContentHeight()
+end
+
+function updateFishingRow(player)
+  local row = skillsWindow and skillsWindow:recursiveGetChildById('profession_fishing')
+  if not row or not player then
+    return
+  end
+  local level, percent = player:getSkillLevel(Skill.Fishing), player:getSkillLevelPercent(Skill.Fishing)
+  row:getChildById('value'):setText(tostring(level))
+  row:getChildById('percent'):setPercent(math.max(0, math.min(100, percent)))
+  row:setTooltip(tr('Fishing') .. ' level ' .. level .. ', ' .. percent .. '% to the next\nEveryone can do this.')
 end
 
 function toggle()
@@ -479,6 +503,9 @@ function onSkillChange(localPlayer, id, level, percent)
   setSkillPercent('skillId' .. id, percent, tr('You have %s percent to go', 100 - percent))
 
   onBaseSkillChange(localPlayer, id, localPlayer:getSkillBaseLevel(id))
+  if id == Skill.Fishing then
+    updateFishingRow(localPlayer)
+  end
 end
 
 function onBaseSkillChange(localPlayer, id, baseLevel)
