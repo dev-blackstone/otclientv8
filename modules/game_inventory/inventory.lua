@@ -262,6 +262,29 @@ function onInventoryChange(player, slot, item, oldItem)
     itemWidget:setStyle(InventorySlotStyles[slot])
     itemWidget:setItem(nil)
   end
+  if slot == InventorySlotBack then
+    showBackSlotHint(itemWidget, not item and g_game.isOnline())
+  end
+end
+
+-- The backpack slot only takes a potion, rune or ammo bag (the backpacks sit in the bag rack, game_bags): an empty
+-- slot shows a faint potion and says so. The item is set here, not in the style: styles load before the items do.
+local BACK_HINT_ITEM = 266   -- health potion (client id)
+function showBackSlotHint(slotWidget, show)
+  local hint = slotWidget:getChildById('backHint')
+  if show and not hint then
+    hint = g_ui.createWidget('UIItem', slotWidget)
+    hint:setId('backHint')
+    hint:fill('parent')
+    hint:setVirtual(true)
+    hint:setPhantom(true)
+    hint:setOpacity(0.35)
+  end
+  if hint then
+    hint:setItem(show and Item.create(BACK_HINT_ITEM, 1) or nil)
+    hint:setVisible(show)
+  end
+  slotWidget:setTooltip(show and tr('Backpack slot: only a potion, rune or ammo bag goes here.\nYour backpacks sit in your bag rack: open the Bags window (Alt+B).') or nil)
 end
 
 function onBlessingsChange(player, blessings, oldBlessings)
