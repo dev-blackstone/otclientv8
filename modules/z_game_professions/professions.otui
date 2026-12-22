@@ -1,0 +1,165 @@
+// Professions window, in the look of the Paths window: your main professions and the ones for
+// everyone with level bars, stages and perks; the others with what learning them costs.
+
+ProfInset < Panel
+  background-color: #171513
+  border-width: 1
+  border-color: #070605
+
+ProfDim < Label
+  font: verdana-11px-rounded
+  color: #a39c91
+  text-auto-resize: true
+  phantom: true
+
+ProfSection < Label
+  font: sans-bold-16px
+  color: #e6c36a
+  height: 22
+  margin-top: 6
+  phantom: true
+
+ProfessionCard < Panel
+  height: 78
+  margin-bottom: 6
+  background-color: #2c2926
+  border-width: 1
+  border-color: #070605
+
+  UIWidget
+    id: stripe
+    width: 4
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: stripe.right
+    anchors.top: parent.top
+    margin-left: 10
+    margin-top: 5
+    font: sans-bold-16px
+    text-auto-resize: true
+    phantom: true
+
+  ProfDim
+    id: kind
+    anchors.left: prev.right
+    anchors.bottom: prev.bottom
+    margin-left: 8
+    margin-bottom: 2
+
+  Label
+    id: level
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-right: 10
+    margin-top: 8
+    font: verdana-11px-rounded
+    color: #dfdfdf
+    text-auto-resize: true
+    phantom: true
+
+  Panel
+    id: bar
+    anchors.left: name.left
+    anchors.right: parent.right
+    anchors.top: name.bottom
+    margin-top: 4
+    margin-right: 10
+    height: 8
+    background-color: #171513
+    border-width: 1
+    border-color: #070605
+    phantom: true
+
+    UIWidget
+      id: fill
+      anchors.left: parent.left
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      margin: 1
+      phantom: true
+
+  ProfDim
+    id: line1
+    anchors.left: name.left
+    anchors.top: bar.bottom
+    margin-top: 4
+
+  ProfDim
+    id: line2
+    anchors.left: name.left
+    anchors.top: line1.bottom
+    margin-top: 1
+
+MainWindow
+  id: professionsWindow
+  !text: tr('Professions')
+  size: 640 520
+  @onEscape: modules.z_game_professions.hideProfessions()
+
+  ProfInset
+    id: summary
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 44
+
+    Label
+      id: count
+      anchors.left: parent.left
+      anchors.top: parent.top
+      margin-left: 10
+      margin-top: 4
+      font: sans-bold-16px
+      color: #e6c36a
+      text-auto-resize: true
+
+    ProfDim
+      id: hint
+      anchors.left: count.left
+      anchors.top: count.bottom
+      !text: tr('A profession trainer teaches, advances and forgets professions. Cooking and Fishing are for everyone.')
+
+  ScrollablePanel
+    id: cards
+    anchors.top: summary.bottom
+    anchors.left: parent.left
+    anchors.right: cardsScroll.left
+    anchors.bottom: closeButton.top
+    margin-top: 6
+    margin-bottom: 8
+    margin-right: 4
+    vertical-scrollbar: cardsScroll
+    layout:
+      type: verticalBox
+
+  VerticalScrollBar
+    id: cardsScroll
+    anchors.top: summary.bottom
+    anchors.right: parent.right
+    anchors.bottom: closeButton.top
+    margin-top: 6
+    margin-bottom: 8
+    step: 40
+    pixels-scroll: true
+
+  Button
+    id: closeButton
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    width: 70
+    !text: tr('Close')
+    @onClick: modules.z_game_professions.hideProfessions()
+
+  PrimaryButton
+    id: craftingButton
+    anchors.right: closeButton.left
+    anchors.bottom: parent.bottom
+    margin-right: 6
+    width: 110
+    !text: tr('Crafting')
+    @onClick: modules.z_game_professions.showCrafting()

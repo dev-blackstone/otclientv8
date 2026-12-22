@@ -1,0 +1,394 @@
+-- Professions and Crafting windows (opcode 13). The server decides everything: what a recipe needs, the
+-- success chance, the profession levels and stages. Learning, advancing and forgetting a profession
+-- happen only at a profession trainer NPC. Stock clients use !professions and !craft instead.
+
+CRAFTING_OPCODE = 13
+
+local COLOR = { gold = '#e6c36a', ink = '#dfdfdf', dim = '#a39c91', good = '#3ccf3c', bad = '#ef6a54' }
+local PROFESSION_COLOR = {
+  mining = '#b0a49a', woodcutting = '#9a7a4a', herbalism = '#6fbf4f', skinning = '#c98a5a',
+  smithing = '#8fa6c0', woodworking = '#c9a15a', leatherworking = '#a8744a', alchemy = '#b07ad8',
+  enchanting = '#43c0c9', cooking = '#e0766e', fishing = '#5b8def',
+}
+local SKILLUP_COLOR = { orange = '#f0a040', yellow = '#e6d24a', green = '#4fbf4f', grey = '#8a8a8a', red = '#ef6a54' }
+local KIND_TEXT = { gathering = 'Gathering', crafting = 'Crafting', everyone = 'For everyone' }
+
+professionsWindow = nil
+craftingWindow = nil
+professionsButton = nil
+craftingButton = nil
+
+info = nil       -- getProfessions answer: {professions = {...}, maxMain, mainCount, learnPrice, learnLevel}
+recipes = nil    -- getRecipes answer (learned recipes; empty tables stand for unknown ones)
+local selected = nil
+local cooldownUntil = 0
+
+----------------------------------------------------------------------------------------------------
+-- Module
+
+function init()
+  connect(g_game, { onEnterGame = online, onGameEnd = offline })
+  professionsWindow = g_ui.displayUI('professions')
+  professionsWindow:hide()
+  craftingWindow = g_ui.displayUI('crafting')
+  craftingWindow:hide()
+  professionsButton = modules.client_topmenu.addRightGameToggleButton('professionsButton', tr('Professions'), '/images/topbuttons/skills', toggleProfessions, false, 10)
+  craftingButton = modules.client_topmenu.addRightGameToggleButton('craftingButton', tr('Crafting'), 'crafting', toggleCrafting, false, 10)
+  if g_game.isOnline() then
+    online()
+  end
+end
+
+function terminate()
+  if g_game.isOnline() then
+    offline()
+  end
+  disconnect(g_game, { onEnterGame = online, onGameEnd = offline })
+  professionsWindow:destroy()
+  craftingWindow:destroy()
+  professionsButton:destroy()
+  craftingButton:destroy()
+  professionsWindow, craftingWindow, professionsButton, craftingButton = nil, nil, nil, nil
+end
+
+function online()
+  ProtocolGame.registerExtendedJSONOpcode(CRAFTING_OPCODE, onExtendedOpcode)
+  professionsButton:show()
+  craftingButton:show()
+end
+
+function offline()
+  ProtocolGame.unregisterExtendedJSONOpcode(CRAFTING_OPCODE, onExtendedOpcode)
+  info, recipes, selected = nil, nil, nil
+  hideProfessions()
+  hideCrafting()
+end
+
+local function send(data)
+  local protocolGame = g_game.getProtocolGame()
+  if protocolGame then
+    protocolGame:sendExtendedJSONOpcode(CRAFTING_OPCODE, data)
+  end
+end
+
+local function showWindow(window, button)
+  window:show()
+  window:raise()
+  window:focus()
+  button:setOn(true)
+end
+
+function showProfessions()
+  send({ action = 'getProfessions' })
+  showWindow(professionsWindow, professionsButton)
+end
+
+function hideProfessions()
+  professionsWindow:hide()
+  professionsButton:setOn(false)
+end
+
+function toggleProfessions()
+  if professionsWindow:isVisible() then hideProfessions() else showProfessions() end
+end
+
+function showCrafting()
+  send({ action = 'getRecipes' })
+  showWindow(craftingWindow, craftingButton)
+end
+
+function hideCrafting()
+  craftingWindow:hide()
+  craftingButton:setOn(false)
+end
+
+function toggleCrafting()
+  if craftingWindow:isVisible() then hideCrafting() else showCrafting() end
+end
+
+----------------------------------------------------------------------------------------------------
+-- Professions window
+
+local function professionColor(key)
+  return PROFESSION_COLOR[key] or COLOR.gold
+end
+
+local function fillCard(card, entry)
+  local color = professionColor(entry.key)
+  card:getChildById('stripe'):setBackgroundColor(color)
+  local name = card:getChildById('name')
+  name:setText(entry.name)
+  name:setColor(entry.known and color or COLOR.dim)
+  card:getChildById('kind'):setText(KIND_TEXT[entry.kind] or '')
+  local bar = card:getChildById('bar')
+  local fill = bar:getChildById('fill')
+  local unlocks = {}
+  for _, unlock in ipairs(entry.unlocks or {}) do
+    unlocks[#unlocks + 1] = 'level ' .. unlock.level .. ': ' .. unlock.text
+  end
+  local unlockText = #unlocks > 0 and ('Opens ' .. table.concat(unlocks, '; ')) or ''
+
+  if entry.known then
+    local level = card:getChildById('level')
+    level:setText('Level ' .. (entry.level or 1) .. (entry.cap and (' of ' .. entry.cap) or '') .. ' \183 ' .. (entry.percent or 0) .. '%')
+    fill:setBackgroundColor(color)
+    card.percent = math.min(100, math.max(0, entry.percent or 0))
+    local stageText
+    if entry.stage then
+      stageText = entry.stage .. (entry.nextStage and (' \183 next: ' .. entry.nextStage.name .. ' for ' .. entry.nextStage.price
+        .. ' gold from level ' .. entry.nextStage.characterLevel .. ' at a trainer') or ' \183 highest stage')
+    else
+      stageText = 'Everyone can do this; it does not count as a profession.'
+    end
+    if entry.cap and entry.level and entry.level >= entry.cap and entry.nextStage then
+      stageText = 'At the ' .. entry.stage .. ' cap: learn ' .. entry.nextStage.name .. ' at a trainer to advance (' .. entry.nextStage.price .. ' gold).'
+    end
+    card:getChildById('line1'):setText(stageText)
+    card:getChildById('line2'):setText(entry.perk and ('Perk: ' .. entry.perk) or unlockText)
+  else
+    card:getChildById('level'):setText('Not learned')
+    card:getChildById('level'):setColor(COLOR.dim)
+    fill:setWidth(0)
+    card:getChildById('line1'):setText('A trainer teaches it for ' .. (info.learnPrice or 0) .. ' gold from level ' .. (info.learnLevel or 0) .. '.')
+    card:getChildById('line2'):setText(unlockText)
+    card:setOpacity(0.75)
+  end
+  card:setTooltip(unlockText ~= '' and unlockText or nil)
+end
+
+function refreshProfessions()
+  if not info or not professionsWindow then
+    return
+  end
+  professionsWindow:recursiveGetChildById('count'):setText('Your professions: ' .. (info.mainCount or 0) .. ' of ' .. (info.maxMain or 2))
+  local cards = professionsWindow:recursiveGetChildById('cards')
+  cards:destroyChildren()
+  local sections = {
+    { title = 'Your professions', test = function(e) return e.known and e.kind ~= 'everyone' end },
+    { title = 'For everyone', test = function(e) return e.kind == 'everyone' end },
+    { title = 'Other professions', test = function(e) return not e.known and e.kind ~= 'everyone' end },
+  }
+  for _, section in ipairs(sections) do
+    local entries = {}
+    for _, entry in ipairs(info.professions or {}) do
+      if type(entry) == 'table' and section.test(entry) then
+        entries[#entries + 1] = entry
+      end
+    end
+    if #entries > 0 then
+      g_ui.createWidget('ProfSection', cards):setText(section.title)
+      for _, entry in ipairs(entries) do
+        local card = g_ui.createWidget('ProfessionCard', cards)
+        fillCard(card, entry)
+      end
+    end
+  end
+  -- bar widths are only known after layout
+  scheduleEvent(function()
+    if not professionsWindow then
+      return
+    end
+    for _, card in ipairs(cards:getChildren()) do
+      if card.percent then
+        local bar = card:getChildById('bar')
+        bar:getChildById('fill'):setWidth(math.floor(math.max(0, bar:getWidth() - 2) * card.percent / 100))
+      end
+    end
+  end, 50)
+end
+
+----------------------------------------------------------------------------------------------------
+-- Crafting window
+
+local function recipeTitle(recipe)
+  return (recipe.name or ''):gsub('^%l', string.upper)
+end
+
+local function fillSlots(panel, entries, minimum)
+  panel:destroyChildren()
+  local count = math.max(minimum or 0, #(entries or {}))
+  for i = 1, count do
+    local slot = g_ui.createWidget('CraftSlot', panel)
+    local entry = entries and entries[i]
+    if type(entry) == 'table' and entry.clientId then
+      slot:setItemId(entry.clientId)
+      slot:setItemCount(entry.count or 1)
+      slot:setTooltip(entry.name)
+    end
+  end
+end
+
+local function drawDetail()
+  local detail = craftingWindow:recursiveGetChildById('detail')
+  local craftButton = craftingWindow:recursiveGetChildById('craftButton')
+  local recipe
+  for _, r in ipairs(recipes or {}) do
+    if r.name and r.name == selected then recipe = r end
+  end
+  detail:setVisible(recipe ~= nil)
+  if not recipe then
+    craftButton:setEnabled(false)
+    return
+  end
+  local item = detail:getChildById('item')
+  item:setItemId(recipe.clientId)
+  item:setItemCount(recipe.count or 1)
+  detail:getChildById('name'):setText(recipeTitle(recipe))
+  local professionLine = ''
+  if recipe.professionName then
+    professionLine = recipe.professionName .. ' level ' .. (recipe.level or 1)
+    professionLine = professionLine .. (recipe.skill and (' \183 yours: ' .. recipe.skill) or ' \183 not your profession')
+  end
+  local professionLabel = detail:getChildById('profession')
+  professionLabel:setText(professionLine)
+  professionLabel:setColor(recipe.color and SKILLUP_COLOR[recipe.color] or COLOR.dim)
+  local description = 'Craft a ' .. (recipe.name or '') .. (recipe.fromGround and ' on the ground' or '') .. '.'
+  if recipe.description then
+    description = description .. '\n' .. recipe.description
+  end
+  detail:getChildById('description'):setText(description)
+  local chance = detail:getChildById('chance')
+  if recipe.blocked then
+    chance:setText(recipe.blocked)
+    chance:setColor(COLOR.bad)
+  elseif recipe.success and recipe.success < 100 then
+    chance:setText('Success ' .. recipe.success .. '% \183 on a failure you lose about ' .. (recipe.loss or 0) .. '% of the materials.')
+    chance:setColor(COLOR.gold)
+  else
+    chance:setText('Always succeeds.')
+    chance:setColor(COLOR.good)
+  end
+  local resources = {}
+  for _, resource in ipairs(recipe.resources or {}) do
+    if type(resource) == 'table' and resource.clientId then
+      resources[#resources + 1] = resource
+    end
+  end
+  fillSlots(detail:getChildById('resources'), resources, 9)
+  fillSlots(detail:getChildById('tools'), recipe.tools, 3)
+  fillSlots(detail:getChildById('station'), recipe.craftStation, 3)
+  craftButton:setEnabled(not recipe.blocked and os.time() >= cooldownUntil)
+end
+
+function refreshCrafting()
+  if not recipes or not craftingWindow then
+    return
+  end
+  local list = craftingWindow:recursiveGetChildById('list')
+  list:destroyChildren()
+  -- group the learned recipes by profession, in the order the professions appear
+  local groups, order, unknown = {}, {}, 0
+  for _, recipe in ipairs(recipes) do
+    if type(recipe) == 'table' and recipe.name then
+      local key = recipe.profession or 'other'
+      if not groups[key] then
+        groups[key] = { name = recipe.professionName or 'Other', skill = recipe.skill, recipes = {} }
+        order[#order + 1] = key
+      end
+      table.insert(groups[key].recipes, recipe)
+    else
+      unknown = unknown + 1
+    end
+  end
+  table.sort(order, function(a, b) return (groups[a].skill and 0 or 1) < (groups[b].skill and 0 or 1) or
+    ((groups[a].skill and 0 or 1) == (groups[b].skill and 0 or 1) and groups[a].name < groups[b].name) end)
+  if not selected and order[1] then
+    selected = groups[order[1]].recipes[1].name
+  end
+  for _, key in ipairs(order) do
+    local group = groups[key]
+    local header = g_ui.createWidget('CraftGroup', list)
+    header:setText(group.name .. (group.skill and (' \183 level ' .. group.skill) or ''))
+    header:setColor(professionColor(key))
+    for _, recipe in ipairs(group.recipes) do
+      local row = g_ui.createWidget('CraftRow', list)
+      local on = recipe.name == selected
+      row:setOn(on)
+      row:getChildById('mark'):setBackgroundColor(on and COLOR.gold or 'alpha')
+      local item = row:getChildById('item')
+      item:setItemId(recipe.clientId)
+      item:setItemCount(recipe.count or 1)
+      row:getChildById('name'):setText(recipeTitle(recipe))
+      local infoLabel = row:getChildById('info')
+      if recipe.blocked then
+        infoLabel:setText(recipe.skill and ('needs level ' .. (recipe.level or 1)) or ('needs ' .. (recipe.professionName or '')))
+        infoLabel:setColor(COLOR.bad)
+      elseif recipe.success and recipe.success < 100 then
+        infoLabel:setText(recipe.success .. '% success')
+        infoLabel:setColor(COLOR.dim)
+      else
+        infoLabel:setText('level ' .. (recipe.level or 1))
+        infoLabel:setColor(COLOR.dim)
+      end
+      row:getChildById('dot'):setBackgroundColor(recipe.color and SKILLUP_COLOR[recipe.color] or 'alpha')
+      row:getChildById('dot'):setTooltip(recipe.color and ('Skill-up: ' .. recipe.color) or nil)
+      row.onClick = function()
+        selected = recipe.name
+        refreshCrafting()
+      end
+    end
+  end
+  if unknown > 0 then
+    local header = g_ui.createWidget('CraftGroup', list)
+    header:setText(unknown .. ' recipe' .. (unknown == 1 and '' or 's') .. ' not learned yet')
+    header:setColor(COLOR.dim)
+  end
+  drawDetail()
+end
+
+function craftSelected()
+  if selected and os.time() >= cooldownUntil then
+    send({ action = 'craft', name = selected })
+    craftingWindow:recursiveGetChildById('craftButton'):setEnabled(false)
+  end
+end
+
+-- the server's crafting cooldown, counted down on the button
+local function startCooldown(seconds)
+  cooldownUntil = os.time() + seconds
+  local button = craftingWindow:recursiveGetChildById('craftButton')
+  local function tick()
+    if not craftingWindow or craftingWindow:isDestroyed() then
+      return
+    end
+    local left = cooldownUntil - os.time()
+    if left > 0 then
+      button:setText(tr('Craft') .. ' (' .. left .. ')')
+      button:setEnabled(false)
+      scheduleEvent(tick, 500)
+    else
+      button:setText(tr('Craft'))
+      drawDetail()
+    end
+  end
+  tick()
+end
+
+----------------------------------------------------------------------------------------------------
+-- Answers
+
+function onExtendedOpcode(protocol, code, data)
+  if type(data) ~= 'table' then
+    return
+  end
+  if data.code then
+    -- 200: the attempt was made (`failed` when a profession recipe failed); anything else: refused
+    if tostring(data.code) == '200' then
+      startCooldown(10)
+      send({ action = 'getRecipes' })
+      if professionsWindow:isVisible() then
+        send({ action = 'getProfessions' })
+      end
+    else
+      startCooldown(2)
+    end
+  end
+  if type(data.recipes) == 'table' then
+    recipes = data.recipes
+    refreshCrafting()
+  end
+  if type(data.professions) == 'table' then
+    info = data.professions
+    refreshProfessions()
+  end
+end

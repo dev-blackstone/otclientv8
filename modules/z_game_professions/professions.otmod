@@ -1,0 +1,11 @@
+Module
+  name: z_game_professions
+  description: Professions and crafting windows (opcode 13)
+  author: Blackstone
+  autoload: true
+  sandboxed: true
+  scripts: [ professions ]
+  @onLoad: init()
+  @onUnload: terminate()
+  dependencies:
+  - game_interface

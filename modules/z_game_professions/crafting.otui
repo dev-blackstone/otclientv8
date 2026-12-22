@@ -1,0 +1,254 @@
+// Crafting window: recipes grouped by profession and coloured by skill-up, the selected recipe with
+// its materials, tools and station, and the success chance the server computed.
+
+CraftSlot < UIItem
+  size: 38 38
+  image-source: /images/ui/item
+  font: verdana-11px-rounded
+  padding: 3
+  virtual: true
+
+CraftGroup < Label
+  height: 24
+  font: verdana-11px-rounded
+  text-offset: 8 4
+  background-color: #24211e
+  border-width-bottom: 1
+  border-color-bottom: #8f6d24
+  phantom: true
+
+CraftRow < UIButton
+  height: 38
+  background-color: alpha
+  border-width-bottom: 1
+  border-color-bottom: #24211e
+  focusable: false
+  $hover !on:
+    background-color: #24211e
+  $on:
+    background-color: #3a3125
+
+  UIWidget
+    id: mark
+    width: 2
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    phantom: true
+
+  UIItem
+    id: item
+    size: 32 32
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    virtual: true
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: item.right
+    anchors.right: dot.left
+    anchors.top: parent.top
+    margin-left: 8
+    margin-top: 4
+    font: verdana-11px-rounded
+    color: #dfdfdf
+    text-wrap: false
+    phantom: true
+
+  Label
+    id: info
+    anchors.left: name.left
+    anchors.right: dot.left
+    anchors.top: name.bottom
+    font: verdana-11px-rounded
+    color: #a39c91
+    text-wrap: false
+    phantom: true
+
+  UIWidget
+    id: dot
+    size: 9 9
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+    border-width: 1
+    border-color: #070605
+    phantom: true
+
+CraftCaption < Label
+  font: verdana-11px-rounded
+  color: #a39c91
+  text-auto-resize: true
+
+MainWindow
+  id: craftingWindow
+  !text: tr('Crafting')
+  size: 640 470
+  @onEscape: modules.z_game_professions.hideCrafting()
+
+  ProfInset
+    id: listPanel
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    width: 250
+
+    ScrollablePanel
+      id: list
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: listScroll.left
+      anchors.bottom: parent.bottom
+      vertical-scrollbar: listScroll
+      layout:
+        type: verticalBox
+
+    VerticalScrollBar
+      id: listScroll
+      anchors.top: parent.top
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      step: 38
+      pixels-scroll: true
+
+  ProfInset
+    id: detail
+    anchors.top: parent.top
+    anchors.left: listPanel.right
+    anchors.right: parent.right
+    anchors.bottom: craftButton.top
+    margin-left: 10
+    margin-bottom: 8
+    padding: 10
+
+    UIItem
+      id: item
+      size: 48 48
+      anchors.top: parent.top
+      anchors.left: parent.left
+      virtual: true
+
+    Label
+      id: name
+      anchors.left: item.right
+      anchors.right: parent.right
+      anchors.top: item.top
+      margin-left: 10
+      margin-top: 2
+      font: sans-bold-16px
+      color: #e6c36a
+      text-wrap: false
+      height: 20
+
+    Label
+      id: profession
+      anchors.left: name.left
+      anchors.right: parent.right
+      anchors.top: name.bottom
+      margin-top: 2
+      font: verdana-11px-rounded
+      color: #a39c91
+      text-wrap: false
+      height: 16
+
+    Label
+      id: description
+      anchors.top: item.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 8
+      font: verdana-11px-rounded
+      color: #dfdfdf
+      text-wrap: true
+      text-auto-resize: true
+
+    Label
+      id: chance
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 6
+      font: verdana-11px-rounded
+      text-wrap: true
+      text-auto-resize: true
+
+    CraftCaption
+      id: resourcesCaption
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      margin-top: 10
+      !text: tr('Materials')
+
+    Panel
+      id: resources
+      anchors.top: resourcesCaption.bottom
+      anchors.left: parent.left
+      margin-top: 4
+      size: 124 124
+      layout:
+        type: grid
+        cell-size: 38 38
+        cell-spacing: 5
+        num-columns: 3
+
+    CraftCaption
+      id: toolsCaption
+      anchors.top: resourcesCaption.top
+      anchors.left: resources.right
+      margin-left: 24
+      !text: tr('Tools')
+
+    Panel
+      id: tools
+      anchors.top: toolsCaption.bottom
+      anchors.left: toolsCaption.left
+      margin-top: 4
+      size: 124 38
+      layout:
+        type: horizontalBox
+        spacing: 5
+
+    CraftCaption
+      id: stationCaption
+      anchors.top: tools.bottom
+      anchors.left: toolsCaption.left
+      margin-top: 10
+      !text: tr('Station')
+
+    Panel
+      id: station
+      anchors.top: stationCaption.bottom
+      anchors.left: toolsCaption.left
+      margin-top: 4
+      size: 124 38
+      layout:
+        type: horizontalBox
+        spacing: 5
+
+  Button
+    id: closeButton
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    width: 70
+    !text: tr('Close')
+    @onClick: modules.z_game_professions.hideCrafting()
+
+  Button
+    id: professionsButton
+    anchors.right: closeButton.left
+    anchors.bottom: parent.bottom
+    margin-right: 6
+    width: 100
+    !text: tr('Professions')
+    @onClick: modules.z_game_professions.showProfessions()
+
+  PrimaryButton
+    id: craftButton
+    anchors.left: listPanel.right
+    anchors.bottom: parent.bottom
+    margin-left: 10
+    width: 120
+    !text: tr('Craft')
+    @onClick: modules.z_game_professions.craftSelected()
