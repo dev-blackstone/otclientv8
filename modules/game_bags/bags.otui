@@ -68,6 +68,8 @@ MiniWindow
       placeholder: Search
       placeholder-color: #8a7f6a
       @onTextChange: modules.game_bags.onSearch(self:getText())
+      @onMousePress: return modules.game_bags.focusSearch(self)
+      @onFocusChange: modules.game_bags.onSearchFocus(self)
 
     Panel
       id: sections
