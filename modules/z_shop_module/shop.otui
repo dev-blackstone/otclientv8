@@ -1,154 +1,355 @@
-MainWindow
-  !text: tr('Shop')
-  size: 550 450
+// Shop, in the look of the Spell book: balance, categories, the offers, and the details of the
+// selected offer with its buy button. The server decides prices and whether a buy goes through.
 
-  @onEnter: modules.shop_module.hide()
-  @onEscape: modules.shop_module.hide()
+ShopInset < Panel
+  background-color: #171513
+  border-width: 1
+  border-color: #070605
 
-  ScrollableFlatPanel
-    id: superPan
+ShopDim < Label
+  font: verdana-11px-rounded
+  color: #a39c91
+  text-auto-resize: true
+  phantom: true
+
+ShopGroup < UIButton
+  height: 28
+  width: 120
+  margin-right: 4
+  background-color: #2c2926
+  border-width: 1
+  border-color: #070605
+  $hover !on:
+    background-color: #353029
+  $on:
+    background-color: #3a3125
+    border-color: #8f6d24
+
+  UIWidget
+    id: dot
+    size: 9 9
     anchors.left: parent.left
-    anchors.right: ownTradeScrollBar.left
-    anchors.top: ownTradeScrollBar.top
-    anchors.bottom: ownTradeScrollBar.bottom
-    vertical-scrollbar: ownTradeScrollBar
-
-    Panel
-      anchors.top: parent.top
-      anchors.right: parent.right
-      anchors.left: parent.left
-
-  VerticalScrollBar
-    id: ownTradeScrollBar
-    anchors.top: parent.top
-    anchors.bottom: close.top
-    anchors.right: parent.right
-    margin-bottom: 10
-    step: 14
-    pixels-scroll: true
-    $!on:
-      width: 0
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    border-width: 1
+    border-color: #070605
+    phantom: true
 
   Label
-    id: points
-    anchors.left: parent.left
-    anchors.bottom: parent.bottom
+    id: name
+    anchors.left: dot.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    font: verdana-11px-rounded
+    color: #dfdfdf
     text-auto-resize: true
+    phantom: true
 
-  Button
-    id: close
-    !text: tr('Cancel')
-    width: 64
+  ShopDim
+    id: count
+    anchors.left: name.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 5
+
+ShopColumns < Panel
+  height: 24
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 46
+    width: 180
+    font: verdana-11px-rounded
+    text-wrap: false
+    phantom: true
+
+  Label
+    id: category
+    anchors.left: name.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    width: 110
+    font: verdana-11px-rounded
+    color: #a39c91
+    text-wrap: false
+    phantom: true
+
+  Label
+    id: price
     anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 10
+    width: 70
+    font: verdana-11px-rounded
+    color: #e6c36a
+    text-align: right
+    phantom: true
+
+ShopRow < UIButton
+  height: 40
+  background-color: alpha
+  border-width-bottom: 1
+  border-color-bottom: #24211e
+  focusable: false
+  $hover !on:
+    background-color: #24211e
+  $on:
+    background-color: #3a3125
+
+  UIWidget
+    id: mark
+    width: 2
+    anchors.top: parent.top
     anchors.bottom: parent.bottom
-    @onClick: modules.shop_module.hide()
-
-  PrimaryButton
-    id: buy
-    !text: tr('Claim')
-    width: 64
-    anchors.right: prev.left
-    anchors.bottom: prev.bottom
-    enabled: false
-    @onClick: modules.shop_module.buyItem()
-
-SuperPanel < UICheckBox
-  id: SuperPanel
-  margin-top: 1
-  border-width: 1
-  padding-right: 10
-  padding-left: 10
-  padding-top: 10
-  anchors.top: prev.bottom
-  anchors.right: ownTradeScrollBar.left
-  anchors.left: parent.left
-  @onCheckChange: modules.shop_module.onCheckChange(self)
+    anchors.left: parent.left
+    phantom: true
 
   UIItem
-    id: itemWidget
-    virtual: true
+    id: item
     size: 32 32
-    phantom: true
-    margin-left: 9
-    margin-right: 9
-    anchors.top: parent.top
     anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 7
+    virtual: true
+    phantom: true
 
-  Panel
-    id: detailPanel
-    margin-left: 20
-    anchors.left: prev.right
+  ShopColumns
+    id: columns
+    anchors.fill: parent
+    phantom: true
+
+ShopDetailRow < Panel
+  height: 16
+  margin-top: 2
+
+  ShopDim
+    id: key
+    anchors.left: parent.left
+    anchors.top: parent.top
+
+  Label
+    id: value
+    anchors.left: parent.left
     anchors.right: parent.right
     anchors.top: parent.top
-    anchors.bottom: parent.bottom
+    margin-left: 60
+    font: verdana-11px-rounded
+    color: #dfdfdf
+    text-wrap: false
+
+MainWindow
+  id: shopWindow
+  !text: tr('Shop')
+  size: 720 500
+  @onEscape: modules.shop_module.hide()
+
+  ShopInset
+    id: summary
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 34
+
+    ShopDim
+      id: balanceCaption
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-left: 10
+      !text: tr('Your balance')
 
     Label
-      text: Description:
-      width: 100
+      id: balance
+      anchors.left: prev.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-left: 8
+      font: sans-bold-16px
+      color: #e6c36a
+      text-auto-resize: true
+
+    Label
+      id: counts
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 10
+      font: verdana-11px-rounded
+      color: #a39c91
+      text-auto-resize: true
+
+  Panel
+    id: groups
+    anchors.top: summary.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 8
+    height: 28
+    layout:
+      type: horizontalBox
+
+  ShopInset
+    id: listPanel
+    anchors.top: groups.bottom
+    anchors.left: parent.left
+    anchors.right: detail.left
+    anchors.bottom: footer.top
+    margin-top: 8
+    margin-right: 10
+    margin-bottom: 8
+
+    ShopColumns
+      id: listHeader
       anchors.top: parent.top
       anchors.left: parent.left
+      anchors.right: listScroll.left
+      border-width-bottom: 1
+      border-color-bottom: #8f6d24
 
-    Label
-      id: description
-      anchors.top: prev.top
+    ScrollablePanel
+      id: list
+      anchors.top: listHeader.bottom
+      anchors.left: parent.left
+      anchors.right: listScroll.left
+      anchors.bottom: parent.bottom
+      vertical-scrollbar: listScroll
+      layout:
+        type: verticalBox
+
+    VerticalScrollBar
+      id: listScroll
+      anchors.top: parent.top
       anchors.right: parent.right
-      anchors.left: prev.right
-      text-auto-resize: true
+      anchors.bottom: parent.bottom
+      step: 40
+      pixels-scroll: true
 
     Label
-      text: Amount:
-      width: 100
+      id: empty
+      anchors.top: listHeader.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 24
+      font: verdana-11px-rounded
+      color: #a39c91
+      text-align: center
+      visible: false
+      !text: tr('Loading the offers...')
+
+  ShopInset
+    id: detail
+    anchors.top: groups.bottom
+    anchors.right: parent.right
+    anchors.bottom: footer.top
+    margin-top: 8
+    margin-bottom: 8
+    width: 260
+    padding: 10
+
+    UIItem
+      id: item
+      size: 32 32
+      anchors.top: parent.top
+      anchors.left: parent.left
+      virtual: true
+
+    ShopDim
+      id: kind
+      anchors.left: item.right
+      anchors.right: parent.right
+      anchors.verticalCenter: item.verticalCenter
+      margin-left: 8
+
+    Label
+      id: name
+      anchors.top: item.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 6
+      font: sans-bold-16px
+      color: #e6c36a
+      text-wrap: false
+      height: 20
+
+    ShopDetailRow
+      id: rowPrice
       anchors.top: prev.bottom
       anchors.left: parent.left
-
-    Label
-      id: count
-      anchors.top: prev.top
       anchors.right: parent.right
-      anchors.left: prev.right
-      text-auto-resize: true
+      margin-top: 8
 
-    Label
-      text: Note:
-      width: 100
+    ShopDetailRow
+      id: rowLasts
       anchors.top: prev.bottom
       anchors.left: parent.left
+      anchors.right: parent.right
+
+    ShopDetailRow
+      id: rowAmount
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
 
     Label
       id: note
-      anchors.top: prev.top
-      anchors.right: parent.right
-      anchors.left: prev.right
-      text-auto-resize: true
-
-    Label
-      text: Duration:
-      width: 100
       anchors.top: prev.bottom
       anchors.left: parent.left
-
-    Label
-      id: duration
-      anchors.top: prev.top
       anchors.right: parent.right
-      anchors.left: prev.right
+      margin-top: 10
+      padding: 6
+      background-color: #2c2926
+      border-width: 1
+      border-color: #070605
+      font: verdana-11px-rounded
+      color: #dfdfdf
+      text-wrap: true
       text-auto-resize: true
 
-    Label
-      text: Costs:
-      width: 100
-      anchors.top: prev.bottom
+    ShopDim
+      id: footnote
       anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      text-wrap: true
+      !text: tr('Everything comes as a scroll in your bags. Use it when you want the effect.')
 
     Label
-      id: cost
-      anchors.top: prev.top
+      id: status
+      anchors.left: parent.left
       anchors.right: parent.right
-      anchors.left: prev.right
+      anchors.bottom: buyButton.top
+      margin-bottom: 6
+      font: verdana-11px-rounded
+      color: #a39c91
+      text-wrap: true
       text-auto-resize: true
 
-  $checked:
-    border-color: #e6c36a
+    PrimaryButton
+      id: buyButton
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: footnote.top
+      margin-bottom: 8
+      height: 26
+      @onClick: modules.shop_module.buySelected()
 
-  $!checked:
-    border-color: #000000
+  ShopInset
+    id: footer
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    height: 34
+
+    ShopDim
+      id: hint
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-left: 10
+      !text: tr('Prices are in RC. The server checks your balance before every purchase.')
+
+    Button
+      id: closeButton
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 6
+      width: 68
+      !text: tr('Close')
+      @onClick: modules.shop_module.hide()
