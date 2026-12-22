@@ -77,6 +77,24 @@ CraftRow < UIButton
     border-color: #070605
     phantom: true
 
+// a stat of the stat picker (gear recipes); "on" is the picked one
+CraftStat < UIButton
+  height: 22
+  text-auto-resize: true
+  padding: 0 8
+  margin-right: 4
+  font: verdana-11px-rounded
+  color: #a39c91
+  background-color: #2c2926
+  border-width: 1
+  border-color: #070605
+  $hover !on:
+    background-color: #353029
+  $on:
+    color: #e6c36a
+    background-color: #3a3125
+    border-color: #8f6d24
+
 CraftCaption < Label
   font: verdana-11px-rounded
   color: #a39c91
@@ -192,6 +210,32 @@ MainWindow
         cell-size: 38 38
         cell-spacing: 5
         num-columns: 3
+
+    CraftCaption
+      id: statsCaption
+      anchors.top: resources.bottom
+      anchors.left: parent.left
+      margin-top: 8
+      !text: tr('Stat (the other rolls are random)')
+
+    Panel
+      id: stats
+      anchors.top: statsCaption.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 4
+      height: 22
+      layout:
+        type: horizontalBox
+
+    Label
+      id: result
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      font: verdana-11px-rounded
+      text-wrap: false
+      height: 16
 
     CraftCaption
       id: toolsCaption

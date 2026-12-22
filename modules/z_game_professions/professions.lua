@@ -11,6 +11,7 @@ local PROFESSION_COLOR = {
   enchanting = '#43c0c9', cooking = '#e0766e', fishing = '#5b8def',
 }
 local SKILLUP_COLOR = { orange = '#f0a040', yellow = '#e6d24a', green = '#4fbf4f', grey = '#8a8a8a', red = '#ef6a54' }
+local QUALITY_COLOR = { normal = '#3ccf3c', fine = '#5b8def', masterwork = '#b07ad8' }
 local KIND_TEXT = { gathering = 'Gathering', crafting = 'Crafting', everyone = 'For everyone' }
 
 professionsWindow = nil
@@ -22,6 +23,7 @@ info = nil       -- getProfessions answer: {professions = {...}, maxMain, mainCo
 recipes = nil    -- getRecipes answer (learned recipes; empty tables stand for unknown ones)
 local selected = nil
 local cooldownUntil = 0
+local pickedStats = {}   -- recipe name -> the stat picked for gear (nil: the server picks one at random)
 
 ----------------------------------------------------------------------------------------------------
 -- Module
@@ -210,6 +212,39 @@ local function recipeTitle(recipe)
   return (recipe.name or ''):gsub('^%l', string.upper)
 end
 
+local function statTitle(stat)
+  return tostring(stat):lower():gsub('^%l', string.upper)
+end
+
+local function setResult(text, color)
+  local result = craftingWindow:recursiveGetChildById('result')
+  result:setText(text or '')
+  result:setColor(color or COLOR.dim)
+end
+
+-- the stat picker of gear recipes: "Random" lets the server pick, the others are the recipe's list
+local function fillStats(detail, recipe)
+  local panel = detail:getChildById('stats')
+  panel:destroyChildren()
+  local stats = type(recipe.stats) == 'table' and recipe.stats or {}
+  detail:getChildById('statsCaption'):setVisible(#stats > 0)
+  panel:setVisible(#stats > 0)
+  if #stats == 0 then
+    return
+  end
+  local options = { false }
+  for _, stat in ipairs(stats) do options[#options + 1] = stat end
+  for _, stat in ipairs(options) do
+    local button = g_ui.createWidget('CraftStat', panel)
+    button:setText(stat and statTitle(stat) or tr('Random'))
+    button:setOn((pickedStats[recipe.name] or false) == stat)
+    button.onClick = function()
+      pickedStats[recipe.name] = stat or nil
+      drawDetail()
+    end
+  end
+end
+
 local function fillSlots(panel, entries, minimum)
   panel:destroyChildren()
   local count = math.max(minimum or 0, #(entries or {}))
@@ -224,7 +259,7 @@ local function fillSlots(panel, entries, minimum)
   end
 end
 
-local function drawDetail()
+function drawDetail()
   local detail = craftingWindow:recursiveGetChildById('detail')
   local craftButton = craftingWindow:recursiveGetChildById('craftButton')
   local recipe
@@ -264,6 +299,16 @@ local function drawDetail()
     chance:setText('Always succeeds.')
     chance:setColor(COLOR.good)
   end
+  -- gear: the chances of a fine or masterwork result, from the server
+  if not recipe.blocked and (recipe.fine or recipe.masterwork) then
+    local fine, masterwork = tonumber(recipe.fine) or 0, tonumber(recipe.masterwork) or 0
+    if fine + masterwork > 0 then
+      chance:setText(chance:getText() .. '\nFine ' .. fine .. '% \183 Masterwork ' .. masterwork .. '% (only on a success)')
+    else
+      chance:setText(chance:getText() .. '\nNormal quality; fine and masterwork need more levels above the recipe.')
+    end
+  end
+  fillStats(detail, recipe)
   local resources = {}
   for _, resource in ipairs(recipe.resources or {}) do
     if type(resource) == 'table' and resource.clientId then
@@ -344,7 +389,7 @@ end
 
 function craftSelected()
   if selected and os.time() >= cooldownUntil then
-    send({ action = 'craft', name = selected })
+    send({ action = 'craft', name = selected, stat = pickedStats[selected] })
     craftingWindow:recursiveGetChildById('craftButton'):setEnabled(false)
   end
 end
@@ -381,12 +426,22 @@ function onExtendedOpcode(protocol, code, data)
     -- 200: the attempt was made (`failed` when a profession recipe failed); anything else: refused
     if tostring(data.code) == '200' then
       startCooldown(10)
+      if data.failed then
+        setResult(tr('The attempt failed.'), COLOR.bad)
+      elseif type(data.quality) == 'string' then
+        local quality = QUALITY_COLOR[data.quality] and data.quality or 'normal'
+        setResult('Made a ' .. quality .. ' item' ..
+          (data.stat and (' with ' .. statTitle(data.stat)) or '') .. '.', QUALITY_COLOR[quality])
+      else
+        setResult(tr('Crafted.'), COLOR.good)
+      end
       send({ action = 'getRecipes' })
       if professionsWindow:isVisible() then
         send({ action = 'getProfessions' })
       end
     else
       startCooldown(2)
+      setResult(tr('Not crafted.'), COLOR.bad)
     end
   end
   if type(data.recipes) == 'table' then
