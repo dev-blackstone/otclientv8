@@ -71,14 +71,37 @@ MiniWindow
       @onMousePress: return modules.game_bags.focusSearch(self)
       @onFocusChange: modules.game_bags.onSearchFocus(self)
 
+    // the slots: as many rows as the height set by the top edge (whole rows), the rest scrolls
     Panel
-      id: sections
+      id: slotFrame
       margin-top: 3
-      layout:
-        type: grid
-        cell-size: 34 34
-        cell-spacing: 0
-        num-columns: 5
+      height: 34
+
+      ScrollablePanel
+        id: slotArea
+        anchors.fill: parent
+        vertical-scrollbar: slotScroll
+        clipping: true
+
+        Panel
+          id: sections
+          anchors.top: parent.top
+          anchors.left: parent.left
+          anchors.right: parent.right
+          layout:
+            type: grid
+            cell-size: 34 34
+            cell-spacing: 0
+            num-columns: 5
+
+      VerticalScrollBar
+        id: slotScroll
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        step: 34
+        pixels-scroll: true
+        visible: false
 
     Label
       id: emptyLabel
@@ -88,33 +111,38 @@ MiniWindow
       text-align: left
       visible: false
 
-    // money: kept in the bank, shown at the bottom right as in WoW's bag frame; a click drops gold
-    UIButton
+    // the money line: the gold on the right as in WoW's bag frame (the rack button folds the bag slots away)
+    Panel
       id: gold
       height: 20
       margin-top: 2
-      !tooltip: tr('Your gold, kept in the bank: gold you pick up goes straight to it.\nClick to drop gold.')
-      @onClick: modules.game_bags.askDropGold()
-      // the amount sits left of the coin, right-aligned: a bigger number grows to the left
-      Label
-        id: amount
-        anchors.right: coin.left
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-right: 3
-        text-align: right
-        font: verdana-11px-rounded
-        color: #f0d070
-        phantom: true
 
-      UIItem
-        id: coin
-        item-id: 3031
-        virtual: true
-        phantom: true
-        size: 20 20
+      // only as wide as the amount and the coin (showBalance sets the width); a click drops gold
+      UIButton
+        id: dropGold
+        height: 20
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Your gold, kept in the bank: gold you pick up goes straight to it.\nClick to drop gold.')
+        @onClick: modules.game_bags.askDropGold()
+        Label
+          id: amount
+          anchors.right: coin.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 3
+          text-auto-resize: true
+          font: verdana-11px-rounded
+          color: #f0d070
+          phantom: true
+        // the coin's item is set once the client knows its items (see showBalance): an item-id here would be read
+        // at client start, before that, and stay empty
+        UIItem
+          id: coin
+          virtual: true
+          phantom: true
+          size: 20 20
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
 
     // the bag bar, as WoW's: the bags, then the rack as the big button at the right end
     Panel
@@ -124,6 +152,19 @@ MiniWindow
       layout:
         type: horizontalBox
         align-right: true
+
+  // the top edge sets how many slot rows show (the window grows upward, its bottom stays)
+  UIWidget
+    id: slotGrip
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 4
+    phantom: false
+    focusable: false
+    background-color: #ffffff00
+    $hover:
+      background-color: #ffffff44
 
   ResizeBorder
     id: rightResizeBorder
