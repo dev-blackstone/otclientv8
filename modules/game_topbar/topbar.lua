@@ -241,6 +241,7 @@ function loadIcon(bitChanged)
     icon:setId(Icons[bitChanged].id)
     icon:setImageSource(Icons[bitChanged].path)
     icon:setTooltip(Icons[bitChanged].tooltip)
+    ConditionTimes.attach(icon)  -- time left on mouseover (opcode 18)
     return icon
 end
 

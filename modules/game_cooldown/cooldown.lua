@@ -231,6 +231,7 @@ function refreshEffects()
       icon:setId(info.id)
       icon:setImageSource(info.path)
       icon:setTooltip(info.tooltip)
+      ConditionTimes.attach(icon)  -- time left on mouseover (opcode 18)
     end
   end
 end
