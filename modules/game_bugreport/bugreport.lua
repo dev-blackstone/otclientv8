@@ -11,6 +11,8 @@ function init()
   bugReportWindow:hide()
 
   bugTextEdit = bugReportWindow:getChildById('bugTextEdit')
+  -- a report belongs to the character's session: close it on logout
+  connect(g_game, { onGameEnd = hideOnLogout })
 
   Keybind.new("Dialogs", "Open Bugreport", HOTKEY, "")
   Keybind.bind("Dialogs", "Open Bugreport", {
@@ -21,7 +23,12 @@ function init()
   }, modules.game_interface.getRootPanel())
 end
 
+function hideOnLogout()
+  bugReportWindow:hide()
+end
+
 function terminate()
+  disconnect(g_game, { onGameEnd = hideOnLogout })
   Keybind.delete("Dialogs", "Open Bugreport")
 
   bugReportWindow:destroy()

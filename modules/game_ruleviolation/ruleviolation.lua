@@ -35,7 +35,8 @@ reasonsTextList = nil
 actionsTextList = nil
 
 function init()
-  connect(g_game, { onGMActions = loadReasons })
+  -- a report belongs to the character's session: close it on logout
+  connect(g_game, { onGMActions = loadReasons, onGameEnd = hideOnLogout })
 
   ruleViolationWindow = g_ui.displayUI('ruleviolation')
   ruleViolationWindow:setVisible(false)
@@ -50,8 +51,12 @@ function init()
   end
 end
 
+function hideOnLogout()
+  ruleViolationWindow:setVisible(false)
+end
+
 function terminate()
-  disconnect(g_game, { onGMActions = loadReasons })
+  disconnect(g_game, { onGMActions = loadReasons, onGameEnd = hideOnLogout })
   g_keyboard.unbindKeyDown('Ctrl+Y')
 
   ruleViolationWindow:destroy()
