@@ -171,7 +171,8 @@ function alignStatus()
   label:setTextAlign(({ left = AlignLeft, right = AlignRight })[halign] or AlignCenter)
 end
 
-local function leaveHud()
+-- a module function, not local: terminate() above calls it
+function leaveHud()
   local label = statusBox and statusBox:recursiveGetChildById('statusLabel')
   if label then
     label:setParent(messagesPanel)
