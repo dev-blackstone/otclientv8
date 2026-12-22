@@ -28,6 +28,8 @@ TabButton < UIButton
   image-source: /images/ui/tabbutton_rounded
   image-clip: 0 0 22 23
   image-border: 3
+  border-width: 0
+  border-color: #e6c36a
   text-offset: 0 1
   icon-color: #dfdfdf
   color: #dfdfdf
@@ -43,9 +45,12 @@ TabButton < UIButton
     icon-color: #dfdfdf
     change-cursor-image: false
 
+  // Rising Continents: the selected tab has a full gold border (user, 2026-12-23)
   $on:
     image-clip: 0 46 22 23
     color: #dfdfdf
+    border-width: 1
+    border-color: #e6c36a
 
 NextButton < UIButton
   size: 12 21

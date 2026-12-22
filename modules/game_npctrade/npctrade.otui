@@ -62,7 +62,7 @@ MainWindow
     height: 250
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.top: prev.bottom
+    anchors.top: buyTab.bottom
     margin-top: 5
 
     $mobile:

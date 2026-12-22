@@ -118,6 +118,7 @@ function show()
     else
       radioTabs:selectWidget(sellTab)
     end
+    radioTabs:getSelectedWidget():raise()  -- also when it was selected already: its whole gold border shows
 
     npcWindow:show()
     npcWindow:raise()
@@ -171,6 +172,7 @@ end
 function onTradeTypeChange(radioTabs, selected, deselected)
   tradeButton:setText(selected:getText())
   selected:setOn(true)
+  selected:raise()  -- drawn above its neighbour, so its whole gold border shows
   deselected:setOn(false)
 
   local currentTradeType = getCurrentTradeType()
