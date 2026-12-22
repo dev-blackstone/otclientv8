@@ -1,5 +1,6 @@
 skillsWindow = nil
 skillsButton = nil
+professionsHeight = 0  -- extra content height of the Professions rows (setProfessions)
 
       
 --[[
@@ -236,15 +237,53 @@ function refresh()
 
   local contentsPanel = skillsWindow:getChildById('contentsPanel')
   skillsWindow:setContentMinimumHeight(44)
-  if hasAdditionalSkills then
-    skillsWindow:setContentMaximumHeight(480)
-  else
-    skillsWindow:setContentMaximumHeight(390)
-  end
+  setContentHeight()
+end
+
+function setContentHeight()
+  local base = g_game.getFeature(GameAdditionalSkills) and 480 or 390
+  skillsWindow:setContentMaximumHeight(base + professionsHeight)
 end
 
 function offline()
   if expSpeedEvent then expSpeedEvent:cancel() expSpeedEvent = nil end
+  setProfessions(nil)
+end
+
+-- Professions (Rising Continents): the known main professions and Cooking, from the getProfessions
+-- answer of opcode 13 that z_game_professions receives (asked at login, pushed by the server when a
+-- level or percent changes). Fishing keeps its own skill row.
+function setProfessions(list)
+  local panel = skillsWindow:recursiveGetChildById('professions')
+  local header = skillsWindow:recursiveGetChildById('professionsHeader')
+  panel:destroyChildren()
+  local rows = 0
+  for _, entry in ipairs(type(list) == 'table' and list or {}) do
+    if type(entry) == 'table' and entry.known and entry.key ~= 'fishing' and tonumber(entry.level) then
+      local row = g_ui.createWidget('ProfessionSkillButton', panel)
+      row:setId('profession_' .. tostring(entry.key))
+      row:getChildById('name'):setText(tostring(entry.name or entry.key))
+      row:getChildById('value'):setText(tostring(entry.level))
+      row:getChildById('percent'):setPercent(math.max(0, math.min(100, tonumber(entry.percent) or 0)))
+      local tip = tostring(entry.name or entry.key) .. ' level ' .. entry.level
+      local atCap = tonumber(entry.cap) and tonumber(entry.level) >= tonumber(entry.cap)
+      if atCap then
+        tip = tip .. (entry.nextStage and (', learn ' .. tostring(entry.nextStage.name) .. ' at a trainer to go on') or ', the highest level')
+      else
+        tip = tip .. ', ' .. (tonumber(entry.percent) or 0) .. '% to the next'
+      end
+      if entry.stage then
+        tip = tip .. '\n' .. tostring(entry.stage) .. (entry.cap and (', up to level ' .. tostring(entry.cap)) or '')
+      elseif entry.kind == 'everyone' then
+        tip = tip .. '\nEveryone can do this.'
+      end
+      row:setTooltip(tip)
+      rows = rows + 1
+    end
+  end
+  header:setVisible(rows > 0)
+  professionsHeight = rows > 0 and (24 + rows * 23) or 0
+  setContentHeight()
 end
 
 function toggle()

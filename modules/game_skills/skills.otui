@@ -33,6 +33,13 @@ SkillPercentPanel < ProgressBar
   anchors.top: parent.top
   phantom: false
 
+// one row per known profession (game_skills.setProfessions, from the opcode 13 getProfessions answer)
+ProfessionSkillButton < SkillButton
+  SkillNameLabel
+    id: name
+  SkillValueLabel
+  SkillPercentPanel
+
 MiniWindow
   id: skillWindow
   !text: tr('Skills')
@@ -203,3 +210,18 @@ MiniWindow
       SkillNameLabel
         !text: tr('Mana Leech Amount')
       SkillValueLabel
+
+    Label
+      id: professionsHeader
+      !text: tr('Professions')
+      font: verdana-11px-monochrome
+      color: #a39c91
+      margin-top: 6
+      margin-bottom: 2
+      visible: false
+
+    Panel
+      id: professions
+      layout:
+        type: verticalBox
+        fit-children: true

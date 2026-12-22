@@ -57,6 +57,11 @@ function online()
   ProtocolGame.registerExtendedJSONOpcode(CRAFTING_OPCODE, onExtendedOpcode)
   professionsButton:show()
   craftingButton:show()
+  -- for the Skills window; the server pushes changes later
+  local protocolGame = g_game.getProtocolGame()
+  if protocolGame then
+    protocolGame:sendExtendedJSONOpcode(CRAFTING_OPCODE, { action = 'getProfessions' })
+  end
 end
 
 function offline()
@@ -470,5 +475,8 @@ function onExtendedOpcode(protocol, code, data)
   if type(data.professions) == 'table' then
     info = data.professions
     refreshProfessions()
+    if modules.game_skills and modules.game_skills.setProfessions then
+      modules.game_skills.setProfessions(info.professions)
+    end
   end
 end
