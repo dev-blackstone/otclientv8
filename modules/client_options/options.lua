@@ -47,6 +47,7 @@ local defaultOptions = {
   crosshair = 2,
   ambientLight = 100,
   optimizationLevel = 1,
+  hudScale = 1,
   displayNames = true,
   displayHealth = true,
   displayMana = true,
@@ -144,6 +145,10 @@ function init()
 
   optionsWindow = g_ui.displayUI("options")
   optionsWindow:hide()
+  connect(rootWidget, { onGeometryChange = onHudScaleResize })
+  -- already at the login screen
+  options.hudScale = g_settings.getNumber("hudScale")
+  scheduleEvent(applyHudScale, 10)
 
   optionsTabBar = optionsWindow:getChildById("optionsTabBar")
   optionsTabBar:setContentWidget(optionsWindow:getChildById("optionsTabContent"))
@@ -329,6 +334,7 @@ function terminate()
     onGameStart = online,
     onGameEnd = offline
   })
+  disconnect(rootWidget, { onGeometryChange = onHudScaleResize })
 
   Keybind.delete("UI", "Toggle Fullscreen")
   Keybind.delete("UI", "Show/hide Creature Names and Bars")
@@ -571,6 +577,48 @@ function toggleOption(key)
   setOption(key, not getOption(key))
 end
 
+-- HUD scale (Options > Graphics): the whole interface is drawn larger on big screens (the engine's g_app.scale
+-- draws it at the window size divided by the scale and enlarges it; mouse positions follow). 1 = Automatic: a
+-- quarter step from the window's height, so the interface keeps about the size it has at 1080p
+local HUD_SCALES = { false, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5 }
+local appliedHudScale = 1.0
+
+function getHudScale(index)
+  local fixed = HUD_SCALES[index or options.hudScale or 1]
+  if fixed then return fixed end
+  local size = g_window.getSize()
+  return math.max(1.0, math.min(3.0, math.floor(size.height / 900 * 4) / 4))
+end
+
+local scaleSettling = false
+function applyHudScale()
+  if g_app.isMobile() then return end
+  local scale = getHudScale()
+  -- the engine swaps back to the previous scale when given the current one: only call it on a change
+  if scale ~= appliedHudScale then
+    appliedHudScale = scale
+    scaleSettling = true
+    g_app.scale(scale)
+    -- the engine resizes the interface a moment later; then the HUD layout places everything once
+    scheduleEvent(function()
+      scaleSettling = false
+      if modules.game_hudlayout and modules.game_hudlayout.onRootResize then modules.game_hudlayout.onRootResize() end
+    end, 150)
+  end
+end
+
+-- true while the interface is at a size that is about to change with the scale
+function isHudScaleChanging()
+  if g_app.isMobile() then return false end
+  return scaleSettling or getHudScale() ~= appliedHudScale
+end
+
+-- Automatic follows the window's size (fullscreen, a moved window, a new monitor), at once
+function onHudScaleResize()
+  if options.hudScale ~= 1 or scaleSettling then return end
+  if getHudScale() ~= appliedHudScale then applyHudScale() end
+end
+
 function presetOption(widget, key, value, force)
   if not optionsWindow:isVisible() then
     return
@@ -677,6 +725,8 @@ function updateValues(key, value)
     gameMapPanel:setDrawLights(options["enableLights"] and value < 100)
   elseif key == "optimizationLevel" then
     g_adaptiveRenderer.setLevel(value - 2)
+  elseif key == "hudScale" then
+    applyHudScale()
   elseif key == "displayNames" then
     gameMapPanel:setDrawNames(value)
   elseif key == "displayHealth" then

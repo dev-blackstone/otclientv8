@@ -29,6 +29,27 @@ OptionPanel
 
   Label
     margin-top: 12
+    id: hudScaleLabel
+    !text: tr("HUD scale")
+    !tooltip: tr('How large the whole interface is drawn. Automatic makes it larger on big screens (1440p, 4K) so it keeps about the size it has at 1080p.')
+
+  ComboBox
+    id: hudScale
+    margin-top: 3
+    margin-right: 2
+    margin-left: 2
+    @onOptionChange: modules.client_options.presetOption(self, self:getId(), self.currentIndex)
+    @onSetup: |
+      self:addOption("Automatic")
+      self:addOption("100%")
+      self:addOption("125%")
+      self:addOption("150%")
+      self:addOption("175%")
+      self:addOption("200%")
+      self:addOption("250%")
+
+  Label
+    margin-top: 12
     id: optimizationLevelLabel
     !text: tr("Optimization level")
     
