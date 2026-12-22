@@ -530,7 +530,7 @@ function onFreeCapacityChange(player, freeCapacity)
   if freeCapacity > 99999 then
     freeCapacity = math.min(9999, math.floor(freeCapacity/1000)) .. "k"
   end
-  capLabel:setText(tr('Cap') .. ':\n' .. freeCapacity)
+  capLabel:setText('')  -- carrying weight is gone: without a bag rack the label stays empty
 end
 
 function onStatesChange(localPlayer, now, old)

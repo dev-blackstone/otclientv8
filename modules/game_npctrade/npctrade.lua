@@ -26,7 +26,7 @@ buyTab = nil
 sellTab = nil
 initialized = false
 
-showWeight = true
+showWeight = false  -- Rising Continents: no carrying weight, so no item weights or capacity
 buyWithBackpack = nil
 ignoreCapacity = nil
 ignoreEquipped = nil
@@ -64,6 +64,9 @@ function init()
 
   buyWithBackpack = npcWindow:recursiveGetChildById('buyWithBackpack')
   ignoreCapacity = npcWindow:recursiveGetChildById('ignoreCapacity')
+  ignoreCapacity:setChecked(true)
+  setShowWeight(false)
+  setShowYourCapacity(false)
   ignoreEquipped = npcWindow:recursiveGetChildById('ignoreEquipped')
   showAllItems = npcWindow:recursiveGetChildById('showAllItems')
   sellAllButton = npcWindow:recursiveGetChildById('sellAllButton')
@@ -172,7 +175,7 @@ function onTradeTypeChange(radioTabs, selected, deselected)
 
   local currentTradeType = getCurrentTradeType()
   buyWithBackpack:setVisible(currentTradeType == BUY)
-  ignoreCapacity:setVisible(currentTradeType == BUY)
+  ignoreCapacity:setVisible(false)  -- always checked: capacity never limits a purchase
   ignoreEquipped:setVisible(currentTradeType == SELL)
   showAllItems:setVisible(currentTradeType == SELL)
   sellAllButton:setVisible(currentTradeType == SELL)

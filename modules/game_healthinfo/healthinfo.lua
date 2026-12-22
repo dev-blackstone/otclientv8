@@ -238,7 +238,9 @@ function onSoulChange(localPlayer, soul)
 end
 
 function onFreeCapacityChange(player, freeCapacity)
-  capLabel:setText(tr('Cap') .. ': ' .. freeCapacity)
+  -- Rising Continents: carrying weight is gone (bag slots instead, game_bags), so capacity is never shown
+  capLabel:setText('')
+  capLabel:setVisible(false)
 end
 
 function onStatesChange(localPlayer, now, old)
