@@ -18,6 +18,8 @@ public:
     TexturePtr get(int location) { return m_atlas[location]->getTexture(); }
     void bind();
     void release();
+    // UI scale: unfiltered (crisp, and no blending in of the neighbouring image at a fractional scale)
+    void setSmooth(bool smooth) { if (m_atlas[0]) m_atlas[0]->setSmooth(smooth); }
 
     std::string getStats(); // not thread safe!
 

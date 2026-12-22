@@ -20,6 +20,7 @@
 * THE SOFTWARE.
 */
 
+#include <cmath>
 #include <framework/graphics/atlas.h>
 #include <framework/graphics/painter.h>
 #include <framework/graphics/graphics.h>
@@ -122,6 +123,7 @@ void Painter::saveState()
 {
     VALIDATE(m_oldStateIndex < 10);
     m_olderStates[m_oldStateIndex].resolution = m_resolution;
+    m_olderStates[m_oldStateIndex].screenSize = m_screenSize;
     m_olderStates[m_oldStateIndex].transformMatrix = m_transformMatrix;
     m_olderStates[m_oldStateIndex].projectionMatrix = m_projectionMatrix;
     m_olderStates[m_oldStateIndex].textureMatrix = m_textureMatrix;
@@ -142,12 +144,15 @@ void Painter::saveState()
 void Painter::saveAndResetState()
 {
     saveState();
+    // a framebuffer bound now is drawn 1:1
+    m_screenSize = Size();
     resetState();
 }
 
 void Painter::restoreSavedState()
 {
     m_oldStateIndex--;
+    m_screenSize = m_olderStates[m_oldStateIndex].screenSize;
     setResolution(m_olderStates[m_oldStateIndex].resolution);
     setTransformMatrix(m_olderStates[m_oldStateIndex].transformMatrix);
     setProjectionMatrix(m_olderStates[m_oldStateIndex].projectionMatrix);
@@ -434,13 +439,35 @@ void Painter::updateDepthFunc()
 }
 #endif
 
+void Painter::setScreenSize(const Size& size)
+{
+    m_screenSize = size;
+    if (g_painter == this) {
+        updateGlViewport();
+        updateGlClipRect();
+    }
+}
+
 void Painter::updateGlClipRect()
 {
+    bool scaled = m_screenSize.isValid() && m_resolution.isValid() && m_screenSize != m_resolution;
     if (m_clipRect.isValid()) {
         glEnable(GL_SCISSOR_TEST);
-        glScissor(m_clipRect.left(), m_resolution.height() - m_clipRect.bottom() - 1, m_clipRect.width(), m_clipRect.height());
+        if (scaled) {
+            // the clip rect is in layout pixels: cut on the screen pixels it covers
+            float sx = (float)m_screenSize.width() / m_resolution.width();
+            float sy = (float)m_screenSize.height() / m_resolution.height();
+            int left = (int)std::floor(m_clipRect.left() * sx);
+            int right = (int)std::ceil((m_clipRect.right() + 1) * sx);
+            int top = (int)std::floor(m_clipRect.top() * sy);
+            int bottom = (int)std::ceil((m_clipRect.bottom() + 1) * sy);
+            glScissor(left, m_screenSize.height() - bottom, right - left, bottom - top);
+        } else {
+            glScissor(m_clipRect.left(), m_resolution.height() - m_clipRect.bottom() - 1, m_clipRect.width(), m_clipRect.height());
+        }
     } else {
-        glScissor(0, 0, m_resolution.width(), m_resolution.height());
+        Size size = scaled ? m_screenSize : m_resolution;
+        glScissor(0, 0, size.width(), size.height());
         glDisable(GL_SCISSOR_TEST);
     }
 }
@@ -455,7 +482,9 @@ void Painter::updateGlAlphaWriting()
 
 void Painter::updateGlViewport()
 {
-    glViewport(0, 0, m_resolution.width(), m_resolution.height());
+    // scaled: the layout's coordinates (the projection) cover the whole screen
+    Size size = m_screenSize.isValid() ? m_screenSize : m_resolution;
+    glViewport(0, 0, size.width(), size.height());
 }
 
 void Painter::drawCoords(CoordsBuffer& coordsBuffer, DrawMode drawMode, ColorArray* colorArray, const std::vector<std::pair<int, Color>>* colors)

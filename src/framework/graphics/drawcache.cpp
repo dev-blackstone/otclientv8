@@ -37,6 +37,7 @@ void DrawCache::addTexturedRect(const Rect& dest, const Rect& src, const Color& 
 {
     addRectRaw(m_destCoord.data() + (m_size * 2), dest);
     addRectRaw(m_srcCoord.data() + (m_size * 2), src);
+    insetQuads(m_srcCoord.data() + (m_size * 2), 6);
     addColorRaw(color, 6);
     m_size += 6;
 }
@@ -60,6 +61,7 @@ void DrawCache::addTexturedCoords(CoordsBuffer& coords, const Point& offset, con
         m_srcCoord[i++] = src[j++] + offset.x;
         m_srcCoord[i++] = src[j++] + offset.y;
     }
+    insetQuads(m_srcCoord.data() + m_size * 2, size);
     addColorRaw(color, size);
     m_size += size;
 }

@@ -35,6 +35,7 @@
 #include <framework/graphics/framebuffermanager.h>
 #include <framework/graphics/fontmanager.h>
 #include <framework/graphics/atlas.h>
+#include <framework/graphics/drawcache.h>
 #include <framework/graphics/image.h>
 #include <framework/graphics/textrender.h>
 #include <framework/graphics/shadermanager.h>
@@ -250,10 +251,13 @@ void GraphicalApplication::run()
 
         g_painter->resetDraws();
         if (m_scaling > 1.0f) {
+            // laid out at the scaled size, drawn straight onto every screen pixel (sharp: nothing is drawn
+            // small and stretched afterwards)
             AutoStat s(STATS_RENDER, "SetupScaling");
+            g_painter->setScreenSize(g_graphics.getViewportSize());
+            g_atlas.setSmooth(false);
+            g_drawCache.setTexelInset(0.02f);
             g_painter->setResolution(g_graphics.getViewportSize() / m_scaling);
-            m_framebuffer->resize(g_painter->getResolution());
-            m_framebuffer->bind();
         }
 
         if (toDrawMapQueue && toDrawMapQueue->hasFrameBuffer()) {
@@ -326,11 +330,11 @@ void GraphicalApplication::run()
         }
 
         if (m_scaling > 1.0f) {
-            AutoStat s(STATS_RENDER, "DrawScaled");
-            m_framebuffer->release();
+            g_painter->setScreenSize(Size());
             g_painter->setResolution(g_graphics.getViewportSize());
-            g_painter->clear(Color::alpha);
-            m_framebuffer->draw(Rect(0, 0, g_painter->getResolution()));
+        } else {
+            g_atlas.setSmooth(true);
+            g_drawCache.setTexelInset(0.f);
         }
 
         g_graphs[GRAPH_GPU_CALLS].addValue(g_painter->calls());

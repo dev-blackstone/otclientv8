@@ -66,6 +66,7 @@ public:
 
     struct PainterState {
         Size resolution;
+        Size screenSize;
         Matrix3 transformMatrix;
         Matrix3 projectionMatrix;
         Matrix3 textureMatrix;
@@ -173,6 +174,10 @@ public:
 #endif
 
     Size getResolution() { return m_resolution; }
+    // UI scale: everything is laid out at m_resolution but drawn straight onto screenSize pixels (no smaller
+    // frame that is stretched afterwards); an empty size draws 1:1
+    void setScreenSize(const Size& size);
+    Size getScreenSize() { return m_screenSize; }
     Color getColor() { return m_color; }
     Rect getClipRect() { return m_clipRect; }
     CompositionMode getCompositionMode() { return m_compositionMode; }
@@ -233,6 +238,7 @@ protected:
     Color m_color;
     Matrix4 m_matrixColor;
     Size m_resolution;
+    Size m_screenSize;
     Rect m_clipRect;
 #ifdef WITH_DEPTH_BUFFER
     DepthFunc m_depthFunc;

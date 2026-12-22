@@ -1,6 +1,7 @@
 #ifndef DRAW_CACHE
 #define DRAW_CACHE
 
+#include <algorithm>
 #include "atlas.h"
 #include "coordsbuffer.h"
 #include "graphics.h"
@@ -22,6 +23,9 @@ public:
     void addTexturedRect(const Rect& dest, const Rect& src, const Color& color);
     void addCoords(CoordsBuffer& coords, const Color& color);
     void addTexturedCoords(CoordsBuffer& coords, const Point& offset, const Color& color);
+    // UI scale: texture lookups stay this far inside each piece, so an edge that falls between screen pixels
+    // never picks the neighbouring image in the atlas (a thin seam through tiled backgrounds)
+    void setTexelInset(float inset) { m_texelInset = inset; }
 
 private:
     inline void addRectRaw(float* dest, const Rect& rect)
@@ -43,6 +47,25 @@ private:
         }
     }
 
+    // quads of 6 vertices: move the texture coordinates on a piece's edges inward
+    inline void insetQuads(float* src, int vertices)
+    {
+        if (m_texelInset <= 0.f || vertices % 6 != 0) return;
+        for (int q = 0; q < vertices; q += 6) {
+            float* v = src + q * 2;
+            for (int axis = 0; axis < 2; ++axis) {
+                float lo = v[axis], hi = v[axis];
+                for (int i = 1; i < 6; ++i) { lo = std::min(lo, v[i * 2 + axis]); hi = std::max(hi, v[i * 2 + axis]); }
+                if (hi - lo <= m_texelInset * 2) continue;
+                for (int i = 0; i < 6; ++i) {
+                    float& c = v[i * 2 + axis];
+                    c = (c == lo) ? c + m_texelInset : (c == hi ? c - m_texelInset : c);
+                }
+            }
+        }
+    }
+
+    float m_texelInset = 0.f;
     std::vector<float> m_destCoord = std::vector<float>(MAX_SIZE * 2);
     std::vector<float> m_srcCoord = std::vector<float>(MAX_SIZE * 2);
     std::vector<float> m_color = std::vector<float>(MAX_SIZE * 4);
