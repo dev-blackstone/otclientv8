@@ -151,6 +151,13 @@ local function fillCard(card, entry)
     if entry.cap and entry.level and entry.level >= entry.cap and entry.nextStage then
       stageText = 'At the ' .. entry.stage .. ' cap: learn ' .. entry.nextStage.name .. ' at a trainer to advance (' .. entry.nextStage.price .. ' gold).'
     end
+    -- the daily craft (Alchemy, Enchanting): ready, or how long it still waits
+    local daily = type(entry.daily) == 'table' and entry.daily or nil
+    if daily and daily.recipe then
+      local wait = tonumber(daily.wait) or 0
+      local waitText = wait <= 0 and 'ready' or (wait >= 3600 and (math.floor(wait / 3600) .. 'h ' .. math.floor((wait % 3600) / 60) .. 'min') or (math.ceil(wait / 60) .. 'min'))
+      stageText = stageText .. ' \183 Daily ' .. tostring(daily.recipe) .. ': ' .. waitText
+    end
     card:getChildById('line1'):setText(stageText)
     -- focus picks (made at a trainer): the picks on the card, every slot with both options in the tooltip
     local picks, focusLines = {}, {}
