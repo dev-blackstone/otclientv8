@@ -861,11 +861,19 @@ local watchedWindows = setmetatable({}, { __mode = 'k' })
 local function watchWindow(window)
   if watchedWindows[window] then return end
   watchedWindows[window] = true
-  local lastHeight = window:getHeight()
+  local lastHeight, lastWidth = window:getHeight(), window:getWidth()
+  local saveEvent = nil
   connect(window, { onGeometryChange = function()
     if window:getHeight() ~= lastHeight then
       lastHeight = window:getHeight()
       if active and window:getParent() == root() then checkOverlaps() end
+    end
+    -- a window widened by its resize edge (bags, chat windows) keeps that width: save once the drag settles
+    if window:getWidth() ~= lastWidth then
+      lastWidth = window:getWidth()
+      if active and window.hudResizeWidth and window:getParent() == root() and not saveEvent then
+        saveEvent = scheduleEvent(function() saveEvent = nil saveWindows() end, 500)
+      end
     end
   end })
 end

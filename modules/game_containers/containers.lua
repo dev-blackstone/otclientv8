@@ -49,7 +49,8 @@ function destroy(container)
   end
 end
 
-local function setFrames(item, itemWidget)
+-- rarity frame of an item slot (also used by game_bags)
+function setRarityFrame(item, itemWidget)
   itemWidget:setImageSource("/images/ui/item")
   local name = item:getTooltip():lower()
   if (name) then
@@ -71,7 +72,7 @@ function refreshContainerItems(container)
     local item = container:getItem(slot)
     itemWidget:setItem(item)
     if item then
-        setFrames(item, itemWidget)
+        setRarityFrame(item, itemWidget)
     end
   end
 
@@ -242,7 +243,7 @@ function onContainerOpen(container, previousContainer)
     itemWidget.position = container:getSlotPosition(slot)
 
     if item then
-        setFrames(item, itemWidget)
+        setRarityFrame(item, itemWidget)
     end
     if not container:isUnlocked() then
       itemWidget:setBorderColor('red')

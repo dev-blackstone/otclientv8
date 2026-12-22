@@ -1,48 +1,135 @@
+// Laid out like WoW's combined backpack: title, search box, one grid of every slot (first bag at the bottom,
+// the gap of a partial row at the top left), the money and the bag bar at the bottom right.
+// The right edge resizes the window when it is free (HUD view): wider windows fit more columns.
+
+// a bag in the bag bar; the rack itself is the bigger button at the right end, as WoW's backpack button
 BagBarSlot < Item
-  size: 30 30
-  margin-right: 2
+  size: 28 28
+  margin-top: 3
+  margin-left: 2
+  opacity: 1
+  $on:
+    opacity: 1
   $!on:
     opacity: 0.35
 
-BagSectionLabel < Label
-  height: 14
-  margin-top: 4
-  font: verdana-11px-rounded
-  color: #c8b98f
-  text-auto-resize: false
-  text-align: left
-  phantom: true
+BagBarRack < Item
+  size: 32 32
+  margin-left: 4
 
-BagSectionGrid < Panel
-  layout:
-    type: grid
-    cell-size: 34 34
-    flow: true
-    fit-children: true
+// a slot: 34x34 around the 32x32 item; its border lights up while its bag's button is hovered
+BagCell < UIWidget
+  size: 34 34
+  border-width: 1
+  border-color: #00000000
+
+  Item
+    id: item
+    size: 32 32
+    anchors.centerIn: parent
+
+  // darkens a slot whose item does not match the search
+  UIWidget
+    id: shade
+    size: 32 32
+    anchors.centerIn: parent
+    background-color: #000000b4
+    phantom: true
+    visible: false
+
+BagGap < UIWidget
+  phantom: true
 
 MiniWindow
   id: bagsWindow
   !text: tr('Bags')
   height: 220
   icon: /images/topbuttons/inventory
+  text-align: top
+  text-offset: 0 5
+  color: #e8c66a
   @onClose: modules.game_bags.onMiniWindowClose()
   &save: true
+  &hudResizeWidth: true
 
   MiniWindowContents
     id: contentsPanel
-    padding: 2 3 4 3
+    // the window always fits its rows, so it never scrolls: no room for a scrollbar on the right
+    anchors.right: parent.right
+    margin-right: 3
+    padding: 2 3 2 3
     layout:
       type: verticalBox
-      fit-children: true
 
-    Panel
-      id: bagBar
-      height: 32
-      layout:
-        type: horizontalBox
+    TextEdit
+      id: search
+      height: 18
+      font: verdana-11px-rounded
+      placeholder: Search
+      placeholder-color: #8a7f6a
+      @onTextChange: modules.game_bags.onSearch(self:getText())
 
     Panel
       id: sections
+      margin-top: 3
       layout:
-        type: verticalBox
-        fit-children: true
+        type: grid
+        cell-size: 34 34
+        cell-spacing: 0
+        num-columns: 5
+
+    Label
+      id: emptyLabel
+      height: 14
+      font: verdana-11px-rounded
+      color: #c8b98f
+      text-align: left
+      visible: false
+
+    // money: kept in the bank, shown at the bottom right as in WoW's bag frame; a click drops gold
+    UIButton
+      id: gold
+      height: 20
+      margin-top: 2
+      !tooltip: tr('Your gold, kept in the bank: gold you pick up goes straight to it.\nClick to drop gold.')
+      @onClick: modules.game_bags.askDropGold()
+      // the amount sits left of the coin, right-aligned: a bigger number grows to the left
+      Label
+        id: amount
+        anchors.right: coin.left
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-right: 3
+        text-align: right
+        font: verdana-11px-rounded
+        color: #f0d070
+        phantom: true
+
+      UIItem
+        id: coin
+        item-id: 3031
+        virtual: true
+        phantom: true
+        size: 20 20
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+
+    // the bag bar, as WoW's: the bags, then the rack as the big button at the right end
+    Panel
+      id: bagBar
+      height: 34
+      margin-top: 2
+      layout:
+        type: horizontalBox
+        align-right: true
+
+  ResizeBorder
+    id: rightResizeBorder
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    width: 3
+    minimum: 180
+    maximum: 900
+    margin-top: 22
+    margin-bottom: 3

@@ -1,12 +1,16 @@
--- One "Bags" window for the bag rack (server docs/inventory-concept.md): the rack in the backpack slot holds up
--- to 6 bags. This module opens the rack and its bags as ordinary containers, keeps them out of game_containers'
--- windows (see claim), and draws them together: a bag bar, then one section of slots per bag. Every move is
--- an ordinary item move, so the server checks all of it; a stock client simply shows the containers.
+-- One "Bags" window for the bag rack (server docs/inventory-concept.md): the rack in its own slot (sent as
+-- slot 11, the 10.98 "purse") holds 2 profession bags and 2 backpacks. The consumable bag sits in the backpack
+-- slot and opens as its own container window, so it is not part of this window. This module opens the rack and its bags as ordinary containers, keeps them out of game_containers'
+-- windows (see claim), and draws them as one big bag like WoW's combined backpack: a search box, one grid of all
+-- slots aligned to the bottom, the money (kept in the bank, opcode 16) and the bag bar below. A free window
+-- (HUD view) can be widened for more columns.
+-- Every move is an ordinary item move, so the server checks all of it; a stock client simply shows the containers.
 
 -- The rack reuses the pannier backpack's picture (client id 19159), so the client knows it by the worn item
 -- and by the container name the server sends.
 RACK_CLIENT_ID = 19159
 RACK_NAME = 'bag rack'
+RACK_SLOTS = 4               -- 2 profession bags, 2 backpacks
 
 bagsWindow = nil
 bagsButton = nil
@@ -26,7 +30,7 @@ end
 
 local function wornRack()
   local player = g_game.getLocalPlayer()
-  local item = player and player:getInventoryItem(InventorySlotBack)
+  local item = player and player:getInventoryItem(InventorySlotPurse)
   if item and item:getId() == RACK_CLIENT_ID then return item end
   return nil
 end
@@ -177,52 +181,245 @@ local function orderedBags()
   return result
 end
 
+-- Laid out like WoW's combined backpack: no colours per bag; hovering a bag in the bag bar lights up its slots,
+-- and the search box dims every slot whose item does not match.
+local CELL = 34                  -- grid cell size (sections layout); the item inside is 32
+local HIGHLIGHT = '#f0c850'      -- border of the hovered bag's slots
+local OPCODE_MONEY = 16
+
+local cellsOfBag = {}            -- bag index -> its slots (for the hover highlight)
+local allCells = {}              -- every slot, for the search
+local lastColumns = 0
+local searchText = ''
+local balance = nil              -- bank balance from the server (opcode 16); nil until it arrives
+
+local function highlightBag(index, on)
+  for _, cell in ipairs(cellsOfBag[index] or {}) do
+    cell:setBorderColor(on and HIGHLIGHT or '#00000000')
+  end
+end
+
+local function applySearch()
+  local query = searchText:lower()
+  for _, cell in ipairs(allCells) do
+    local item = cell:getChildById('item'):getItem()
+    local match = query == '' or (item ~= nil and item:getTooltip():lower():find(query, 1, true) ~= nil)
+    cell:getChildById('shade'):setVisible(not match)
+  end
+end
+
+function onSearch(text)
+  searchText = text or ''
+  applySearch()
+end
+
+local function setRarityFrame(item, widget)
+  if item and modules.game_containers and modules.game_containers.setRarityFrame then
+    modules.game_containers.setRarityFrame(item, widget)
+  else
+    widget:setImageSource('/images/ui/item')
+  end
+end
+
+-- columns that fit the window; the grid gets exactly this many, so it never re-flows on its own
+local function columnsOf(contents)
+  local width = contents:getWidth() - contents:getPaddingLeft() - contents:getPaddingRight()
+  return math.max(1, math.floor(width / CELL))
+end
+
+-- money ------------------------------------------------------------------------------------------------------
+
+local function formatGold(amount)
+  local text = tostring(math.floor(amount))
+  local result = text:reverse():gsub('(%d%d%d)', '%1,'):reverse()
+  return (result:gsub('^,', ''))
+end
+
+local function showBalance()
+  if not bagsWindow then return end
+  local gold = bagsWindow:recursiveGetChildById('gold')
+  gold:getChildById('amount'):setText(balance and formatGold(balance) or '...')
+  -- a small pile of coins looks like money; one coin is a dot
+  local coin = gold:getChildById('coin')
+  if coin:getItem() then coin:getItem():setCount(5) end
+end
+
+local DROP_ERRORS = {
+  [400] = 'That is not an amount of gold you can drop.',
+  [402] = 'You do not have that much gold.',
+  [409] = 'You cannot drop gold here.',
+  [429] = 'You are exhausted.',
+}
+
+local function onMoneyOpcode(protocol, opcode, data)
+  if type(data) ~= 'table' then return end
+  if tonumber(data.balance) then
+    balance = tonumber(data.balance)
+    showBalance()
+  end
+  local code = tonumber(data.code)
+  if data.action == 'drop' and code and code ~= 200 and modules.game_textmessage then
+    modules.game_textmessage.displayFailureMessage(tr(DROP_ERRORS[code] or 'You cannot drop gold now.'))
+  end
+end
+
+local function sendMoney(data)
+  local protocol = g_game.getProtocolGame()
+  if protocol then protocol:sendExtendedJSONOpcode(OPCODE_MONEY, data) end
+end
+
+local dropBox = nil
+function askDropGold()
+  if dropBox or not g_game.isOnline() then return end
+  local most = math.min(balance or 0, 1000000)
+  if most < 1 then
+    if modules.game_textmessage then modules.game_textmessage.displayFailureMessage(tr('You have no gold to drop.')) end
+    return
+  end
+  dropBox = UIInputBox.create(tr('Drop gold'), function(amount)
+    dropBox = nil
+    amount = tonumber(amount)
+    if amount and amount >= 1 then sendMoney({action = 'drop', amount = math.floor(amount)}) end
+  end, function() dropBox = nil end)
+  dropBox:addSpinBox(tr('Gold to drop at your feet:'), 1, most, math.min(100, most), 1)
+  dropBox:display(tr('Drop'), tr('Cancel'))
+end
+
+-- window -----------------------------------------------------------------------------------------------------
+
 function refresh()
   refreshEvent = nil
   if not bagsWindow then return end
   local bar = bagsWindow:recursiveGetChildById('bagBar')
   local sections = bagsWindow:recursiveGetChildById('sections')
+  local emptyLabel = bagsWindow:recursiveGetChildById('emptyLabel')
+  local gold = bagsWindow:recursiveGetChildById('gold')
+  local search = bagsWindow:recursiveGetChildById('search')
   bar:destroyChildren()
   sections:destroyChildren()
+  cellsOfBag, allCells = {}, {}
 
   local free, total = 0, 0
-  if rack then
-    for slot = 0, rack:getCapacity() - 1 do
-      local widget = g_ui.createWidget('BagBarSlot', bar)
-      local item = rack:getItem(slot)
-      widget:setItem(item)
-      widget:setOn(item ~= nil)
-      widget.position = rack:getSlotPosition(slot)
+  local ordered = rack and orderedBags() or {}
+  local worn = wornRack()
+  emptyLabel:setVisible(not rack)
+  emptyLabel:setText(worn and tr('Opening your bags...') or tr('No bag rack worn.'))
+  search:setVisible(rack ~= nil)
+
+  -- bag bar, as WoW's: always at the bottom, the rack's 4 bags left of the rack itself (the big button at the
+  -- right end); empty slots until the rack is open. Hovering a bag lights up its slots.
+  local nextBag = 1
+  for slot = 0, RACK_SLOTS - 1 do
+    local widget = g_ui.createWidget('BagBarSlot', bar)
+    local item = rack and slot < rack:getCapacity() and rack:getItem(slot) or nil
+    widget:setItem(item)
+    widget:setOn(item ~= nil)
+    if rack then widget.position = rack:getSlotPosition(slot) end
+    -- a right-click would "use" the bag, which closes its container: the bar's bags only drag (in or out)
+    widget.onMouseRelease = function(self, mousePos, button)
+      if button == MouseRightButton then return true end
+      return UIItem.onMouseRelease(self, mousePos, button)
     end
-    for _, container in ipairs(orderedBags()) do
+    local container = ordered[nextBag]
+    if item and container and container:getContainerItem() and container:getContainerItem():getId() == item:getId() then
+      local index = nextBag
+      nextBag = nextBag + 1
+      widget:setTooltip(string.format('%s  %d/%d', titleOf(container), container:getItemsCount(), container:getCapacity()))
+      widget.onHoverChange = function(self, hovered) highlightBag(index, hovered) end
+    end
+  end
+  local rackButton = g_ui.createWidget('BagBarRack', bar)
+  rackButton:setItem(worn)
+  rackButton:setVirtual(true)   -- the rack stays in its slot: it cannot be dragged anywhere (the server refuses too)
+  rackButton:setTooltip(tr('Bag rack: holds 2 profession bags and 2 backpacks'))
+  rackButton.onHoverChange = function(self, hovered)
+    for index in pairs(cellsOfBag) do highlightBag(index, hovered) end
+  end
+
+  if rack then
+
+    -- one grid for all bags. The last bag comes first, so the first bag sits at the bottom next to the bar,
+    -- and the gap of a partial row goes to the top left: the bottom rows stay full.
+    local count = 0
+    for _, container in ipairs(ordered) do count = count + container:getCapacity() end
+    local columns = columnsOf(bagsWindow:getChildById('contentsPanel'))
+    lastColumns = columns
+    sections:getLayout():setNumColumns(columns)
+    local rows = math.ceil(count / columns)
+    sections:getLayout():setNumLines(rows)
+    sections:setHeight(rows * CELL)
+    local gap = (columns - count % columns) % columns
+    for _ = 1, gap do g_ui.createWidget('BagGap', sections) end
+    for index = #ordered, 1, -1 do
+      local container = ordered[index]
       local used, capacity = container:getItemsCount(), container:getCapacity()
       free, total = free + capacity - used, total + capacity
-      local label = g_ui.createWidget('BagSectionLabel', sections)
-      label:setText(string.format('%s  %d/%d', titleOf(container), used, capacity))
-      local grid = g_ui.createWidget('BagSectionGrid', sections)
+      local tooltip = string.format('%s  %d/%d', titleOf(container), used, capacity)
+      cellsOfBag[index] = {}
       for slot = 0, capacity - 1 do
-        local widget = g_ui.createWidget('Item', grid)
-        widget:setItem(container:getItem(slot))
-        widget:setMargin(0)
+        local cell = g_ui.createWidget('BagCell', sections)
+        local widget = cell:getChildById('item')
+        local item = container:getItem(slot)
+        widget:setItem(item)
+        setRarityFrame(item, widget)
         widget.position = container:getSlotPosition(slot)
+        if not item then widget:setTooltip(tooltip) end
+        table.insert(cellsOfBag[index], cell)
+        table.insert(allCells, cell)
       end
     end
-  else
-    local label = g_ui.createWidget('BagSectionLabel', sections)
-    label:setText(tr('No bag rack worn.'))
+    applySearch()
   end
+  -- the right edge widens the window only when it is free (HUD view); a side panel sets the width itself
+  local resizeBorder = bagsWindow:getChildById('rightResizeBorder')
+  local parent = bagsWindow:getParent()
+  local isFree = parent ~= nil and parent:getClassName() ~= 'UIMiniWindowContainer'
+  resizeBorder:setEnabled(isFree)
+  resizeBorder:setVisible(isFree)
+  -- everything lines up with the grid: a free window drops the spare width right of the last column, a window in a
+  -- side panel (fixed width) keeps it, and the money line and bag bar end where the grid ends
+  local contentsPanel = bagsWindow:getChildById('contentsPanel')
+  local spare = 0
+  if rack and lastColumns > 0 then
+    spare = contentsPanel:getWidth() - contentsPanel:getPaddingLeft() - contentsPanel:getPaddingRight() - lastColumns * CELL
+    if isFree and spare > 0 then
+      bagsWindow:setWidth(bagsWindow:getWidth() - spare)
+      spare = 0
+    end
+  end
+  spare = math.max(0, spare)
+  gold:setMarginRight(spare)
+  bar:setMarginRight(spare)
+  search:setMarginRight(spare)
+
   bagsWindow:setText(rack and string.format('%s  %d/%d', tr('Bags'), total - free, total) or tr('Bags'))
   if modules.game_inventory and modules.game_inventory.setBagSlots then
     modules.game_inventory.setBagSlots(rack and free or nil, total)
   end
+  showBalance()
 
-  -- fit the window to its bags
+  -- fit the window to its bags: exactly the rows they need, no free space (the heights are set here, not
+  -- by fit-children, which only applies a frame later)
+  if not rack then sections:setHeight(0) end
   local contents = bagsWindow:getChildById('contentsPanel')
+  local height = sections:getHeight() + sections:getMarginTop() + gold:getHeight() + gold:getMarginTop()
+    + bar:getHeight() + bar:getMarginTop()
+    + contents:getPaddingTop() + contents:getPaddingBottom()
+  if search:isVisible() then height = height + search:getHeight() end
+  if emptyLabel:isVisible() then height = height + emptyLabel:getHeight() end
   contents:getLayout():update()
-  local height = contents:getHeight()
-  bagsWindow:setContentMinimumHeight(math.min(height, 70))
+  bagsWindow:setContentMinimumHeight(height)
   bagsWindow:setContentMaximumHeight(height)
   bagsWindow:setContentHeight(height)
+  -- the window may still settle its width after this: look again once it has
+  scheduleEvent(function()
+    if bagsWindow and rack and columnsOf(bagsWindow:getChildById('contentsPanel')) ~= lastColumns then scheduleRefresh() end
+  end, 100)
+end
+
+-- a wider or narrower window fits a different number of columns
+local function onContentsResize(widget)
+  if columnsOf(widget) ~= lastColumns then scheduleRefresh() end
 end
 
 function scheduleRefresh()
@@ -237,10 +434,15 @@ local function onContainerChange(container)
   if isClaimed(container) then scheduleRefresh() end
 end
 
+local openRack                -- defined below; onContainerClose opens the rack again
+
 local function onContainerClose(container)
   if container == rack then
     rack = nil
     scheduleRefresh()
+    -- the rack is never closed on purpose while worn: after login our open and the server's reopen can cross
+    -- (opening an open container closes it), so open it again
+    if wornRack() and not openRackEvent then openRackEvent = scheduleEvent(openRack, 500) end
   elseif bags[container:getId()] then
     bags[container:getId()] = nil
     scheduleRefresh()
@@ -248,7 +450,7 @@ local function onContainerClose(container)
 end
 
 -- after login (or when a rack is put on): open the rack if the server did not open it again
-local function openRack()
+openRack = function()
   openRackEvent = nil
   if not g_game.isOnline() then return end
   adoptOpenContainers()
@@ -261,7 +463,7 @@ local function openRack()
 end
 
 local function onInventoryChange(player, slot, item, oldItem)
-  if slot ~= InventorySlotBack then return end
+  if slot ~= InventorySlotPurse then return end
   if item and item:getId() == RACK_CLIENT_ID then
     if not rack and not openRackEvent then openRackEvent = scheduleEvent(openRack, 300) end
   elseif rack then
@@ -279,10 +481,14 @@ local function onGameStart()
   if openRackEvent then removeEvent(openRackEvent) end
   openRackEvent = scheduleEvent(openRack, 1500)
   scheduleRefresh()
+  -- the server sends the balance after login; ask too, for a reload of this module while online
+  sendMoney({action = 'balance'})
 end
 
 local function onGameEnd()
   rack, bags, pendingOpens = nil, {}, {}
+  balance = nil
+  if dropBox then dropBox:destroy() dropBox = nil end
   if openRackEvent then removeEvent(openRackEvent) openRackEvent = nil end
   if bagsWindow then
     bagsWindow:recursiveGetChildById('bagBar'):destroyChildren()
@@ -309,6 +515,8 @@ function init()
   bagsButton:setOn(true)
   bagsWindow = g_ui.loadUI('bags', modules.game_interface.getRightPanel())
   bagsWindow:setup()
+  connect(bagsWindow:getChildById('contentsPanel'), { onGeometryChange = onContentsResize })
+  ProtocolGame.registerExtendedJSONOpcode(OPCODE_MONEY, onMoneyOpcode)
 
   Keybind.new("Windows", "Toggle bags", "Alt+B", "")
   Keybind.bind("Windows", "Toggle bags", {{ type = KEY_DOWN, callback = toggle }})
@@ -323,6 +531,8 @@ end
 
 function terminate()
   Keybind.delete("Windows", "Toggle bags")
+  ProtocolGame.unregisterExtendedJSONOpcode(OPCODE_MONEY)
+  if dropBox then dropBox:destroy() dropBox = nil end
   disconnect(Container, { onSizeChange = onContainerChange, onUpdateItem = onContainerChange,
                           onAddItem = onContainerChange, onRemoveItem = onContainerChange,
                           onClose = onContainerClose })
