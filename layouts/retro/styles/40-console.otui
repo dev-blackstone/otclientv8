@@ -204,7 +204,10 @@ ConsolePanel < Panel
     !text: tr("Chat Mode On")
     anchors.right: parent.right
     anchors.bottom: parent.bottom
-    size: 106 22
+    // hidden: a click into the chat turns chat mode on, a click elsewhere or Esc off (game_console); the
+    // checkbox only keeps the state for the keybinds
+    visible: false
+    size: 0 22
     font: verdana-11px-monochrome
     text-align: center
     text-offset: 0 1
@@ -216,7 +219,7 @@ ConsolePanel < Panel
     cursor: pointer
     color: #c0c0c0
     margin-bottom: 2
-    margin-right: 2
+    margin-right: 0
 
     $hover !disabled:
       image-clip: 0 23 22 23

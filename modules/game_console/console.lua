@@ -230,6 +230,12 @@ function init()
   consoleTabBar.onTabChange = onTabChange
 
   consoleToggleChat = consolePanel:getChildById('toggleChat')
+  -- no chat mode button: a left click into the chat turns chat mode on, a left click anywhere else or Esc turns it
+  -- off (WASD walking). The hidden checkbox still holds the state, so the keybinds and options keep working.
+  connect(g_ui, { onMousePress = onGlobalMousePress })
+  g_keyboard.bindKeyDown('Escape', function()
+    if isChatEnabled() then consoleToggleChat:setChecked(true) end
+  end, consoleTextEdit)
   load()
 
   if g_game.isOnline() then
@@ -255,6 +261,17 @@ function selectAll(consoleBuffer)
     end
     consoleBuffer.selectionText = table.concat(text, '\n')
     consoleBuffer.selection = { first = consoleBuffer:getChildIndex(consoleBuffer:getFirstChild()), last = consoleBuffer:getChildIndex(consoleBuffer:getLastChild()) }
+  end
+end
+
+function onGlobalMousePress(mousePos, button)
+  if button ~= MouseLeftButton or g_app.isMobile() or not g_game.isOnline() then return end
+  if not consolePanel or not consoleToggleChat or not consolePanel:isVisible() then return end
+  local inside = consolePanel:containsPoint(mousePos)
+  if inside and not isChatEnabled() then
+    consoleToggleChat:setChecked(false)
+  elseif not inside and isChatEnabled() then
+    consoleToggleChat:setChecked(true)
   end
 end
 
@@ -339,6 +356,7 @@ function isChatEnabled()
 end
 
 function terminate()
+  disconnect(g_ui, { onMousePress = onGlobalMousePress })
   save()
   disconnect(g_game, {
     onTalk = onTalk,
