@@ -147,7 +147,26 @@ local function fillCard(card, entry)
       stageText = 'At the ' .. entry.stage .. ' cap: learn ' .. entry.nextStage.name .. ' at a trainer to advance (' .. entry.nextStage.price .. ' gold).'
     end
     card:getChildById('line1'):setText(stageText)
-    card:getChildById('line2'):setText(entry.perk and ('Perk: ' .. entry.perk) or unlockText)
+    -- focus picks (made at a trainer): the picks on the card, every slot with both options in the tooltip
+    local picks, focusLines = {}, {}
+    for _, focus in ipairs(type(entry.focus) == 'table' and entry.focus or {}) do
+      local options = type(focus.options) == 'table' and focus.options or {}
+      local picked = focus.picked and options[focus.picked]
+      if picked then picks[#picks + 1] = picked.name end
+      local optionText = {}
+      for i, option in ipairs(options) do
+        optionText[i] = (option.name or '') .. ' (' .. (option.text or '') .. ')' .. (focus.picked == i and ' *' or '')
+      end
+      focusLines[#focusLines + 1] = (focus.specialisation and 'Specialisation' or 'Focus') .. ' at level ' .. (focus.level or 0) .. ': ' .. table.concat(optionText, ' or ')
+    end
+    local line2 = entry.perk and ('Perk: ' .. entry.perk) or unlockText
+    if #picks > 0 then
+      line2 = 'Focus: ' .. table.concat(picks, ', ') .. (entry.perk and (' \183 Perk: ' .. entry.perk) or '')
+    end
+    card:getChildById('line2'):setText(line2)
+    if #focusLines > 0 then
+      unlockText = unlockText .. (unlockText ~= '' and '\n' or '') .. table.concat(focusLines, '\n') .. '\nPick or change focuses at a profession trainer.'
+    end
   else
     card:getChildById('level'):setText('Not learned')
     card:getChildById('level'):setColor(COLOR.dim)
