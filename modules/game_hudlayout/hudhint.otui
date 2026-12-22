@@ -1,0 +1,46 @@
+// the small-window hint of the HUD view (see checkSmallWindow in hudlayout.lua)
+HudSmallHint < UIWidget
+  size: 340 74
+  background-color: #1a1410ee
+  border-width: 1
+  border-color: #e6c36a
+  phantom: false
+  focusable: false
+
+  Label
+    id: text
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 6 8 0 8
+    text-wrap: true
+    text-auto-resize: true
+    color: #ffe7a8
+    font: verdana-11px-rounded
+
+  Button
+    id: switchButton
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin: 0 0 6 8
+    width: 120
+    height: 20
+    !text: tr('Classic view')
+
+  Button
+    id: neverButton
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin: 0 8 6 0
+    width: 100
+    height: 20
+    !text: tr("Don't ask again")
+
+  Button
+    id: laterButton
+    anchors.bottom: parent.bottom
+    anchors.right: neverButton.left
+    margin: 0 6 6 0
+    width: 70
+    height: 20
+    !text: tr('Not now')

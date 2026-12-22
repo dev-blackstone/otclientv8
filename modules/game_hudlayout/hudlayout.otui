@@ -43,6 +43,30 @@ HudResizeGrip < UIWidget
   $hover:
     background-color: #ffe7a8
 
+// edge link handles: hollow when free, gold when linked (or picked to be linked)
+HudLinkHandleH < UIWidget
+  size: 26 9
+  background-color: #1a1410dd
+  border-width: 1
+  border-color: #f0d070
+  phantom: false
+  focusable: false
+
+  $hover:
+    background-color: #ffe7a8
+
+  $on:
+    background-color: #f0d070
+    border-color: #1a1410
+
+HudLinkHandleV < HudLinkHandleH
+  size: 9 26
+
+HudLinkEdge < UIWidget
+  background-color: #f0d070
+  phantom: true
+  focusable: false
+
 HudFrameButton < Button
   height: 16
   width: 34

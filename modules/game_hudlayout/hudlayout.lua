@@ -82,7 +82,10 @@ end
 local function loadProfile()
   profile = {}
   local path = profilePath()
-  if g_resources.fileExists(path) then
+  if not g_resources.fileExists(path) then
+    -- a new profile starts with the default layout (default_layout.json), its windows open
+    profile = defaultLayoutState()
+  else
     local ok, data = pcall(function() return json.decode(g_resources.readFileContents(path)) end)
     if ok and type(data) == 'table' then
       profile = data
@@ -118,7 +121,15 @@ local function loadSaved()
   return type(layout) == 'table' and layout or {}
 end
 
+-- while the HUD scale changes (Options > Graphics) the interface is briefly at the size of the old scale: nothing
+-- is placed or saved then, the layout puts everything back once the new size is in
+local function scaleChanging()
+  local o = modules.client_options
+  return o and o.isHudScaleChanging and o.isHudScaleChanging() or false
+end
+
 local function storeSaved(layout)
+  if scaleChanging() then return end
   setProfileData('layout', layout)
 end
 
@@ -354,6 +365,13 @@ local function isUsable(widget)
   return widget and widget:isVisible() and widget:getWidth() > 0 and widget:getHeight() > 0
 end
 
+-- placed and linked even while hidden (element.keepPlace: the status box, shown only with a message), so it
+-- appears in the right place
+local function isPlaced(widget, element)
+  if isUsable(widget) then return true end
+  return element and element.keepPlace and widget and not widget:isDestroyed() and widget:getWidth() > 0 and true or false
+end
+
 -- saved form: distance from the nearer window edge per axis, plus the size
 local function toSaved(rect)
   local r = root():getRect()
@@ -494,6 +512,7 @@ function snapWidget(widget)
 end
 
 function init()
+  g_ui.importStyle('hudhint')
   connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
   g_keyboard.bindKeyDown('Ctrl+Shift+L', toggleEditMode)
   editButton = modules.client_topmenu.addRightGameButton('hudLayoutButton', tr('Edit HUD layout') .. ' (Ctrl+Shift+L)',
@@ -515,7 +534,52 @@ function terminate()
   if editButton then editButton:destroy() editButton = nil end
   if applyEvent then removeEvent(applyEvent) applyEvent = nil end
   setEditMode(false)
+  hideSmallHint()
   if active then restore() end
+end
+
+-- Small windows: the HUD view stretches its 25x13 tiles over the whole window, so on a small one the tiles
+-- get small and the HUD covers much of them. Below SMALL_TILE pixels a tile, a hint offers the Classic view
+-- (15x11 tiles at their normal size): once per login, never again after "Don't ask again".
+local SMALL_TILE = 40
+local smallHint = nil
+local smallHintShown = false
+
+function hideSmallHint()
+  if smallHint then smallHint:destroy() smallHint = nil end
+end
+
+function checkSmallWindow()
+  if not active or not g_game.isOnline() or editLayer then return end
+  local r = root():getRect()
+  local small = r.width / 25 < SMALL_TILE or r.height / 13 < SMALL_TILE
+  if not small then
+    hideSmallHint()
+    return
+  end
+  if smallHint or smallHintShown or g_settings.getBoolean('rcClassicHintOff') then return end
+  smallHintShown = true
+  smallHint = g_ui.createWidget('HudSmallHint', root())
+  smallHint:getChildById('text'):setText(tr('This window is small for the HUD view: its 25x13 tiles get small and the HUD covers many of them. The Classic view shows 15x11 tiles at their normal size (Options > Game window).'))
+  smallHint:addAnchor(AnchorTop, 'parent', AnchorTop)
+  smallHint:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
+  smallHint:setMarginTop(60)
+  smallHint:raise()
+  -- as tall as its wrapped text plus the buttons
+  local function fit()
+    if smallHint then smallHint:setHeight(smallHint:getChildById('text'):getHeight() + 40) end
+  end
+  fit()
+  addEvent(fit)
+  smallHint:getChildById('switchButton').onClick = function()
+    hideSmallHint()
+    modules.client_options.setOption('classicView', true)
+  end
+  smallHint:getChildById('laterButton').onClick = hideSmallHint
+  smallHint:getChildById('neverButton').onClick = function()
+    g_settings.set('rcClassicHintOff', true)
+    hideSmallHint()
+  end
 end
 
 function onGameStart()
@@ -598,6 +662,7 @@ local function hang(w, above)
   w:breakAnchors()
   w:setMarginTop(0)
   w:setMarginLeft(0)
+  w.hudBeside, w.hudSide = nil, nil
   w.hudAbove = above
   w:addAnchor(AnchorTop, above:getId(), AnchorBottom)
   w:addAnchor(AnchorLeft, above:getId(), AnchorLeft)
@@ -634,6 +699,64 @@ local function attach(w, above)
   if old and old ~= w then hang(old, tail) end
 end
 
+-- Side docks: a stack's top window can sit beside another window, at any height along its side, and moves with
+-- it. w.hudBeside is that window, w.hudSide 'right' (w is right of it) or 'left', w.hudOffset how far w's top is
+-- below the other's top (negative: above). Level top or bottom edges snap from a little further away.
+local SIDE_GAP = 2
+local SIDE_EDGE_SNAP = 12
+
+local function besideOf(w)
+  local list = {}
+  for _, child in ipairs(freeWindows()) do
+    if child.hudBeside == w then table.insert(list, child) end
+  end
+  return list
+end
+
+-- w and every window docked beside it, the windows hanging below those, and so on
+local function dockGroup(w, set)
+  set = set or {}
+  for _, c in ipairs(chainOf(w)) do
+    if not set[c] then
+      set[c] = true
+      for _, b in ipairs(besideOf(c)) do dockGroup(b, set) end
+    end
+  end
+  return set
+end
+
+local function dockBeside(w, other, side, offset)
+  if w == other or dockGroup(w)[other] then return false end   -- no loops
+  offset = math.floor(tonumber(offset) or 0)
+  w:breakAnchors()
+  w:setMarginTop(offset)
+  w:setMarginLeft(0)
+  w:setMarginRight(0)
+  w.hudAbove = nil
+  w.hudBeside, w.hudSide, w.hudOffset = other, side, offset
+  w:addAnchor(AnchorTop, other:getId(), AnchorTop)
+  if side == 'right' then
+    w:addAnchor(AnchorLeft, other:getId(), AnchorRight)
+    w:setMarginLeft(SIDE_GAP)
+  else
+    w:addAnchor(AnchorRight, other:getId(), AnchorLeft)
+    w:setMarginRight(SIDE_GAP)
+  end
+  return true
+end
+
+-- take w off the side of the window it is docked to, where it is
+local function undock(w)
+  if not w.hudBeside then return end
+  local rect = w:getRect()
+  w:breakAnchors()
+  w:setMarginTop(0)
+  w:setMarginLeft(0)
+  w:setMarginRight(0)
+  w.hudBeside, w.hudSide, w.hudOffset = nil, nil, nil
+  w:setPosition({ x = rect.x, y = rect.y })
+end
+
 -- the key a window's place is saved under: its id, or a shared one (all loot windows share one place)
 local function windowKey(w)
   return w.hudKey or w:getId()
@@ -653,7 +776,7 @@ end
 -- remember every shown free window: its place and the window it hangs below
 local function saveWindows()
   -- not while logging out: modules close their windows one by one then
-  if not profile or not g_game.isOnline() then return end
+  if not profile or not g_game.isOnline() or scaleChanging() then return end
   local windows = getProfileData('windows')
   if type(windows) ~= 'table' then windows = {} end
   for _, w in ipairs(freeWindows()) do
@@ -662,6 +785,11 @@ local function saveWindows()
     if not follower then
       local place = toSaved(w:getRect())
       if w.hudAbove and isFree(w.hudAbove) then place.under = windowKey(w.hudAbove) end
+      if w.hudBeside and isFree(w.hudBeside) then
+        place.beside, place.side, place.offset = windowKey(w.hudBeside), w.hudSide, w.hudOffset or 0
+      end
+      -- windows that show a set number of rows (the Bags slots)
+      if w.hudSlotRows then place.rows = w.hudSlotRows end
       windows[windowKey(w)] = place
     end
   end
@@ -680,12 +808,18 @@ local function placeWindow(window, s)
   if not s then return false end
   local part = windowPart(window)
   local rect = fromSaved(s, window, part)
+  if window.onHudSlotRows and s.rows ~= window.hudSlotRows then window.onHudSlotRows(s.rows) end
   if part.w then window:setWidth(rect.width) end
   if part.h then window:setHeight(rect.height) end
   local above = s.under and windowByKey(s.under)
+  local beside = s.beside and windowByKey(s.beside)
   if above and isFree(above) and above ~= window then
     attach(window, above)
+  elseif beside and isFree(beside) and beside ~= window and (s.side == 'left' or s.side == 'right')
+      and dockBeside(window, beside, s.side, s.offset) then
+    -- docked beside the window it was saved next to
   else
+    undock(window)
     if window.hudAbove then unhang(window) end
     window:breakAnchors()
     window:setPosition({ x = rect.x, y = rect.y })
@@ -788,6 +922,10 @@ local function returnWindows()
     if isMiniWindow(child) then
       child:breakAnchors()
       child.hudAbove = nil
+      child.hudBeside, child.hudSide, child.hudOffset = nil, nil, nil
+      child:setMarginTop(0)
+      child:setMarginLeft(0)
+      child:setMarginRight(0)
       if child.hudHome and child.hudHome.panel and not child.hudHome.panel:isDestroyed() then
         table.insert(back, child)
       end
@@ -819,13 +957,409 @@ local function rectsOverlap(a, b)
   return a.x < b.x + b.width and b.x < a.x + a.width and a.y < b.y + b.height and b.y < a.y + a.height
 end
 
+-- Narrow parts: the horizontal action bars (they scroll, so they only lose visible buttons) and the health, mana
+-- and experience bars get narrower where they would run into another part or a window column at the screen's side,
+-- and stretch back out when there is room again. Each pass starts from the saved place, so nothing narrowed is
+-- ever saved; while editing the layout they keep their saved size.
+local SHRINK_PARTS = { topHealthBar = true, topManaBar = true, topExpBar = true, statusMessageBox = true }
+local function canShrink(element, widget)
+  if element.bar then return widget.tabBar ~= nil and not widget.vertical end
+  return SHRINK_PARTS[element.id] == true
+end
+
+local function sideColumns()
+  local r = root():getRect()
+  local list = {}
+  for _, w in ipairs(freeWindows()) do
+    local o = w:getRect()
+    if o.x <= r.x + 4 or o.x + o.width >= r.x + r.width - 4 then table.insert(list, o) end
+  end
+  return list
+end
+
+function fitPartsToSpace()
+  if not active or not profile then return end
+  local r = root():getRect()
+  local saved = loadSaved()
+  local shrinkable, obstacles = {}, {}
+  for _, element in ipairs(allElements()) do
+    local widget = getWidget(element)
+    if isPlaced(widget, element) then
+      local l = (getProfileData('links') or {})[element.id]
+      local spanned = type(l) == 'table' and type(l.left) == 'table' and type(l.right) == 'table'
+      if canShrink(element, widget) and not spanned then   -- linked on both sides: its links set its width
+        local place = saved[element.id] or defaults[element.id]
+        if place then table.insert(shrinkable, { element = element, widget = widget, place = place }) end
+      elseif not (spanned and canShrink(element, widget)) and element.id ~= 'fpsBox' and isUsable(widget) then
+        table.insert(obstacles, widget:getRect())
+      end
+    end
+  end
+  do
+    for _, o in ipairs(sideColumns()) do table.insert(obstacles, o) end
+    -- a window or part linked between a bar and something else keeps its minimum width there
+    for _, o in ipairs(linkedRooms()) do table.insert(obstacles, o) end
+    -- linked windows where their links put them, for the bars they are not linked to (those decide where
+    -- the window goes, so they never make room for it)
+    for _, o in ipairs(linkedWindowRects()) do table.insert(obstacles, o) end
+  end
+  -- whole buttons only: a bar's length for at most `width`
+  local function barLength(part, width)
+    local size = getBarSize(part.element.bar)
+    local extra = part.widget:getWidth() - part.widget.tabBar:getWidth()
+    return extra + math.max(2, math.floor((width - extra) / (size + 1))) * (size + 1)
+  end
+  for _, part in ipairs(shrinkable) do
+    part.rect = fromSaved(part.place, part.widget, part.element)
+    if part.element.bar then
+      part.rect.width = fitBarLength(part.widget, getBarSize(part.element.bar), part.rect.width)
+    end
+  end
+  -- parts side by side on one row (health and mana) narrow together, each by the same share
+  table.sort(shrinkable, function(a, b)
+    if a.rect.y ~= b.rect.y then return a.rect.y < b.rect.y end
+    return a.rect.x < b.rect.x
+  end)
+  local rows = {}
+  for _, part in ipairs(shrinkable) do
+    local row = rows[#rows]
+    local last = row and row[#row]
+    if last and last.rect.y == part.rect.y and last.rect.height == part.rect.height
+        and math.abs(part.rect.x - (last.rect.x + last.rect.width)) <= 8 then
+      table.insert(row, part)
+    else
+      table.insert(rows, { part })
+    end
+  end
+  for _, row in ipairs(rows) do
+    local first, last = row[1].rect, row[#row].rect
+    local span = { x = first.x, y = first.y, width = last.x + last.width - first.x, height = first.height }
+    local minWidth = 0
+    for _, part in ipairs(row) do minWidth = minWidth + (part.element.minW or 80) end
+    do
+      local center = span.x + span.width / 2
+      local left, right = r.x, r.x + r.width
+      local members = {}
+      for _, part in ipairs(row) do members[part.element.id] = true end
+      for _, o in ipairs(obstacles) do
+        local skip = false
+        for key in pairs(o.linkedTo or {}) do if members[key] then skip = true end end
+        if not skip and o.y < span.y + span.height and span.y < o.y + o.height and o.x < span.x + span.width and span.x < o.x + o.width then
+          -- the same gap as linked edges keep
+          if o.x + o.width / 2 < center then left = math.max(left, o.x + o.width + 6)
+          else right = math.min(right, o.x - 6) end
+        end
+      end
+      local x1, x2 = math.max(span.x, left), math.min(span.x + span.width, right)
+      -- narrower than the row's minimum still beats running into another part: down to 30 px a part
+      if x2 - x1 >= math.min(minWidth, 30 * #row) and x2 - x1 < span.width then
+        local share = (x2 - x1) / span.width
+        local gaps = {}
+        for i = 2, #row do gaps[i] = row[i].rect.x - (row[i - 1].rect.x + row[i - 1].rect.width) end
+        local x = x1
+        for i, part in ipairs(row) do
+          local gap = gaps[i] or 0
+          local width = math.floor(part.rect.width * share)
+          if part.element.bar then width = barLength(part, width) end
+          x = x + gap
+          -- the last part ends at the limit (rounding never takes it past)
+          if i == #row and #row > 1 and not part.element.bar then width = x2 - x end
+          -- a lone bar pushed in from the left keeps its right end
+          if #row == 1 and x1 > span.x and x2 >= span.x + span.width then x = x2 - width end
+          part.rect = { x = x, y = part.rect.y, width = width, height = part.rect.height }
+          x = x + width
+        end
+      end
+      -- the next rows go around these where they are now
+      for _, part in ipairs(row) do table.insert(obstacles, part.rect) end
+    end
+    for _, part in ipairs(row) do
+      local w = part.widget
+      if part.rect.width ~= w:getWidth() or part.rect.x ~= w:getX() or part.rect.y ~= w:getY() then
+        placeWidget(w, part.element, part.rect)
+      end
+      -- narrowed for the room it has: moving it in the editor keeps its full width
+      local full = fromSaved(part.place, w, part.element).width
+      w.hudFitWidth = (w:getWidth() < full) and w:getWidth() or nil
+    end
+  end
+end
+
+-- Edge links ------------------------------------------------------------------
+-- In the HUD editor each edge of a part, or of a window heading its stack, can be linked to an edge of another
+-- part or window or of the screen: links = { [key] = { left = { to = key or 'screen', edge = 'right' }, ... } },
+-- saved with the layout. After every placement the linked edges go back against what they are linked to. With
+-- both opposite edges linked a part stretches or shrinks between them (action bars by whole buttons); one that
+-- cannot change that size is centred between them. With one edge linked it only moves along. Facing edges keep
+-- a small gap, same-side edges line up. Links in a circle are skipped.
+local LINK_GAP = 6       -- the space between linked facing edges
+local LINK_EDGES = { left = 'x', right = 'x', top = 'y', bottom = 'y' }
+local LINK_FACING = { left = 'right', right = 'left', top = 'bottom', bottom = 'top' }
+
+-- the largest size a part or window may stretch to (set in the editor's right-click menu)
+function getMaxSize(key)
+  local all = getProfileData('maxSize')
+  local m = type(all) == 'table' and all[key]
+  return type(m) == 'table' and m or {}
+end
+
+function setMaxSize(key, axis, value)
+  beginChange()
+  local all = {}
+  for k, v in pairs(getProfileData('maxSize') or {}) do all[k] = { w = v.w, h = v.h } end
+  local m = all[key] or {}
+  m[axis] = value
+  all[key] = (m.w or m.h) and m or nil
+  setProfileData('maxSize', all)
+  local widget = linkTarget(key)
+  if widget then widget.hudMaxHeight = m.h end
+  checkOverlaps()
+  scheduleEvent(refreshFrames, 150)
+end
+
+local function getLinks()
+  local links = getProfileData('links')
+  return type(links) == 'table' and links or {}
+end
+
+function hasLinks(key)
+  local l = getLinks()[key]
+  return type(l) == 'table' and next(l) ~= nil
+end
+
+-- the widget behind a link key (nil while it is hidden or closed) and its HUD part, if it is one
+function linkTarget(key)
+  if key == 'screen' then return root(), nil end
+  for _, element in ipairs(allElements()) do
+    if element.id == key then
+      local widget = getWidget(element)
+      if isPlaced(widget, element) then return widget, element end
+      return nil
+    end
+  end
+  local w = windowByKey(key)
+  if w and w:isVisible() and w:getParent() == root() then return w, nil end
+  return nil
+end
+
+-- every edge of a part or of a window heading its stack can be linked. A window hanging in a stack (or docked
+-- beside another) sits where its neighbour puts it: only its bottom and right edges can be linked, and only
+-- where it can change that size (Skills' bottom to the screen's bottom, say).
+function isLinkable(widget, element)
+  if element then return true end
+  return widget:getParent() == root()
+end
+
+function isHung(widget, element)
+  return not element and (widget.hudAbove ~= nil or widget.hudBeside ~= nil)
+end
+
+function linkableEdges(widget, element)
+  if not isHung(widget, element) then return { left = true, right = true, top = true, bottom = true } end
+  return { right = canResizeAxis(widget, nil, 'x') or nil, bottom = canResizeAxis(widget, nil, 'y') or nil }
+end
+
+local function edgePos(rect, edge)
+  if edge == 'left' then return rect.x
+  elseif edge == 'right' then return rect.x + rect.width
+  elseif edge == 'top' then return rect.y
+  end
+  return rect.y + rect.height
+end
+
+function canResizeAxis(widget, element, axis)
+  if element then
+    if axis == 'x' then return element.w == true end
+    return element.h == true
+  end
+  if axis == 'x' then return widget.hudResizeWidth == true end
+  return widget:isResizeable() and widget:getId() ~= 'bagsWindow'
+end
+
+function applyLinks()
+  if not active or not profile then return end
+  local links = getLinks()
+  local done, busy = {}, {}
+  local applyOne
+  local function linkPos(edge, link)
+    if type(link) ~= 'table' or LINK_EDGES[link.edge] ~= LINK_EDGES[edge] then return nil end
+    if link.to ~= 'screen' then
+      if busy[link.to] then return nil end -- a circle
+      applyOne(link.to)
+    end
+    local other = linkTarget(link.to)
+    if not other then return nil end
+    local p = edgePos(other:getRect(), link.edge)
+    if LINK_FACING[edge] == link.edge and link.to ~= 'screen' then
+      local gap = tonumber(link.gap) or LINK_GAP   -- a link may keep its own gap
+      p = p + ((edge == 'left' or edge == 'top') and gap or -gap)
+    elseif link.to == 'screen' and tonumber(link.gap) then
+      -- a set gap to the screen's edge: that far inside
+      p = p + ((edge == 'left' or edge == 'top') and link.gap or -link.gap)
+    end
+    return p
+  end
+  applyOne = function(key)
+    if done[key] or busy[key] then return end
+    local l = links[key]
+    local widget, element = linkTarget(key)
+    if type(l) ~= 'table' or not widget or widget == root() or not isLinkable(widget, element) then
+      done[key] = true
+      return
+    end
+    busy[key] = true
+    local rect = widget:getRect()
+    local old = { x = rect.x, y = rect.y, width = rect.width, height = rect.height }
+    if isHung(widget, element) then
+      -- only its size: its top and left stay with its neighbour
+      for axis, sides in pairs({ x = { 'right', 'width', 'minW' }, y = { 'bottom', 'height', 'minH' } }) do
+        local b = linkPos(sides[1], l[sides[1]])
+        if b and canResizeAxis(widget, nil, axis) then
+          local min = axis == 'x' and (widget.hudMinWidth or 180) or 60
+          local length = math.max(min, b - rect[axis])
+          local max = getMaxSize(key)[axis == 'x' and 'w' or 'h']
+          if max then length = math.min(length, math.max(min, max)) end
+          if axis == 'x' then widget:setWidth(length) else widget:setHeight(length) end
+        end
+      end
+      busy[key] = nil
+      done[key] = true
+      return
+    end
+    for axis, sides in pairs({ x = { 'left', 'right', 'width' }, y = { 'top', 'bottom', 'height' } }) do
+      local lo, hi, size = sides[1], sides[2], sides[3]
+      local a, b = linkPos(lo, l[lo]), linkPos(hi, l[hi])
+      if axis == 'x' then widget.hudWidthLinked = (a and b and canResizeAxis(widget, element, axis)) and true or nil end
+      if a and b then
+        if canResizeAxis(widget, element, axis) then
+          local length = b - a
+          if element and element.bar and widget.tabBar then
+            local n = getBarSize(element.bar)
+            local extra = (axis == 'x' and widget:getWidth() - widget.tabBar:getWidth()) or (widget:getHeight() - widget.tabBar:getHeight())
+            length = extra + math.max(2, math.floor((length - extra) / (n + 1))) * (n + 1)
+          else
+            local min = element and ((axis == 'x' and element.minW) or (axis == 'y' and element.minH))
+              or (axis == 'x' and widget.hudMinWidth) or 180
+            length = math.max(min or 40, length)
+          end
+          rect[axis], rect[size] = a, length
+          -- no larger than its max size: it keeps to the side nearer the screen's edge (Bags beside the
+          -- inventory), so on a big screen it does not float in the middle of the room its links leave
+          local max = getMaxSize(key)[axis == 'x' and 'w' or 'h']
+          if max and length > max then
+            length = max
+            rect[size] = length
+            local r = root():getRect()
+            local middle = axis == 'x' and (r.x + r.width / 2) or (r.y + r.height / 2)
+            rect[axis] = ((a + b) / 2 > middle) and (b - length) or a
+          end
+          -- an upright bar keeps its bottom on its link (above the chat): the part of a button that does not fit
+          -- goes to its top
+          if axis == 'y' and element and element.bar then rect[axis] = b - length end
+        else
+          rect[axis] = math.floor((a + b - rect[size]) / 2)
+        end
+      elseif a then
+        rect[axis] = a
+      elseif b then
+        rect[axis] = b - rect[size]
+      end
+      -- never off the screen: a part that can change this size gets shorter, any other is pushed back in
+      if a or b then
+        local sr = root():getRect()
+        local first, last = sr[axis], sr[axis] + sr[size]
+        if rect[axis] < first or rect[axis] + rect[size] > last then
+          if canResizeAxis(widget, element, axis) then
+            local start = math.max(first, rect[axis])
+            local length = math.min(last, rect[axis] + rect[size]) - start
+            if element and element.bar and widget.tabBar then
+              local n = getBarSize(element.bar)
+              local extra = (axis == 'x' and widget:getWidth() - widget.tabBar:getWidth()) or (widget:getHeight() - widget.tabBar:getHeight())
+              length = extra + math.max(2, math.floor((length - extra) / (n + 1))) * (n + 1)
+            end
+            -- keep the linked end where it is
+            if b and not a then start = math.min(last, rect[axis] + rect[size]) - length end
+            rect[axis], rect[size] = start, length
+          else
+            rect[axis] = math.max(first, math.min(rect[axis], last - rect[size]))
+          end
+        end
+      end
+    end
+    if rect.x ~= old.x or rect.y ~= old.y or rect.width ~= old.width or rect.height ~= old.height then
+      if element then
+        placeWidget(widget, element, rect)
+      else
+        widget:breakAnchors()
+        if canResizeAxis(widget, nil, 'x') then widget:setWidth(rect.width) end
+        if canResizeAxis(widget, nil, 'y') then widget:setHeight(rect.height) end
+        widget:setPosition({ x = rect.x, y = rect.y })
+      end
+    end
+    busy[key] = nil
+    done[key] = true
+  end
+  for key in pairs(links) do applyOne(key) end
+end
+
+function linkedWindowRects()
+  local list = {}
+  for key, l in pairs(getLinks()) do
+    local widget, element = linkTarget(key)
+    if type(l) == 'table' and widget and widget ~= root() and not element then
+      local rect = widget:getRect()
+      -- a window linked between two side edges owns its whole column: a bar keeps out of it even while the
+      -- window is short (folded Bags), so the bars keep their width
+      if type(l.left) == 'table' and type(l.right) == 'table' then
+        local sr = root():getRect()
+        rect.y, rect.height = sr.y, sr.height
+      end
+      rect.linkedTo = {}
+      for _, link in pairs(l) do
+        if type(link) == 'table' and link.to then rect.linkedTo[link.to] = true end
+      end
+      table.insert(list, rect)
+    end
+  end
+  return list
+end
+
+-- the space a part or window linked between two horizontal edges needs at least (it stretches, but not below
+-- its minimum): next to the edge that does not narrow, as wide as that minimum
+function linkedRooms()
+  local list = {}
+  for key, l in pairs(getLinks()) do
+    -- only something linked in between two others (left edge to a right edge, right edge to a left edge), like
+    -- Bags between bar 1 and the inventory; a part that only lines up with another (status box over bar 1)
+    -- needs no room of its own
+    if type(l) == 'table' and type(l.left) == 'table' and type(l.right) == 'table'
+        and (l.left.edge == 'right' or l.left.to == 'screen') and (l.right.edge == 'left' or l.right.to == 'screen') then
+      local widget, element = linkTarget(key)
+      local left, right = linkTarget(l.left.to), linkTarget(l.right.to)
+      if widget and widget ~= root() and left and right then
+        -- its minimum (the Bags window: its whole bag bar): the bars give up exactly that much
+        local min = (element and element.minW) or widget.hudMinWidth or 180
+        local rect = widget:getRect()
+        local r = right:getRect()
+        local re = l.right.to == 'screen' and edgePos(r, l.right.edge) or edgePos(r, l.right.edge) - LINK_GAP
+        local sr = root():getRect()   -- its whole column, as in linkedWindowRects
+        table.insert(list, { x = re - min - LINK_GAP, y = sr.y, width = min + LINK_GAP, height = sr.height,
+                             linkedTo = { [key] = true } })
+      end
+    end
+  end
+  return list
+end
+
 local function resolveOverlaps()
   overlapEvent = nil
   if not active or not profile then return end
+  if scaleChanging() then return end
   if g_ui.getDraggingWidget and g_ui.getDraggingWidget() then return end
   local tops = {}
   for _, w in ipairs(freeWindows()) do
-    if not (w.hudAbove and isFree(w.hudAbove)) then table.insert(tops, w) end
+    -- a linked window stays where its links put it
+    if not (w.hudAbove and isFree(w.hudAbove)) and not hasLinks(windowKey(w)) then table.insert(tops, w) end
   end
   table.sort(tops, function(a, b)
     if a:getY() ~= b:getY() then return a:getY() < b:getY() end
@@ -848,6 +1382,54 @@ local function resolveOverlaps()
   end
   if overlapPasses > 0 then saveWindows() end
   overlapPasses = 0
+  fitPartsToSpace()
+  applyLinks()
+  fitPartsToSpace()   -- again, around the linked windows where they are now
+  fitWindowsToScreen()
+end
+
+-- Small screens (a notebook): a layout made on a big screen may put a window over the action bars, the health,
+-- mana and experience bars or the chat, or run a stack past the bottom edge. Each such window gets shorter so it
+-- ends above them (at least FIT_MIN_HEIGHT), or else, if it heads a stack, moves up above them. Only the places
+-- change; the bars and the chat stay where they are.
+local FIT_MIN_HEIGHT = 70
+local FIT_OBSTACLES = { topHealthBar = true, topManaBar = true, topExpBar = true, gameBottomPanel = true }
+local function fitObstacles()
+  local list = {}
+  for _, element in ipairs(allElements()) do
+    if FIT_OBSTACLES[element.id] or tostring(element.id):match('^actionbar%.') then
+      local widget = getWidget(element)
+      if isUsable(widget) then table.insert(list, widget:getRect()) end
+    end
+  end
+  return list
+end
+
+function fitWindowsToScreen()
+  if not active or not profile then return end
+  local r = root():getRect()
+  local bottom = r.y + r.height
+  local obstacles = fitObstacles()
+  for _, w in ipairs(freeWindows()) do
+    local rect = w:getRect()
+    local canShrink = w:getId() ~= 'bagsWindow'   -- the Bags window sets its own height (its rows)
+    if hasLinks(windowKey(w)) then goto nextWindow end   -- its links decide where it goes
+    for _, o in ipairs(obstacles) do
+      if rectsOverlap(rect, o) then
+        if canShrink and rect.y < o.y and o.y - 2 - rect.y >= FIT_MIN_HEIGHT then
+          w:setHeight(o.y - 2 - rect.y)
+        elseif not (w.hudAbove and isFree(w.hudAbove)) and not w.hudBeside and o.y - 2 - rect.height >= r.y then
+          w:breakAnchors()
+          w:setPosition({ x = rect.x, y = o.y - 2 - rect.height })
+        end
+        rect = w:getRect()
+      end
+    end
+    if canShrink and rect.y + rect.height > bottom and bottom - rect.y >= FIT_MIN_HEIGHT then
+      w:setHeight(bottom - rect.y)
+    end
+    ::nextWindow::
+  end
 end
 
 function checkOverlaps()
@@ -914,7 +1496,9 @@ function onWindowVisibility(window, visible)
     onWindowSetup(window)
     saveWindows()
   elseif window:getParent() == root() then
-    -- closed: the window below moves up into its place; its own place stays saved
+    -- closed: the window below moves up into its place, windows beside it stay where they are; its own place
+    -- stays saved
+    for _, b in ipairs(besideOf(window)) do undock(b) end
     unhang(window)
     saveWindows()
   end
@@ -924,13 +1508,13 @@ end
 function onWindowDragStart(window)
   if not active or window:getParent() ~= root() then return end
   if window.hudAbove then unhang(window) end
+  undock(window)
 end
 
 -- dropped: stick to the window whose bottom edge it was dropped on (or let one stick below it)
 local function stickWindow(window)
   local wr = window:getRect()
-  local chain = {}
-  for _, c in ipairs(chainOf(window)) do chain[c] = true end
+  local chain = dockGroup(window)   -- its stack and what is docked beside it: never stick to those
   local tail = tailOf(window)
   local tr = tail:getRect()
   for _, other in ipairs(freeWindows()) do
@@ -945,13 +1529,28 @@ local function stickWindow(window)
           return
         end
       end
+      -- the sides touching anywhere along their height: dock beside it, keeping the height offset (level top or
+      -- bottom edges snap)
+      if wr.y < o.y + o.height and o.y < wr.y + wr.height then
+        local offset = wr.y - o.y
+        if math.abs(offset) <= SIDE_EDGE_SNAP then
+          offset = 0
+        elseif math.abs((wr.y + wr.height) - (o.y + o.height)) <= SIDE_EDGE_SNAP then
+          offset = o.height - wr.height
+        end
+        if math.abs(wr.x - (o.x + o.width)) <= MAGNET + SIDE_GAP and dockBeside(window, other, 'right', offset) then
+          return
+        elseif math.abs((wr.x + wr.width) - o.x) <= MAGNET + SIDE_GAP and dockBeside(window, other, 'left', offset) then
+          return
+        end
+      end
     end
   end
 end
 
 function onWindowMoved(window)
   if not active or not profile or not isHudView() then return end
-  if window:getParent() == root() and not window.hudAbove then stickWindow(window) end
+  if window:getParent() == root() and not window.hudAbove and not window.hudBeside then stickWindow(window) end
   saveWindows()
 end
 
@@ -959,13 +1558,16 @@ end
 function windowChain(window)
   local set = {}
   if window and window:getParent() == root() then
-    for _, c in ipairs(chainOf(topOf(window))) do set[c] = true end
+    set = dockGroup(topOf(window))   -- with the windows docked beside them
   end
   return set
 end
 
 function onGameEnd()
+  openedThisLogin = false
   setEditMode(false)
+  hideSmallHint()
+  smallHintShown = false
   if startEvent then removeEvent(startEvent) startEvent = nil end
   saveProfile()
   profile = nil
@@ -1077,10 +1679,19 @@ function apply()
   saveWindows()
   checkOverlaps()
   if editLayer then refreshFrames() end
+  checkSmallWindow()
+  -- the layout's windows are open at every login (untick "Open with this layout" in the editor to keep one shut)
+  if not openedThisLogin then
+    openedThisLogin = true
+    openLayoutWindows()
+  end
 end
 
 function onRootResize()
   if not active then return end
+  -- the HUD scale is about to change with this window size: the interface gets its real size in a moment
+  -- (placing everything now, for the old scale, would squeeze windows into stacks)
+  if scaleChanging() then return end
   -- keep everything docked to its edge and inside the window
   local saved = loadSaved()
   for _, element in ipairs(allElements()) do
@@ -1097,12 +1708,19 @@ function onRootResize()
     end
   end
   for _, window in ipairs(freeWindows()) do placeWindow(window) end
+  -- fit and link at once, in this same frame: a resize never shows a step in between
+  fitPartsToSpace()
+  applyLinks()
+  fitPartsToSpace()   -- again, around the linked windows where they are now
+  fitWindowsToScreen()
   checkOverlaps()
   if editLayer then refreshFrames() end
+  checkSmallWindow()
 end
 
 -- back to the anchored classic layout
 function restore()
+  hideSmallHint()
   if not active then return end
   active = false
   disconnect(root(), { onGeometryChange = onRootResize })
@@ -1136,7 +1754,14 @@ end
 local function savePart(element, widget)
   widget.hudRect = widget:getRect()
   local layout = loadSaved()
-  layout[element.id] = toSaved(widget:getRect())
+  local old = layout[element.id]
+  local place = toSaved(widget:getRect())
+  -- only moved (still its narrowed width): it keeps its full width, and narrows again where it lands
+  if widget.hudFitWidth and widget:getWidth() == widget.hudFitWidth and old and tonumber(old.w) and old.w > place.w then
+    if place.ax == 'right' then place.x = place.x - (old.w - place.w) end
+    place.w = old.w
+  end
+  layout[element.id] = place
   storeSaved(layout)
 end
 
@@ -1164,7 +1789,9 @@ end
 local function currentState()
   return {
     layout = copy(loadSaved()), bars = copy(getProfileData('bars')), options = copy(getProfileData('options')),
-    pinned = copy(getProfileData('pinned')), hidden = copy(getProfileData('hidden')), windows = copy(getProfileData('windows'))
+    pinned = copy(getProfileData('pinned')), hidden = copy(getProfileData('hidden')), windows = copy(getProfileData('windows')),
+    links = copy(getProfileData('links')), open = copy(getProfileData('open')), parts = copy(getProfileData('parts')),
+    maxSize = copy(getProfileData('maxSize'))
   }
 end
 
@@ -1185,7 +1812,15 @@ local function applyState(state)
   profile.pinned = state.pinned
   profile.hidden = state.hidden
   profile.windows = state.windows
+  profile.links = state.links
+  profile.open = state.open
+  profile.parts = state.parts
+  profile.maxSize = state.maxSize
   saveProfile()
+  for key, m in pairs(type(state.maxSize) == 'table' and state.maxSize or {}) do
+    local w = linkTarget(key)
+    if w then w.hudMaxHeight = m.h end
+  end
   applyProfileOptions()
   applyHidden()
   defaults = {}
@@ -1194,6 +1829,8 @@ local function applyState(state)
   end
   apply()
   updateToolbar()
+  openLayoutWindows()
+  applyPartOptions()
 end
 
 -- layouts come from files and the clipboard: keep only known, well-formed values
@@ -1217,7 +1854,11 @@ local function cleanPlaces(t)
     if count >= 200 then break end
     if cleanId(id) and type(s) == 'table' and VALID_AX[s.ax] and VALID_AY[s.ay] then
       local p = { ax = s.ax, ay = s.ay, x = cleanNumber(s.x), y = cleanNumber(s.y), w = cleanNumber(s.w), h = cleanNumber(s.h),
-                  fw = s.fw == true or nil, fh = s.fh == true or nil, under = cleanId(s.under) and s.under or nil }
+                  fw = s.fw == true or nil, fh = s.fh == true or nil, under = cleanId(s.under) and s.under or nil,
+                  beside = cleanId(s.beside) and s.beside or nil,
+                  side = (s.side == 'left' or s.side == 'right') and s.side or nil,
+                  offset = s.beside and cleanNumber(s.offset) or nil,
+                  rows = cleanNumber(s.rows) and math.max(1, math.min(100, cleanNumber(s.rows))) or nil }
       if p.x and p.y and p.w and p.h and p.w >= 0 and p.h >= 0 then
         out[id] = p
         count = count + 1
@@ -1240,10 +1881,73 @@ local function cleanFlags(t)
   return out
 end
 
+-- maxSize = { [key] = { w = px, h = px } }
+local function cleanMaxSizes(t)
+  local out, count = {}, 0
+  if type(t) ~= 'table' then return out end
+  for id, v in pairs(t) do
+    if count >= 200 then break end
+    if cleanId(id) and type(v) == 'table' then
+      local w, h = tonumber(v.w), tonumber(v.h)
+      local e = {}
+      if w and w >= 60 and w <= 4000 then e.w = math.floor(w) end
+      if h and h >= 40 and h <= 4000 then e.h = math.floor(h) end
+      if e.w or e.h then out[id] = e count = count + 1 end
+    end
+  end
+  return out
+end
+
+local function cleanLinks(t)
+  local out, count = {}, 0
+  if type(t) ~= 'table' then return out end
+  for id, l in pairs(t) do
+    if count >= 200 then break end
+    if cleanId(id) and type(l) == 'table' then
+      local edges = {}
+      for edge, axis in pairs(LINK_EDGES) do
+        local link = l[edge]
+        if type(link) == 'table' and LINK_EDGES[link.edge] == axis and link.to ~= id
+            and (link.to == 'screen' or cleanId(link.to)) then
+          local gap = cleanNumber(link.gap)
+          edges[edge] = { to = link.to, edge = link.edge, gap = gap and math.max(0, math.min(100, gap)) or nil }
+        end
+      end
+      if next(edges) then
+        out[id] = edges
+        count = count + 1
+      end
+    end
+  end
+  return out
+end
+
+-- settings of single parts (the status messages' alignment): short words only
+function cleanPartOptions(t)
+  local out, count = {}, 0
+  if type(t) ~= 'table' then return out end
+  for id, o in pairs(t) do
+    if count >= 100 then break end
+    if cleanId(id) and type(o) == 'table' then
+      local clean = {}
+      for key, value in pairs(o) do
+        if type(key) == 'string' and key:match('^%a+$') and #key <= 20 and type(value) == 'string'
+            and value:match('^%a+$') and #value <= 12 then
+          clean[key] = value
+        end
+      end
+      out[id] = clean
+      count = count + 1
+    end
+  end
+  return out
+end
+
 local function cleanState(data)
   if type(data) ~= 'table' then return nil end
   local state = { layout = cleanPlaces(data.layout), windows = cleanPlaces(data.windows),
-                  pinned = cleanFlags(data.pinned), hidden = cleanFlags(data.hidden) }
+                  pinned = cleanFlags(data.pinned), hidden = cleanFlags(data.hidden), links = cleanLinks(data.links),
+                  open = cleanFlags(data.open), parts = cleanPartOptions(data.parts), maxSize = cleanMaxSizes(data.maxSize) }
   if type(data.bars) == 'table' then
     state.bars = {}
     for n = 1, BAR_COUNT do
@@ -1344,16 +2048,88 @@ function exportLayout()
   modules.game_textmessage.displayStatusMessage(tr('HUD layout copied to the clipboard.'))
 end
 
+-- sharing by file: every saved layout is one .json file in this folder. Players send that file to others, who
+-- drop it in their own folder; it then shows under Load (checked and cleaned like a pasted layout)
+function openLayoutFolder()
+  if not g_resources.directoryExists(LAYOUT_DIR) then g_resources.makeDir(LAYOUT_DIR) end
+  local dir = g_resources.getWriteDir() .. LAYOUT_DIR:sub(2)
+  g_platform.openDir(dir)
+  modules.game_textmessage.displayStatusMessage(tr('Send a layout file to share it; put one you got here, then pick it under Load.'))
+end
+
 function importLayout()
   loadState(decodeState(g_window.getClipboardText()), tr('HUD layout pasted from the clipboard.'))
 end
 
--- back to the default HUD: default places and the default set of action bars
+-- The default HUD (default_layout.json, made with "Layouts > Save as" and trimmed): the right column (minimap,
+-- health, inventory, skills), VIP list and buttons top left, battle list top right, the Bags window bottom right
+-- with the potion belt beside it, bars 1-2 at the bottom and bar 4 upright on the left. Parts it does not name
+-- take the computed default places.
+local DEFAULT_LAYOUT = '/modules/game_hudlayout/default_layout.json'
+function defaultLayoutState()
+  if not g_resources.fileExists(DEFAULT_LAYOUT) then return {} end
+  return decodeState(g_resources.readFileContents(DEFAULT_LAYOUT)) or {}
+end
+
+-- back to the default HUD: default places and the default set of action bars; the player's options stay
 function reset()
   beginChange()
+  local state = defaultLayoutState()
   local options = copy(getProfileData('options')) or {}
   options.topBar, options.topHealtManaBar = true, true
-  applyState({ options = options })
+  state.options = options
+  applyState(state)
+end
+
+-- settings a part offers in its editor menu (element.options = { { key, title, choices = { { value, text } },
+-- default } }); the part applies them in element.applyOptions
+function getPartOption(id, key, default)
+  local parts = getProfileData('parts')
+  local o = type(parts) == 'table' and parts[id]
+  local value = type(o) == 'table' and o[key]
+  if value == nil then return default end
+  return value
+end
+
+function setPartOption(id, key, value)
+  beginChange()
+  local parts = copy(getProfileData('parts')) or {}
+  parts[id] = parts[id] or {}
+  parts[id][key] = value
+  setProfileData('parts', parts)
+  applyPartOptions()
+end
+
+function applyPartOptions()
+  for _, element in ipairs(allElements()) do
+    if element.applyOptions then pcall(element.applyOptions) end
+  end
+end
+
+-- "Open with this layout" (window menu in the editor): these windows open whenever the layout is put in
+-- place (a new profile, Reset, a loaded layout). Windows with a top menu button open through their module,
+-- so the button lights up too.
+local WINDOW_MODULES = { vipWindow = 'game_viplist', skillWindow = 'game_skills', bagsWindow = 'game_bags',
+                         battleWindow = 'game_battle', minimapWindow = 'game_minimap', inventoryWindow = 'game_inventory',
+                         healthInfoWindow = 'game_healthinfo' }
+function openLayoutWindows()
+  if not g_game.isOnline() then return end
+  local open = getProfileData('open')
+  if type(open) ~= 'table' then return end
+  for key in pairs(open) do
+    local window = rootWidget:recursiveGetChildById(key)
+    if window and not window:isVisible() then
+      local module = modules[WINDOW_MODULES[key] or '']
+      if module and module.toggle then module.toggle() elseif window.open then window:open() end
+    end
+  end
+end
+
+function setOpenWithLayout(key, on)
+  beginChange()
+  local open = copy(getProfileData('open')) or {}
+  open[key] = on or nil
+  setProfileData('open', open)
 end
 
 function undo()
@@ -1509,7 +2285,187 @@ end
 
 local function selectFrame(frame)
   for _, f in ipairs(frames) do f:setChecked(f == frame) end
-  selectedTarget = frame and frame.target or nil
+  local target = frame and frame.target or nil
+  local changed = target ~= selectedTarget
+  selectedTarget = target
+  -- the selected part shows its edge handles
+  if changed then addEvent(refreshFrames) end
+end
+
+-- edge links in the editor: click an edge handle, then the edge it should stick to --------------
+
+local linking = nil        -- { key, edge } while the editor waits for the edge to link to
+local screenHandles = {}
+local EDGE_NAMES = { left = 'left edge', right = 'right edge', top = 'top edge', bottom = 'bottom edge' }
+
+local function linkName(key)
+  if key == 'screen' then return tr('the screen') end
+  local widget, element = linkTarget(key)
+  if element then return tr(element.name) end
+  if widget and widget.getText and widget:getText() ~= '' then return widget:getText() end
+  return key
+end
+
+local function edgeText(key, edge)
+  return tr('the %s of %s', tr(EDGE_NAMES[edge]), linkName(key))
+end
+
+local function setLink(key, edge, link)
+  beginChange()
+  local links = copy(getLinks()) or {}
+  links[key] = links[key] or {}
+  links[key][edge] = link
+  if not next(links[key]) then links[key] = nil end
+  setProfileData('links', links)
+  checkOverlaps()
+  scheduleEvent(refreshFrames, 150)
+end
+
+function removeLinks(key)
+  beginChange()
+  local links = copy(getLinks()) or {}
+  links[key] = nil
+  setProfileData('links', links)
+  checkOverlaps()
+  scheduleEvent(refreshFrames, 150)
+end
+
+local function onHandleClick(key, edge)
+  local status = modules.game_textmessage.displayStatusMessage
+  if linking then
+    local from = linking
+    linking = nil
+    if from.key ~= key and LINK_EDGES[from.edge] == LINK_EDGES[edge] then
+      setLink(from.key, from.edge, { to = key, edge = edge })
+      status(tr('Linked %s to %s.', edgeText(from.key, from.edge), edgeText(key, edge)))
+    else
+      addEvent(refreshFrames)
+    end
+    return
+  end
+  local l = getLinks()[key]
+  if l and l[edge] then
+    setLink(key, edge, nil)
+    status(tr('Removed the link of %s.', edgeText(key, edge)))
+    return
+  end
+  linking = { key = key, edge = edge }
+  status(tr('Now click the edge to link %s to: of a part, a window or the screen (Esc cancels).', edgeText(key, edge)))
+  addEvent(refreshFrames)
+end
+
+function cancelLinking()
+  if not linking then return false end
+  linking = nil
+  refreshFrames()
+  return true
+end
+
+-- the space a link keeps between facing edges
+function showGapMenu(key, edge, link, mousePos)
+  local menu = g_ui.createWidget('PopupMenu')
+  menu:setGameMenu(true)
+  local current = tonumber(link.gap) or LINK_GAP
+  for _, gap in ipairs({ 0, 2, 6, 10, 16, 24, 32 }) do
+    menu:addOption(menuCheck(current == gap, tr('Gap: %d px', gap)), function()
+      setLink(key, edge, { to = link.to, edge = link.edge, gap = gap ~= LINK_GAP and gap or nil })
+    end)
+  end
+  menu:addSeparator()
+  menu:addOption(tr('Remove the link'), function() setLink(key, edge, nil) end)
+  menu:display(mousePos)
+end
+
+-- a handle in the middle of an edge (inside the part, so all of it can be clicked)
+local linkHandles = {}
+local function makeHandle(frame, key, edge)
+  -- in the edit layer above every frame (a neighbour's frame never covers it), centred on the edge
+  local vertical = edge == 'left' or edge == 'right'
+  local layer = frame:getParent()
+  if not frame:getId() or frame:getId() == '' or not frame:getId():find('^hudFrame') then
+    frame:setId('hudFrame' .. tostring(#frames + 1) .. '_' .. tostring(math.random(100000)))
+  end
+  local handle = g_ui.createWidget(vertical and 'HudLinkHandleV' or 'HudLinkHandleH', layer)
+  local id = frame:getId()
+  if vertical then
+    local side = edge == 'left' and AnchorLeft or AnchorRight
+    handle:addAnchor(AnchorHorizontalCenter, id, side)
+    handle:addAnchor(AnchorVerticalCenter, id, AnchorVerticalCenter)
+    -- the screen's edges: just inside it
+    if key == 'screen' then
+      if edge == 'left' then handle:setMarginLeft(5) else handle:setMarginRight(5) end
+    end
+  else
+    local side = edge == 'top' and AnchorTop or AnchorBottom
+    handle:addAnchor(AnchorVerticalCenter, id, side)
+    handle:addAnchor(AnchorHorizontalCenter, id, AnchorHorizontalCenter)
+    if key == 'screen' then
+      if edge == 'top' then handle:setMarginTop(5) else handle:setMarginBottom(5) end
+    end
+  end
+  table.insert(linkHandles, handle)
+  handle.onClick = function() onHandleClick(key, edge) return true end
+  return handle
+end
+
+local function addLinkHandles(frame, key)
+  local links = (key ~= 'screen' and getLinks()[key]) or {}
+  local widget, element = linkTarget(key)
+  local own = widget and linkableEdges(widget, element) or {}
+  for edge, axis in pairs(LINK_EDGES) do
+    local link = links[edge]
+    local isSource = linking and linking.key == key and linking.edge == edge
+    local isChoice = linking and linking.key ~= key and LINK_EDGES[linking.edge] == axis
+    local show = link or isSource or isChoice or (not linking and frame.target == selectedTarget and own[edge])
+    if show then
+      local handle = makeHandle(frame, key, edge)
+      handle:setOn(link ~= nil or isSource)
+      if isChoice then
+        handle:setTooltip(tr('Link to %s', edgeText(key, edge)))
+      elseif isSource then
+        handle:setTooltip(tr('Click again to cancel'))
+      elseif link then
+        handle:setTooltip(tr('Linked to %s (gap %d px).\nClick to remove the link, right-click to set the gap.',
+          edgeText(link.to, link.edge), tonumber(link.gap) or LINK_GAP))
+      else
+        handle:setTooltip(tr('Link this edge: click here, then click the edge it should stick to.\nBoth opposite edges linked: it stretches between them.'))
+      end
+      if link then
+        handle.onMouseRelease = function(self, mousePos, button)
+          if button ~= MouseRightButton then return false end
+          showGapMenu(key, edge, link, mousePos)
+          return true
+        end
+        -- the linked edge is drawn in gold
+        local line = g_ui.createWidget('HudLinkEdge', frame)
+        local vertical = axis == 'x'
+        line:addAnchor(vertical and AnchorTop or AnchorLeft, 'parent', vertical and AnchorTop or AnchorLeft)
+        line:addAnchor(vertical and AnchorBottom or AnchorRight, 'parent', vertical and AnchorBottom or AnchorRight)
+        local side = ({ left = AnchorLeft, right = AnchorRight, top = AnchorTop, bottom = AnchorBottom })[edge]
+        line:addAnchor(side, 'parent', side)
+        if vertical then line:setWidth(2) else line:setHeight(2) end
+        handle:raise()
+      end
+    end
+  end
+end
+
+-- while linking, the screen's edges can be picked too
+local function makeScreenHandles()
+  for _, h in ipairs(screenHandles) do h:destroy() end
+  screenHandles = {}
+  if not linking or not editLayer then return end
+  local holder = g_ui.createWidget('UIWidget', editLayer)
+  holder:setPhantom(true)
+  holder:setRect(root():getRect())
+  table.insert(screenHandles, holder)
+  for edge, axis in pairs(LINK_EDGES) do
+    if axis == LINK_EDGES[linking.edge] then
+      local handle = makeHandle(holder, 'screen', edge)
+      table.insert(screenHandles, handle)
+      handle:setTooltip(tr('Link to %s', edgeText('screen', edge)))
+    end
+  end
 end
 
 local function makeFrame(target, o)
@@ -1632,6 +2588,7 @@ local function makeFrame(target, o)
   frame.narrow = narrow
   frame.topInset = narrow and (#list * 18 + 2) or 0
   if target == selectedTarget then frame:setChecked(true) end
+  if o.linkKey then addLinkHandles(frame, o.linkKey) end
   table.insert(frames, frame)
   return frame
 end
@@ -1699,6 +2656,10 @@ local function destroyFrames()
     f:destroy()
   end
   frames = {}
+  for _, h in ipairs(screenHandles) do h:destroy() end
+  screenHandles = {}
+  for _, h in ipairs(linkHandles) do if not h:isDestroyed() then h:destroy() end end
+  linkHandles = {}
 end
 
 local function partMenu(element)
@@ -1706,6 +2667,10 @@ local function partMenu(element)
     local pinned = isPinned(element.id)
     menu:addOption(pinned and tr('Unpin') or tr('Pin in place'), function() setPinned(element.id, not pinned) end)
     menu:addOption(tr('Back to the default place'), function() resetPart(element.id) end, nil, pinned)
+    if hasLinks(element.id) then
+      menu:addOption(tr('Remove its edge links'), function() removeLinks(element.id) end)
+    end
+    if element.w or element.h then addMaxSizeOptions(menu, element.id) end
     for _, action in ipairs(element.actions or {}) do
       menu:addOption(action.tooltip or action.text, action.onClick)
     end
@@ -1717,9 +2682,31 @@ local function partMenu(element)
         menu:addOption(menuCheck(size == s, text), function() setBarSize(element.bar, s) end)
       end
     end
+    for _, option in ipairs(element.options or {}) do
+      menu:addSeparator()
+      local current = getPartOption(element.id, option.key, option.default)
+      for _, choice in ipairs(option.choices) do
+        menu:addOption(menuCheck(current == choice[1], tr(option.title) .. ': ' .. tr(choice[2])),
+          function() setPartOption(element.id, option.key, choice[1]) end)
+      end
+    end
     if canHide(element) and not element.actions then
       menu:addSeparator()
       menu:addOption(tr('Hide'), function() setPartShown(element.id, false) end)
+    end
+  end
+end
+
+-- "Max width" / "Max height": how far a linked part or window may stretch
+local MAX_CHOICES = { w = { 0, 240, 300, 330, 400, 500, 640 }, h = { 0, 200, 300, 400, 520, 640, 800 } }
+function addMaxSizeOptions(menu, key)
+  local m = getMaxSize(key)
+  menu:addSeparator()
+  for _, axis in ipairs({ 'w', 'h' }) do
+    local label = axis == 'w' and tr('Max width') or tr('Max height')
+    for _, v in ipairs(MAX_CHOICES[axis]) do
+      local text = v == 0 and (label .. ': ' .. tr('none')) or (label .. ': ' .. v .. ' px')
+      menu:addOption(menuCheck((m[axis] or 0) == v, text), function() setMaxSize(key, axis, v > 0 and v or nil) end)
     end
   end
 end
@@ -1731,6 +2718,27 @@ local function windowMenu(window)
       if locked then window:unlock() else window:lock() end
       refreshFrames()
     end)
+    if hasLinks(windowKey(window)) then
+      menu:addOption(tr('Remove its edge links'), function() removeLinks(windowKey(window)) end)
+    end
+    local key = windowKey(window)
+    local open = getProfileData('open')
+    local isOpen = type(open) == 'table' and open[key] == true
+    menu:addOption(menuCheck(isOpen, tr('Open with this layout')), function() setOpenWithLayout(key, not isOpen) end)
+    addMaxSizeOptions(menu, key)
+    -- windows that show a set number of rows (the Bags slots)
+    if window.onHudSlotRows then
+      menu:addSeparator()
+      local current = window.hudSlotRows
+      for _, rows in ipairs({ 0, 4, 6, 8, 10, 12, 16 }) do
+        local text = rows == 0 and tr('All slot rows') or tr('%d slot rows', rows)
+        menu:addOption(menuCheck((current or 0) == rows, text), function()
+          beginChange()
+          window.onHudSlotRows(rows > 0 and rows or nil)
+          scheduleEvent(function() onWindowMoved(window) refreshFrames() end, 150)
+        end)
+      end
+    end
     menu:addSeparator()
     menu:addOption(tr('Close window'), function()
       window:close()
@@ -1750,8 +2758,13 @@ function refreshFrames()
     if isUsable(widget) then
       makeFrame(widget, { name = element.name, w = element.w, h = element.h, minW = element.minW, minH = element.minH,
         bar = element.bar, shortName = element.shortName or (element.bar and tostring(element.bar)),
-        pinned = isPinned(element.id), actions = element.actions, menu = partMenu(element),
-        onDone = function(w) savePart(element, w) end })
+        pinned = isPinned(element.id), actions = element.actions, menu = partMenu(element), linkKey = element.id,
+        onDone = function(w)
+          savePart(element, w)
+          -- its links (and the parts linked to it) put it right again
+          checkOverlaps()
+          scheduleEvent(function() for _, f in ipairs(frames) do if not f:isDestroyed() then syncFrame(f) end end end, 120)
+        end })
     end
   end
   -- free mini-windows: pinned is the lock of the window
@@ -1761,14 +2774,18 @@ function refreshFrames()
     -- mini-windows keep their width (except chat windows)
     makeFrame(child, { name = name, w = child.hudResizeWidth == true, h = child:isResizeable(), minW = 180, minH = 60,
       pinned = child:getSettings('locked') == true, menu = windowMenu(child),
+      linkKey = isLinkable(child) and windowKey(child) or nil,
       onStart = function(w) onWindowDragStart(w) end,
       onDone = function(w)
         onWindowMoved(w)
+        checkOverlaps()
         if w.onHudResized then w.onHudResized() end
         -- windows stacked below moved along
-        addEvent(function() for _, f in ipairs(frames) do if not f:isDestroyed() then syncFrame(f) end end end)
+        scheduleEvent(function() for _, f in ipairs(frames) do if not f:isDestroyed() then syncFrame(f) end end end, 120)
       end })
   end
+  makeScreenHandles()
+  for _, h in ipairs(linkHandles) do h:raise() end
   -- names again now that every frame exists, so they can avoid each other
   for _, f in ipairs(frames) do f.labelRect = nil end
   for _, f in ipairs(frames) do placeLabel(f) end
@@ -1863,6 +2880,7 @@ function showLayoutsMenu(widget)
   menu:addSeparator()
   menu:addOption(tr('Copy to clipboard (share)'), exportLayout)
   menu:addOption(tr('Paste from clipboard'), importLayout)
+  menu:addOption(tr('Open layouts folder (share files)'), openLayoutFolder)
   menu:addSeparator()
   menu:addOption(tr('Default layout'), reset)
   menu:display({ x = widget:getX(), y = widget:getY() + widget:getHeight() })
@@ -1920,14 +2938,21 @@ function setEditMode(enabled)
       g_keyboard.bindKeyDown('Shift+' .. key, function() return true end, editLayer)
     end
     g_keyboard.bindKeyDown('Ctrl+Z', function() undo() return true end, editLayer)
-    g_keyboard.bindKeyDown('Escape', function() setEditMode(false) return true end, editLayer)
+    g_keyboard.bindKeyDown('Escape', function()
+      if not cancelLinking() then setEditMode(false) end
+      return true
+    end, editLayer)
     editLayer:focus()
+    -- the editor shows exactly what the game shows, so leaving it moves nothing
+    resolveOverlaps()
     refreshFrames()
   else
     if not editLayer then return end
+    linking = nil
     destroyFrames()
     editLayer:destroy()
     editLayer = nil
+    checkOverlaps()
     history = {}
     editStart = nil
     selectedTarget = nil

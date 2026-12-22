@@ -183,6 +183,12 @@ function onContainerOpen(container, previousContainer)
   local hud = modules.game_hudlayout and modules.game_hudlayout.isActive and modules.game_hudlayout.isActive()
   container.isLoot = hud and isGroundContainer(container, previousContainer) or nil
   containerWindow.hudKey = container.isLoot and 'lootWindow' or nil
+  -- the bag in the backpack slot (potions, runes, ammo) keeps one place, whatever its container number
+  local backItem = g_game.getLocalPlayer() and g_game.getLocalPlayer():getInventoryItem(InventorySlotBack)
+  local bagItem = container:getContainerItem()
+  if not container.isLoot and backItem and bagItem and not container:hasParent() and backItem:getId() == bagItem:getId() then
+    containerWindow.hudKey = 'consumableBag'
+  end
   if gameStart + 1000 < g_clock.millis() then
     containerWindow:clearSettings()
   end

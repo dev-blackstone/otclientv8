@@ -1,0 +1,231 @@
+{
+  "bars": {
+    "1": {
+      "on": true
+    },
+    "10": {
+      "on": false
+    },
+    "2": {
+      "on": true
+    },
+    "3": {
+      "on": false
+    },
+    "4": {
+      "on": true,
+      "size": 36
+    },
+    "5": {
+      "on": true,
+      "size": 36,
+      "vertical": true
+    },
+    "6": {
+      "on": false
+    },
+    "7": {
+      "on": false
+    },
+    "8": {
+      "on": false
+    },
+    "9": {
+      "on": false
+    }
+  },
+  "layout": {
+    "actionbar.4": {
+      "ax": "left",
+      "ay": "middle",
+      "h": 538,
+      "w": 37,
+      "x": 9,
+      "y": -232
+    },
+    "cooldownHudStrip": {
+      "ax": "right",
+      "ay": "top",
+      "h": 76,
+      "w": 196,
+      "x": 209,
+      "y": 12
+    },
+    "fpsBox": {
+      "ax": "left",
+      "ay": "top",
+      "h": 34,
+      "w": 78,
+      "x": 208,
+      "y": 9
+    },
+    "statusMessageBox": {
+      "ax": "center",
+      "ay": "bottom",
+      "h": 30,
+      "w": 440,
+      "x": -220,
+      "y": 127
+    },
+    "actionbar.5": {
+      "ax": "left",
+      "ay": "middle",
+      "h": 538,
+      "w": 37,
+      "x": 48,
+      "y": -232
+    },
+    "gameBottomPanel": {
+      "ax": "left",
+      "ay": "bottom",
+      "x": 8,
+      "y": 8,
+      "w": 330,
+      "h": 140
+    }
+  },
+  "options": {
+    "hudOpacity": 80,
+    "topBar": true,
+    "topHealtManaBar": true
+  },
+  "windows": {
+    "bagsWindow": {
+      "ax": "right",
+      "ay": "bottom",
+      "h": 516,
+      "w": 216,
+      "x": 240,
+      "y": 8,
+      "rows": 10
+    },
+    "battleWindow": {
+      "ax": "right",
+      "ay": "top",
+      "h": 166,
+      "w": 192,
+      "x": 456,
+      "y": 11
+    },
+    "buttons": {
+      "ax": "left",
+      "ay": "top",
+      "h": 48,
+      "w": 192,
+      "x": 9,
+      "y": 9
+    },
+    "consumableBag": {
+      "ax": "right",
+      "ay": "bottom",
+      "h": 87,
+      "w": 190,
+      "x": 458,
+      "y": 8
+    },
+    "healthInfoWindow": {
+      "ax": "right",
+      "ay": "top",
+      "h": 38,
+      "under": "minimapWindow",
+      "w": 192,
+      "x": 3,
+      "y": 149
+    },
+    "inventoryWindow": {
+      "ax": "right",
+      "ay": "top",
+      "h": 178,
+      "under": "healthInfoWindow",
+      "w": 190,
+      "x": 5,
+      "y": 186
+    },
+    "minimapWindow": {
+      "ax": "right",
+      "ay": "top",
+      "h": 150,
+      "w": 192,
+      "x": 3,
+      "y": 0
+    },
+    "skillWindow": {
+      "ax": "right",
+      "ay": "middle",
+      "h": 480,
+      "under": "inventoryWindow",
+      "w": 190,
+      "x": 5,
+      "y": -141
+    },
+    "vipWindow": {
+      "ax": "left",
+      "ay": "top",
+      "h": 130,
+      "w": 192,
+      "x": 9,
+      "y": 64
+    }
+  },
+  "links": {
+    "bagsWindow": {
+      "left": {
+        "to": "actionbar.1",
+        "edge": "right"
+      },
+      "right": {
+        "to": "inventoryWindow",
+        "edge": "left"
+      },
+      "bottom": {
+        "to": "screen",
+        "edge": "bottom",
+        "gap": 8
+      }
+    },
+    "actionbar.4": {
+      "bottom": {
+        "to": "gameBottomPanel",
+        "edge": "top",
+        "gap": 16
+      },
+      "top": {
+        "to": "vipWindow",
+        "edge": "bottom"
+      }
+    },
+    "actionbar.5": {
+      "top": {
+        "to": "vipWindow",
+        "edge": "bottom"
+      },
+      "bottom": {
+        "to": "gameBottomPanel",
+        "edge": "top",
+        "gap": 16
+      }
+    },
+    "statusMessageBox": {
+      "left": {
+        "to": "actionbar.1",
+        "edge": "left"
+      },
+      "right": {
+        "to": "actionbar.1",
+        "edge": "right"
+      }
+    }
+  },
+  "open": {
+    "vipWindow": true,
+    "skillWindow": true,
+    "bagsWindow": true,
+    "battleWindow": true
+  },
+  "maxSize": {
+    "bagsWindow": {
+      "w": 330,
+      "h": 520
+    }
+  }
+}
