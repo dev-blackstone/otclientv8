@@ -284,7 +284,11 @@ function showBackSlotHint(slotWidget, show)
     hint:setItem(show and Item.create(BACK_HINT_ITEM, 1) or nil)
     hint:setVisible(show)
   end
-  slotWidget:setTooltip(show and tr('Backpack slot: only a potion, rune or ammo bag goes here.\nYour backpacks sit in your bag rack: open the Bags window (Alt+B).') or nil)
+  if show then
+    slotWidget:setTooltip(tr('Backpack slot: only a potion, rune or ammo bag goes here.\nYour backpacks sit in your bag rack: open the Bags window (Alt+B).'))
+  else
+    UIItem.onItemChange(slotWidget)   -- the bag's own tooltip, as on every other slot
+  end
 end
 
 function onBlessingsChange(player, blessings, oldBlessings)
