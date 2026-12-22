@@ -145,12 +145,30 @@ local function enterHud()
   statusBox:show()
   if label:getParent() ~= statusBox then
     label:setParent(statusBox)
-    label:breakAnchors()
-    label:addAnchor(AnchorBottom, 'parent', AnchorBottom)
-    label:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-    label:addAnchor(AnchorRight, 'parent', AnchorRight)
-    label:setMarginBottom(0)
   end
+  alignStatus()
+end
+
+-- the box's alignment (HUD editor, right-click the part): by default the text sits at the bottom of the box
+-- and long messages wrap onto more lines upward
+function alignStatus()
+  local label = statusBox and statusBox:recursiveGetChildById('statusLabel')
+  if not label or label:getParent() ~= statusBox then return end
+  local hud = modules.game_hudlayout
+  local valign = hud and hud.getPartOption and hud.getPartOption('statusMessageBox', 'valign', 'bottom') or 'bottom'
+  local halign = hud and hud.getPartOption and hud.getPartOption('statusMessageBox', 'halign', 'center') or 'center'
+  label:breakAnchors()
+  label:setMarginBottom(0)
+  label:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+  label:addAnchor(AnchorRight, 'parent', AnchorRight)
+  if valign == 'top' then
+    label:addAnchor(AnchorTop, 'parent', AnchorTop)
+  elseif valign == 'middle' then
+    label:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
+  else
+    label:addAnchor(AnchorBottom, 'parent', AnchorBottom)
+  end
+  label:setTextAlign(({ left = AlignLeft, right = AlignRight })[halign] or AlignCenter)
 end
 
 local function leaveHud()
@@ -171,6 +189,15 @@ function registerHud()
   modules.game_hudlayout.registerElement({
     id = 'statusMessageBox', name = 'Status messages', shortName = 'Status',
     get = function() return statusBox end,
+    -- resizable: a narrow box wraps long messages onto more lines
+    w = true, h = true, minW = 100, minH = 14, keepPlace = true,
+    options = {
+      { key = 'valign', title = 'Lines', default = 'bottom',
+        choices = { { 'bottom', 'at the bottom, growing upward' }, { 'top', 'at the top, growing downward' }, { 'middle', 'in the middle' } } },
+      { key = 'halign', title = 'Text', default = 'center',
+        choices = { { 'left', 'left' }, { 'center', 'centered' }, { 'right', 'right' } } },
+    },
+    applyOptions = alignStatus,
     activate = enterHud,
     restore = leaveHud,
     -- default: centred over the map, just above the bars at the bottom
