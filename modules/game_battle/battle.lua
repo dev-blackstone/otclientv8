@@ -363,6 +363,12 @@ function checkCreatures()
   battlePanel:getLayout():update()
 end
 
+-- a summon of any player; what a monster summons stays a monster
+function isSummon(creature)
+  local creatureType = creature:getType()
+  return creatureType == CreatureTypeSummonOwn or creatureType == CreatureTypeSummonOther
+end
+
 function doCreatureFitFilters(creature)
   if creature:isLocalPlayer() then
     return false
@@ -380,6 +386,7 @@ function doCreatureFitFilters(creature)
   local hidePlayers = filterPanel.buttons.hidePlayers:isChecked()
   local hideNPCs = filterPanel.buttons.hideNPCs:isChecked()
   local hideMonsters = filterPanel.buttons.hideMonsters:isChecked()
+  local hideSummons = filterPanel.buttons.hideSummons:isChecked()
   local hideSkulls = filterPanel.buttons.hideSkulls:isChecked()
   local hideParty = filterPanel.buttons.hideParty:isChecked()
 
@@ -388,6 +395,8 @@ function doCreatureFitFilters(creature)
   elseif hideNPCs and creature:isNpc() then
     return false
   elseif hideMonsters and creature:isMonster() then
+    return false
+  elseif hideSummons and isSummon(creature) then
     return false
   elseif hideSkulls and creature:isPlayer() and creature:getSkull() == SkullNone then
     return false
