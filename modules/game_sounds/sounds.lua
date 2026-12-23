@@ -69,6 +69,13 @@ function setGroupOn(id, on)
   g_settings.setNode("soundGroupsOff", groupsOff)
 end
 
+-- every group back to its default (Options > Reset all settings)
+function resetGroups()
+  groupsOff = {}
+  g_settings.setNode("soundGroupsOff", groupsOff)
+  buildGroupOptions()
+end
+
 -- the group of a sound when sounds.json does not name one
 local function defaultGroup(file)
   if file:find("^combat/hit") then return "weaponHits" end
@@ -88,7 +95,7 @@ local DEFAULTS = {
   enableDamageSound = true, damageSoundVolume = 80,
   enableInterfaceSound = true, interfaceSoundVolume = 70,
   enableWorkSound = true, workSoundVolume = 70,
-  enableBattleMusic = true, muteInBackground = false, botSoundVolume = 100,
+  enableBattleMusic = true, muteInBackground = false,
 }
 
 local config = { effects = {}, missiles = {}, events = {} }
@@ -320,6 +327,7 @@ local function playEntry(entry, pos)
     return nil
   end
   lastPlayed[file] = now
+  entry.lastPlayed = now
   if entry.pitch > 0 then
     source:setPitch(1 + (math.random() * 2 - 1) * entry.pitch)
   end
@@ -327,7 +335,6 @@ local function playEntry(entry, pos)
   local angle = math.max(-1, math.min(1, dx / 8)) * 1.1
   source:setSpatialPosition(math.sin(angle), 0, -math.cos(angle))
   table.insert(voices, source)
-  entry.lastPlayed = now
   return source
 end
 
@@ -619,8 +626,6 @@ local function applyGains()
   if not g_sounds then
     return
   end
-  local master = (opt("enableAudio") and not mutedByFocus) and opt("masterVolume") / 100 or 0
-  g_sounds.getChannel(SoundChannels.Bot):setGain(master * opt("botSoundVolume") / 100)
   updateMusic()
 end
 

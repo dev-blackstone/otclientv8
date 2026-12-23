@@ -53,7 +53,8 @@ OptionPanel
     margin-top: 12
     id: optimizationLevelLabel
     !text: tr("Optimization level")
-    
+    !tooltip: tr("High and Maximum may cause visual defects")
+
   ComboBox
     id: optimizationLevel
     margin-top: 3
@@ -69,12 +70,8 @@ OptionPanel
       self:addOption("Maximum")
       
   Label
-    !text: tr('High/Maximum optimization level may cause visual defects.')
-    margin-top: 5
-
-  Label
     id: backgroundFrameRateLabel
-    !text: tr('Game framerate limit: %s', 'max')
+    !text: tr('Frame rate limit: %s', 'max')
     margin-top: 12
     @onSetup: |
       local value = modules.client_options.getOption('backgroundFrameRate')
@@ -82,7 +79,7 @@ OptionPanel
       if value <= 0 or value >= 201 then
         text = 'max'
       end
-      self:setText(tr('Game framerate limit: %s', text))
+      self:setText(tr('Frame rate limit: %s', text))
 
   OptionScrollbar
     id: backgroundFrameRate
@@ -105,9 +102,11 @@ OptionPanel
   
   Label
     id: tips
+    margin-top: 12
     text-auto-resize: true
     text-align: left
     text-wrap: true
-    !text: tr("If you have FPS issues:\n- Use OpenGL version (_gl)\n- Disable vertical synchronization\n- Set higher optimization level\n- Lower screen resolution")
+    color: #a39c91
+    !text: tr("Low frame rate? Turn off VSync, raise the optimization level, use a smaller window or start the OpenGL version (_gl).")
     $mobile:
       visible: false

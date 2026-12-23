@@ -36,8 +36,8 @@ MainWindow
   $mobile:
     size: 685 530
 
-  @onEnter: modules.client_options.hide()
-  @onEscape: modules.client_options.hide()
+  @onEnter: modules.client_options.okButton()
+  @onEscape: modules.client_options.cancelButton()
 
   OptionsTabBarVertical
     id: optionsTabBar
@@ -53,6 +53,16 @@ MainWindow
     anchors.left: parent.left
     anchors.right: parent.right
     margin-top: 12
+
+  SmallButton
+    id: resetAll
+    !text: tr('Reset all settings')
+    !tooltip: tr('Puts every setting back to its default. You choose whether your HUD layout is reset too.')
+    anchors.top: separator.bottom
+    anchors.left: parent.left
+    width: 110
+    margin-top: 12
+    @onClick: modules.client_options.askResetAll()
 
   SmallButton
     !text: tr('Cancel')

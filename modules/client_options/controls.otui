@@ -13,16 +13,16 @@ OptionPanel
   OptionCheckBox
     id: dash
     !text: tr('Enable fast walking (DASH)')
-    !tooltip: tr('Allows to execute next move without server confirmation of previous one')
+    !tooltip: tr('Starts the next step before the server has confirmed the last one')
 
   OptionCheckBox
     id: smartWalk
     !text: tr('Enable smart walking')
-    !tooltip: tr('Will detect when to use diagonal step based on the\nkeys you are pressing')
+    !tooltip: tr('Walks diagonally when you press two direction keys at once')
 
   Label
     id: hotkeyDelayLabel
-    !tooltip: tr('Give you some time to make a turn while walking if you press many keys simultaneously')
+    !tooltip: tr('Gives you some time to turn while walking when you press several keys at once')
     @onSetup: |
       local value = modules.client_options.getOption('hotkeyDelay')
       self:setText(tr('Hotkey delay: %s ms', value))
@@ -34,10 +34,10 @@ OptionPanel
 
   Label
     id: actionbarWidgetDelayLabel
-    !tooltip: tr('Time between execution of the same actionbar widget')
+    !tooltip: tr('Time before the same action button can be used again')
     @onSetup: |
       local value = modules.client_options.getOption('actionbarWidgetDelay')
-      self:setText(tr('Actionbar widget delay: %s ms', value))
+      self:setText(tr('Action button delay: %s ms', value))
 
   OptionScrollbar
     id: actionbarWidgetDelay
@@ -83,8 +83,8 @@ OptionPanel
     $mobile:
       visible: false
     @onSetup: |
-      local value = modules.client_options.getOption('walkTurnDelay')
-      self:setText(tr('Walk delay after ctrl turn: %s ms', value))
+      local value = modules.client_options.getOption('walkCtrlTurnDelay')
+      self:setText(tr('Walk delay after Ctrl turn: %s ms', value))
 
   OptionScrollbar
     id: walkCtrlTurnDelay

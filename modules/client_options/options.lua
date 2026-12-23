@@ -39,7 +39,6 @@ local defaultOptions = {
   interfaceSoundVolume = 70,
   enableWorkSound = true,
   workSoundVolume = 70,
-  botSoundVolume = 100,
   muteInBackground = false,
   enableLights = false,
   floorFading = 500,
@@ -58,7 +57,6 @@ local defaultOptions = {
   topHealtManaBar = true,
   displayText = true,
   dontStretchShrink = false,
-  turnDelay = 30,
   hotkeyDelay = 200,
   actionbarWidgetDelay = 200,
 
@@ -575,14 +573,14 @@ end
 local HUD_SCALES = { false, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5 }
 local appliedHudScale = 1.0
 
+function getHudScale(index)
+  local size = g_window.getSize()
   local fixed = HUD_SCALES[index or options.hudScale or 1]
   if fixed then
     -- never so large that this options window (685 x 530) no longer fits: the choice could not be undone
     local most = math.floor(math.min(size.width / 700, size.height / 540) * 4) / 4
     return math.max(1.0, math.min(fixed, most))
   end
-function getHudScale(index)
-  local size = g_window.getSize()
   return math.max(1.0, math.min(3.0, math.floor(size.height / 900 * 4) / 4))
 end
 
@@ -597,10 +595,10 @@ function applyHudScale()
     g_app.scale(scale)
     -- the engine resizes the interface a moment later; then the HUD layout places everything once
     scheduleEvent(function()
-      -- the window may have changed its size meanwhile
-      onHudScaleResize()
       scaleSettling = false
       if modules.game_hudlayout and modules.game_hudlayout.onRootResize then modules.game_hudlayout.onRootResize() end
+      -- the window may have changed its size meanwhile
+      onHudScaleResize()
     end, 150)
   end
 end
@@ -636,7 +634,6 @@ SOUND_OPTIONS = {
   damageSoundVolume = "Damage volume: %d",
   interfaceSoundVolume = "Interface volume: %d",
   workSoundVolume = "Crafting and gathering volume: %d",
-  botSoundVolume = "Bot sound volume: %d",
   enableAreaMusic = false,
   enableAmbientSound = false,
   enableBattleMusic = false,
@@ -647,6 +644,23 @@ SOUND_OPTIONS = {
   enableWorkSound = false,
   muteInBackground = false,
 }
+
+-- only the options of the chosen view (classic or HUD) are shown
+function showViewOptions(classic)
+  if g_app.isMobile() then return end
+  gameWindowPanel:getChildById("sidePanels"):setVisible(classic)
+  for _, id in ipairs({ "hudOpacityLabel", "hudOpacity", "hudLocked", "editHudLayout", "cacheMap" }) do
+    gameWindowPanel:getChildById(id):setVisible(not classic)
+  end
+  hudPanel:getChildById("topBar"):setVisible(classic)
+  -- the HUD view has ten bars that can stand anywhere
+  local labels = classic and { "Bottom action bars:", "Left action bars:", "Right action bars:" }
+    or { "Action bars 1 to 3:", "Action bars 4 to 6:", "Action bars 7 to 10:" }
+  for i, id in ipairs({ "bottomBarsLabel", "leftBarsLabel", "rightBarsLabel" }) do
+    interfacePanel:recursiveGetChildById(id):setText(tr(labels[i]))
+  end
+  interfacePanel:recursiveGetChildById("actionbar10"):setVisible(not classic)
+end
 
 function updateValues(key, value)
   local gameMapPanel = modules.game_interface.getMapPanel()
@@ -697,12 +711,14 @@ function updateValues(key, value)
       text = "max"
       v = 0
     end
-    graphicsPanel:getChildById("backgroundFrameRateLabel"):setText(tr("Game framerate limit: %s", text))
+    graphicsPanel:getChildById("backgroundFrameRateLabel"):setText(tr("Frame rate limit: %s", text))
     g_app.setMaxFps(v)
   elseif key == "enableLights" then
     gameMapPanel:setDrawLights(value and options["ambientLight"] < 100)
     graphicsPanel:getChildById("ambientLight"):setEnabled(value)
     graphicsPanel:getChildById("ambientLightLabel"):setEnabled(value)
+  elseif key == "classicView" then
+    showViewOptions(value)
   elseif key == "hudOpacity" then
     gameWindowPanel:getChildById("hudOpacityLabel"):setText(tr("HUD opacity: %s%%", value))
     modules.game_interface.applyHudOpacity(value)
@@ -758,7 +774,7 @@ function updateValues(key, value)
   elseif key == "hotkeyDelay" then
     controlsPanel:getChildById("hotkeyDelayLabel"):setText(tr("Hotkey delay: %s ms", value))
   elseif key == "actionbarWidgetDelay" then
-    controlsPanel:getChildById("actionbarWidgetDelayLabel"):setText(tr("Actionbar widget delay: %s ms", value))
+    controlsPanel:getChildById("actionbarWidgetDelayLabel"):setText(tr("Action button delay: %s ms", value))
   elseif key == "walkFirstStepDelay" then
     controlsPanel:getChildById("walkFirstStepDelayLabel"):setText(tr("Walk delay after first step: %s ms", value))
   elseif key == "walkTurnDelay" then
@@ -768,7 +784,7 @@ function updateValues(key, value)
   elseif key == "walkTeleportDelay" then
     controlsPanel:getChildById("walkTeleportDelayLabel"):setText(tr("Walk delay after teleport: %s ms", value))
   elseif key == "walkCtrlTurnDelay" then
-    controlsPanel:getChildById("walkCtrlTurnDelayLabel"):setText(tr("Walk delay after ctrl turn: %s ms", value))
+    controlsPanel:getChildById("walkCtrlTurnDelayLabel"):setText(tr("Walk delay after Ctrl turn: %s ms", value))
   elseif key == "antialiasing" then
     g_app.setSmooth(value)
   elseif key == "floorShadow" then
@@ -782,6 +798,22 @@ function updateValues(key, value)
     local check = value ~= CHAT_MODE.ON and true or false
     if modules.game_console and modules.game_console.consoleToggleChat:isChecked() ~= check then
       modules.game_console.consoleToggleChat:setChecked(check)
+    end
+  end
+end
+
+-- shows a value in the checkbox, slider or list of an option
+local function showInWidget(widget, value)
+  local class = widget:getStyle().__class
+  if class == "UICheckBox" or widget:getStyleName() == "OptionCheckBox" then
+    widget:setChecked(value)
+  elseif class == "UIScrollBar" then
+    widget:setValue(value)
+  elseif class == "UIComboBox" then
+    if type(value) == "string" then
+      widget:setCurrentOption(value, true)
+    elseif widget.currentIndex ~= math.max(value or 1, 1) then
+      widget:setCurrentIndex(math.max(value or 1, 1), true)
     end
   end
 end
@@ -812,24 +844,7 @@ function setOption(key, value, force)
   for _, panel in pairs(optionsTabBar:getTabsPanel()) do
     local widget = panel:recursiveGetChildById(key)
     if widget then
-      if widget:getStyle().__class == "UICheckBox" then
-        widget:setChecked(value)
-      elseif widget:getStyleName() == "OptionCheckBox" then
-        widget:setChecked(value)
-      elseif widget:getStyle().__class == "UIScrollBar" then
-        widget:setValue(value)
-      elseif widget:getStyle().__class == "UIComboBox" then
-        if type(value) == "string" then
-          widget:setCurrentOption(value, true)
-          break
-        end
-        if value == nil or value < 1 then
-          value = 1
-        end
-        if widget.currentIndex ~= value then
-          widget:setCurrentIndex(value, true)
-        end
-      end
+      showInWidget(widget, value)
       break
     end
   end
@@ -991,8 +1006,12 @@ function applyButton()
 end
 
 function cancelButton()
-  toggle()
+  hide()
+  revertChanges()
+end
 
+-- takes back everything that was changed but not applied
+function revertChanges()
   if changedOptions["resetKeybinds"] then
     changedOptions["resetKeybinds"] = nil
     updateKeybinds()
@@ -1005,30 +1024,14 @@ function cancelButton()
   for key, option in pairs(changedOptions) do
     local widget = option.widget
     local value = options[key]
+    if extraOptions[key] ~= nil then value = g_extras.get(key) end
 
     updateValues(key, value)
 
     if key == "currentPreset" then
       keybindsPanel.presets.list:setCurrentOption(Keybind.currentPreset)
     elseif widget then
-      if widget:getStyle().__class == "UICheckBox" then
-        widget:setChecked(value)
-      elseif widget:getStyleName() == "OptionCheckBox" then
-        widget:setChecked(value)
-      elseif widget:getStyle().__class == "UIScrollBar" then
-        widget:setValue(value)
-      elseif widget:getStyle().__class == "UIComboBox" then
-        if type(value) == "string" then
-          widget:setCurrentOption(value, true)
-          break
-        end
-        if value == nil or value < 1 then
-          value = 1
-        end
-        if widget.currentIndex ~= value then
-          widget:setCurrentIndex(value, true)
-        end
-      end
+      showInWidget(widget, value)
     end
   end
 
@@ -1046,6 +1049,68 @@ function cancelButton()
 
   changedKeybinds = {}
   changedHotkeys = {}
+end
+
+-- reset all settings
+-- These stay: they belong to the HUD profile of the character (or say which one it uses)
+local KEPT_OPTIONS = { profile = true, hudOpacity = true, hudLocked = true, topBar = true, topHealtManaBar = true, chatMode = true }
+for n = 1, 10 do KEPT_OPTIONS["actionbar" .. n] = true end
+
+function askResetAll()
+  local box
+  local function close()
+    box:destroy()
+    show()
+  end
+  local function choose(withLayout)
+    return function()
+      box:destroy()
+      resetAll(withLayout)
+    end
+  end
+  local text = tr("Put every setting back to its default?") .. "\n\n" ..
+    tr("Your hotkeys, HUD profiles and saved HUD layouts stay.")
+  local buttons = { { text = tr("Settings only"), callback = choose(false) } }
+  local hud = modules.game_hudlayout
+  if hud and hud.isActive() then
+    text = text .. "\n" .. tr("You can also go back to the default HUD layout. Your layout is saved first,\nso you can load it again in the HUD editor under Layouts.")
+    table.insert(buttons, { text = tr("Settings and HUD layout"), callback = choose(true) })
+  end
+  table.insert(buttons, { text = tr("Cancel"), callback = close })
+  buttons.anchor = AnchorHorizontalCenter
+  hide()
+  box = displayGeneralBox(tr("Reset all settings"), text, buttons, nil, close)
+end
+
+function resetAll(withLayout)
+  local hud = modules.game_hudlayout
+  if withLayout then
+    hud.saveLayoutAs("Backup " .. os.date("%y-%m-%d %H-%M-%S")) -- names hold 24 characters
+  end
+
+  revertChanges()
+  for key, value in pairs(defaultOptions) do
+    if not KEPT_OPTIONS[key] then
+      setOption(key, value)
+    end
+  end
+  for key, value in pairs(extraOptions) do
+    setOption(key, value)
+    local widget = debugPanel and debugPanel:recursiveGetChildById(key)
+    if widget then widget:setChecked(value) end
+  end
+  if modules.game_sounds then modules.game_sounds.resetGroups() end
+
+  -- the HUD scale settles a moment later; the layout is placed at the final size
+  scheduleEvent(function()
+    if withLayout and hud.isActive() then
+      setOption("hudOpacity", defaultOptions.hudOpacity)
+      setOption("hudLocked", defaultOptions.hudLocked)
+      hud.reset()
+    end
+    g_settings.save()
+    show()
+  end, 400)
 end
 
 -- classic view

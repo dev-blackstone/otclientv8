@@ -1,6 +1,7 @@
 OptionPanel
   Label
-    text: Client user features profile
+    !text: tr('Client profile')
+    !tooltip: tr('Each profile has its own HUD layout and action bars. Every character remembers the profile it used last.')
 
   ComboBox
     id: profile
@@ -20,4 +21,4 @@ OptionPanel
 
   OptionCheckBox
     id: actionbarLock
-    !text: tr('Disable action bar hotkeys when chat mode is on')
+    !text: tr('Turn off action bar hotkeys while chat mode is on')

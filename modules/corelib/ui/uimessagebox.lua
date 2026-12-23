@@ -79,6 +79,7 @@ function UIMessageBox:addButton(text, callback)
   local buttonHolder = self:getChildById('buttonHolder')
   local button = g_ui.createWidget('MessageBoxButton', buttonHolder)
   button:setText(text)
+  button:setWidth(math.max(button:getWidth(), button:getTextSize().width + 20))
   connect(button, { onClick = callback })
   return button
 end

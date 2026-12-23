@@ -14,7 +14,7 @@ OptionPanel
 
   OptionCheckBox
     id: displayHealthOnTop
-    !text: tr('Display creature health bars above texts')
+    !text: tr('Display creature health bars above names and texts')
     $mobile:
       visible: false
 
@@ -24,17 +24,17 @@ OptionPanel
 
   OptionCheckBox
     id: displayMana
-    !text: tr('Show player mana bar')
+    !text: tr('Show mana bars')
     $mobile:
       visible: false
 
   OptionCheckBox
     id: topBar
-    !text: tr('Show customizable top status bar')
+    !text: tr('Show status bar at the top')
 
   OptionCheckBox
     id: topHealtManaBar
-    !text: tr('Show player top health and mana bar')
+    !text: tr('Show large health and mana bars')
 
   OptionCheckBox
     id: showHealthManaCircle

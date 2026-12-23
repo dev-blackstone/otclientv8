@@ -13,7 +13,7 @@ OptionPanel
       margin-top: 7
       color: #a39c91
       font: verdana-11px-monochrome
-      !text: tr("Layout (requries client restart)")
+      !text: tr("Layout (requires client restart)")
       $mobile:
         visible: false
 
@@ -31,78 +31,6 @@ OptionPanel
           end
         end
 
-  Panel
-    height: 40
-    margin-top: 3
-    
-    Label
-      width: 90
-      anchors.left: parent.left
-      anchors.top: parent.top
-      id: leftPanelsLabel
-      !text: tr("Left panels")
-
-    Label
-      width: 90
-      anchors.left: prev.right
-      anchors.top: prev.top
-      id: rightPanelsLabel
-      !text: tr("Right panels")
-
-    Label
-      width: 130
-      anchors.left: prev.right
-      anchors.top: prev.top
-      id: backpackPanelLabel
-      !text: tr("Container's panel")
-      !tooltip: tr("Open new containers in selected panel")
-
-    ComboBox
-      id: leftPanels
-      anchors.left: leftPanelsLabel.left
-      anchors.right: leftPanelsLabel.right
-      anchors.top: leftPanelsLabel.bottom
-      margin-top: 3
-      margin-right: 20
-      @onOptionChange: modules.client_options.presetOption(self, self:getId(), self.currentIndex)
-      @onSetup: |
-        self:addOption("0")
-        self:addOption("1")
-        self:addOption("2")
-        self:addOption("3")
-        self:addOption("4")
-
-    ComboBox
-      id: rightPanels
-      anchors.left: rightPanelsLabel.left
-      anchors.right: rightPanelsLabel.right
-      anchors.top: rightPanelsLabel.bottom
-      margin-top: 3
-      margin-right: 20
-      @onOptionChange: modules.client_options.presetOption(self, self:getId(), self.currentIndex)
-      @onSetup: |
-        self:addOption("1")
-        self:addOption("2")
-        self:addOption("3")
-        self:addOption("4")
-
-    ComboBox
-      id: containerPanel
-      anchors.left: backpackPanelLabel.left
-      anchors.right: backpackPanelLabel.right
-      anchors.top: backpackPanelLabel.bottom
-      margin-top: 3
-      @onOptionChange: modules.client_options.presetOption(self, self:getId(), self.currentIndex)
-      @onSetup: |
-        self:addOption("1st left panel")
-        self:addOption("2nd left panel")
-        self:addOption("3rd left panel")
-        self:addOption("4th left panel")
-        self:addOption("1st right panel")
-        self:addOption("2nd right panel")
-        self:addOption("3rd right panel")
-        self:addOption("4th right panel")
-
   FlatPanel
     margin-top: 5
     padding: 5
@@ -115,10 +43,11 @@ OptionPanel
       height: 14
       layout:
         type: horizontalBox
-      
+
       Label
+        id: bottomBarsLabel
         font: verdana-11px-monochrome
-        !text: tr("Show Bottom Action Bars:")
+        !text: tr('Bottom action bars:')
         width: 155
 
       OptionSimpleCheckBox
@@ -142,57 +71,65 @@ OptionPanel
       height: 14
       layout:
         type: horizontalBox
-
       $mobile:
         visible: false
-      
+
       Label
+        id: leftBarsLabel
         font: verdana-11px-monochrome
-        !text: tr("Show Left Action Bars:")
+        !text: tr('Left action bars:')
         width: 155
 
       OptionSimpleCheckBox
         id: actionbar4
-        !text: tr('Bar 1')
+        !text: tr('Bar 4')
         margin-top: 2
 
       OptionSimpleCheckBox
         id: actionbar5
-        !text: tr('Bar 2')
+        !text: tr('Bar 5')
         margin-top: 2
         margin-left: 10
 
       OptionSimpleCheckBox
         id: actionbar6
-        !text: tr('Bar 3')
+        !text: tr('Bar 6')
+        margin-top: 2
         margin-left: 10
 
     Panel
       height: 14
       layout:
         type: horizontalBox
-      
       $mobile:
         visible: false
-      
+
       Label
+        id: rightBarsLabel
         font: verdana-11px-monochrome
-        !text: tr("Show Right Action Bars:")
+        !text: tr('Right action bars:')
         width: 155
-      
+
       OptionSimpleCheckBox
         id: actionbar7
-        !text: tr('Bar 1')
+        !text: tr('Bar 7')
         margin-top: 2
 
       OptionSimpleCheckBox
         id: actionbar8
-        !text: tr('Bar 2')
+        !text: tr('Bar 8')
+        margin-top: 2
         margin-left: 10
 
       OptionSimpleCheckBox
         id: actionbar9
-        !text: tr('Bar 3')
+        !text: tr('Bar 9')
+        margin-top: 2
+        margin-left: 10
+
+      OptionSimpleCheckBox
+        id: actionbar10
+        !text: tr('Bar 10')
         margin-top: 2
         margin-left: 10
 

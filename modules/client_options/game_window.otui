@@ -8,9 +8,83 @@ OptionPanel
     id: classicView
     !text: tr('Classic view')
     !tooltip: tr('Off: the map fills the window and the panels float over it as a HUD')
-    
+
     $mobile:
       visible: false
+
+  Panel
+    id: sidePanels
+    height: 40
+    margin-top: 3
+    $mobile:
+      visible: false
+    
+    Label
+      width: 90
+      anchors.left: parent.left
+      anchors.top: parent.top
+      id: leftPanelsLabel
+      !text: tr("Left panels")
+
+    Label
+      width: 90
+      anchors.left: prev.right
+      anchors.top: prev.top
+      id: rightPanelsLabel
+      !text: tr("Right panels")
+
+    Label
+      width: 160
+      anchors.left: prev.right
+      anchors.top: prev.top
+      id: backpackPanelLabel
+      !text: tr("New containers open in")
+  
+    ComboBox
+      id: leftPanels
+      anchors.left: leftPanelsLabel.left
+      anchors.right: leftPanelsLabel.right
+      anchors.top: leftPanelsLabel.bottom
+      margin-top: 3
+      margin-right: 20
+      @onOptionChange: modules.client_options.presetOption(self, self:getId(), self.currentIndex)
+      @onSetup: |
+        self:addOption("0")
+        self:addOption("1")
+        self:addOption("2")
+        self:addOption("3")
+        self:addOption("4")
+
+    ComboBox
+      id: rightPanels
+      anchors.left: rightPanelsLabel.left
+      anchors.right: rightPanelsLabel.right
+      anchors.top: rightPanelsLabel.bottom
+      margin-top: 3
+      margin-right: 20
+      @onOptionChange: modules.client_options.presetOption(self, self:getId(), self.currentIndex)
+      @onSetup: |
+        self:addOption("1")
+        self:addOption("2")
+        self:addOption("3")
+        self:addOption("4")
+
+    ComboBox
+      id: containerPanel
+      anchors.left: backpackPanelLabel.left
+      anchors.right: backpackPanelLabel.right
+      anchors.top: backpackPanelLabel.bottom
+      margin-top: 3
+      @onOptionChange: modules.client_options.presetOption(self, self:getId(), self.currentIndex)
+      @onSetup: |
+        self:addOption("1st left panel")
+        self:addOption("2nd left panel")
+        self:addOption("3rd left panel")
+        self:addOption("4th left panel")
+        self:addOption("1st right panel")
+        self:addOption("2nd right panel")
+        self:addOption("3rd right panel")
+        self:addOption("4th right panel")
 
   Label
     id: hudOpacityLabel
@@ -40,14 +114,17 @@ OptionPanel
     id: editHudLayout
     margin-top: 4
     height: 22
-    !text: tr('Edit HUD layout (Ctrl+Shift+L)')
+    !text: tr('Edit HUD layout')
+    !tooltip: tr('Move, resize, hide and share the parts of your HUD')
+    &tooltipKey: 'Ctrl+Shift+L'
     @onClick: modules.game_hudlayout.setEditMode(true)
     $mobile:
       visible: false
 
   OptionCheckBox
     id: cacheMap
-    !text: tr('Cache map (for non-classic view)')
+    !text: tr('Cache map')
+    !tooltip: tr('Keeps the drawn map in memory. May help on slow computers')
 
     $mobile:
       visible: false
@@ -58,11 +135,11 @@ OptionPanel
 
   OptionCheckBox
     id: floorShadow
-    !text: tr('Floor Shadow')
+    !text: tr('Floor shadow')
 
   OptionCheckBox
     id: moveStacksDirectly
-    !text: tr('Move item of stacks directly without needing to hold Ctrl')
+    !text: tr('Move whole stacks without holding Ctrl')
 
   Label
     id: crosshairLabel
@@ -91,4 +168,5 @@ OptionPanel
 
   Label
     id: floorFadingLabel2
-    !text: (tr('Floor fading doesn\'t work with enabled light'))
+    !text: tr('Floor fading does not work while lights are enabled.')
+    color: #a39c91

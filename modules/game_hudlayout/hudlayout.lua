@@ -516,8 +516,9 @@ function init()
   g_ui.importStyle('hudshare')
   connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
   g_keyboard.bindKeyDown('Ctrl+Shift+L', toggleEditMode)
-  editButton = modules.client_topmenu.addRightGameButton('hudLayoutButton', tr('Edit HUD layout') .. ' (Ctrl+Shift+L)',
+  editButton = modules.client_topmenu.addRightGameButton('hudLayoutButton', tr('Edit HUD layout'),
     '/images/topbuttons/hudlayout', toggleEditMode)
+  editButton.tooltipKey = 'Ctrl+Shift+L'
   if g_game.isOnline() then
     if modules.game_actionbar and modules.game_actionbar.registerHudBars then
       modules.game_actionbar.registerHudBars()
