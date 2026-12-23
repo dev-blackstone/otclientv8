@@ -1,0 +1,62 @@
+// The tooltip panel (tooltip.lua sizes and places it). Items fill every part, all other tooltips only the body.
+
+TooltipText < UIWidget
+  font: verdana-11px-rounded
+  text-align: topleft
+  phantom: true
+
+TooltipPanel < UIWidget
+  id: toolTip
+  background-color: #070605
+  phantom: true
+  visible: false
+
+  UIWidget
+    id: frame
+    anchors.fill: parent
+    margin: 1
+    background-color: #1d1a17
+    border-width: 1
+    border-color: #57514a
+    phantom: true
+
+  // light from above in the colour of the rarity
+  UIWidget
+    id: shine
+    image-source: /images/ui/tooltip_shine
+    image-repeated: true
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 2 2 0 2
+    height: 40
+    phantom: true
+
+  TooltipText
+    id: title
+    anchors.top: parent.top
+    anchors.left: parent.left
+
+  TooltipText
+    id: facts
+    color: #dfdfdf
+    anchors.top: parent.top
+    anchors.left: parent.left
+
+  UIWidget
+    id: line
+    anchors.top: parent.top
+    anchors.left: parent.left
+    height: 1
+    background-color: #57514a
+    phantom: true
+
+  TooltipText
+    id: stats
+    anchors.top: parent.top
+    anchors.left: parent.left
+
+  TooltipText
+    id: body
+    anchors.top: parent.top
+    anchors.left: parent.left
