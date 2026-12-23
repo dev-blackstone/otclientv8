@@ -1,5 +1,5 @@
 {
-  "_help": "Area music and ambience. An area has rects [x1, y1, x2, y2] (inclusive), floors [min, max], music, ambient (names under data/sounds/rc without .ogg) and priority (higher wins where areas overlap). Places outside every area use 'underground' below floor 7, else 'default'. 'battle' music replaces the area music while fighting unless the area sets battleMusic: false. The town boxes below are rough starting points around each temple.",
+  "_help": "Area music and ambience. An area has rects [x1, y1, x2, y2] (inclusive), floors [min, max], music, ambient (names under data/sounds/rc without .ogg) and priority (higher wins where areas overlap). Places outside every area use 'underground' below floor 7, else 'default'. 'battle' music replaces the area music while fighting unless the area sets battleMusic: false. The town boxes are the ones of the welcome banner (server: configs/main/settlements.lua).",
   "default": {
     "name": "Wilderness",
     "music": "music/wilderness",
@@ -18,10 +18,10 @@
       "name": "Solaris",
       "rects": [
         [
-          899,
-          785,
-          979,
-          865
+          890,
+          817,
+          981,
+          895
         ]
       ],
       "floors": [
@@ -37,14 +37,14 @@
       "name": "Wolford",
       "rects": [
         [
-          963,
-          983,
-          1043,
-          1063
+          1000,
+          982,
+          1080,
+          1061
         ]
       ],
       "floors": [
-        6,
+        0,
         7
       ],
       "music": "music/town",
@@ -56,14 +56,20 @@
       "name": "Nishka",
       "rects": [
         [
-          1034,
-          1141,
-          1114,
-          1221
+          1022,
+          1144,
+          1087,
+          1213
+        ],
+        [
+          965,
+          1175,
+          1021,
+          1212
         ]
       ],
       "floors": [
-        6,
+        0,
         7
       ],
       "music": "music/town",
@@ -75,14 +81,14 @@
       "name": "Westwend Village",
       "rects": [
         [
-          773,
-          986,
-          853,
-          1066
+          776,
+          1008,
+          822,
+          1048
         ]
       ],
       "floors": [
-        6,
+        0,
         7
       ],
       "music": "music/town",
@@ -94,14 +100,14 @@
       "name": "Kingston",
       "rects": [
         [
-          291,
-          1272,
-          371,
-          1352
+          318,
+          1289,
+          399,
+          1366
         ]
       ],
       "floors": [
-        6,
+        0,
         7
       ],
       "music": "music/town",
@@ -113,14 +119,20 @@
       "name": "Greenport",
       "rects": [
         [
-          1314,
-          1162,
-          1394,
-          1242
+          1361,
+          1145,
+          1410,
+          1217
+        ],
+        [
+          1347,
+          1165,
+          1360,
+          1217
         ]
       ],
       "floors": [
-        6,
+        0,
         7
       ],
       "music": "music/town",
