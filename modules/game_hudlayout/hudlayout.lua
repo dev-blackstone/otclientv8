@@ -2111,7 +2111,7 @@ end
 -- so the button lights up too.
 local WINDOW_MODULES = { vipWindow = 'game_viplist', skillWindow = 'game_skills', bagsWindow = 'game_bags',
                          battleWindow = 'game_battle', minimapWindow = 'game_minimap', inventoryWindow = 'game_inventory',
-                         healthInfoWindow = 'game_healthinfo' }
+                         healthInfoWindow = 'game_healthinfo', analyzerWindow = 'game_analyzer' }
 function openLayoutWindows()
   if not g_game.isOnline() then return end
   local open = getProfileData('open')

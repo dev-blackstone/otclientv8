@@ -40,6 +40,9 @@ local function onLootColors(protocol, opcode, data)
   if #parts > 0 then
     pending[data.text] = {parts = parts, time = g_clock.millis()}
   end
+  if type(data.monster) == 'string' then   -- a monster's drop: the hunt analyzer counts it (game_analyzer)
+    signalcall(g_game.onLootDrop, data.monster, data.parts)
+  end
 end
 
 -- the coloured form of `text` (for setColoredText), or nil when the server sent no colours for it; `text` may

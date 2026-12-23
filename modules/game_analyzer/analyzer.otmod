@@ -1,0 +1,9 @@
+Module
+  name: game_analyzer
+  description: Hunt analyzer: experience, kills, loot value and damage per second of the hunting session
+  author: Rising Continents
+  website: https://github.com
+  sandboxed: true
+  scripts: [ session, analyzer ]
+  @onLoad: init()
+  @onUnload: terminate()

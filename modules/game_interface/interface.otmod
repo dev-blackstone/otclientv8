@@ -31,6 +31,7 @@ Module
     - game_cooldown
     - game_modaldialog
     - game_unjustifiedpoints
+    - game_analyzer
     - game_walking
     //- game_shop
     - game_itemselector
