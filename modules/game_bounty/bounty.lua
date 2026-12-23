@@ -211,11 +211,11 @@ function reroll()
   end)
 end
 
--- questName: the cards are the rewards of this quest mission
-local function open(choices, left, questName)
+-- title: of the window; reward: the cards are the rewards of a quest or chest, not of a bounty
+local function open(choices, left, title, reward)
   cancelReveal()
-  isReward = questName ~= nil
-  window:setText(isReward and questName or tr('Bounty'))
+  isReward = reward == true
+  window:setText(title or tr('Bounty'))
   window:getChildById('rerollButton'):setVisible(not isReward)
   window:getChildById('cards'):setWidth(#choices * (CARD_WIDTH + CARD_GAP) - CARD_GAP)
   window:getChildById('cards'):destroyChildren()
@@ -314,9 +314,9 @@ end
 local function onOpcode(protocol, opcode, data)
   if type(data) ~= 'table' then return end
   if data.action == 'open' and type(data.choices) == 'table' then
-    open(data.choices, data.rerolls)
+    open(data.choices, data.rerolls, type(data.title) == 'string' and data.title or nil)
   elseif data.action == 'reward' and type(data.choices) == 'table' then
-    open(data.choices, 0, tostring(data.title or ''))
+    open(data.choices, 0, tostring(data.title or ''), true)
   elseif data.action == 'rewardPicked' then
     if isReward and window:isVisible() and not data.ok and data.open then  -- no room: free some and take it again
       updateButtons()
