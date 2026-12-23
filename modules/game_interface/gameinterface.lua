@@ -84,6 +84,7 @@ function bindKeys()
   Keybind.new("Movement", "Stop All Actions", "Escape", "", true)
   Keybind.new("Misc", "Logout", "Ctrl+L", "Ctrl+Q")
   Keybind.new("UI", "Clear All Texts", "Ctrl+W", "")
+  fastLootInit()  -- quick loot key and opcode 20 (fastloot.lua)
 
   Keybind.bind("Movement", "Stop All Actions", {
     {
@@ -129,6 +130,7 @@ function terminate()
   Keybind.delete("Movement", "Stop All Actions")
   Keybind.delete("Misc", "Logout")
   Keybind.delete("UI", "Clear All Texts")
+  fastLootTerminate()
 
   hookedMenuOptions = {}
   markThing = nil
@@ -482,6 +484,11 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
     if g_game.getFeature(GameBrowseField) and useThing:getPosition().x ~= 0xffff then
       menu:addOption(tr('Browse Field'), function() g_game.browseField(useThing:getPosition()) end)
     end
+    -- quick loot (fastloot.lua): only valuables, products, gold and bounties, so the entry says so
+    if hasCorpseAt(useThing:getPosition()) then
+      local position = useThing:getPosition()
+      menu:addOption(tr('Quick loot (valuables, products, gold)'), function() quickLootAt(position) end, '(Alt)')
+    end
   end
 
   if lookThing and not lookThing:isCreature() and not lookThing:isNotMoveable() and lookThing:isPickupable() then
@@ -714,6 +721,9 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
     elseif creatureThing and creatureThing:getPosition().z == autoWalkPos.z and g_keyboard.isAltPressed() and (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
       g_game.attack(creatureThing)
       return true
+    elseif useThing and g_keyboard.isAltPressed() and mouseButton == MouseLeftButton and hasCorpseAt(useThing:getPosition()) then
+      quickLootAt(useThing:getPosition())  -- quick loot (fastloot.lua)
+      return true
     end
   else -- classic control
     if useThing and keyboardModifiers == KeyboardNoModifier and mouseButton == MouseRightButton and not g_mouse.isPressed(MouseLeftButton) then
@@ -754,6 +764,9 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
       return true
     elseif creatureThing and creatureThing:getPosition().z == autoWalkPos.z and g_keyboard.isAltPressed() and (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
       g_game.attack(creatureThing)
+      return true
+    elseif useThing and g_keyboard.isAltPressed() and mouseButton == MouseLeftButton and hasCorpseAt(useThing:getPosition()) then
+      quickLootAt(useThing:getPosition())  -- quick loot (fastloot.lua)
       return true
     end
   end

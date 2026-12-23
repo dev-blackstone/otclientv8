@@ -4,7 +4,7 @@ Module
   author: OTClient team
   website: https://github.com/edubart/otclient
   sandboxed: true
-  scripts: [ widgets/uigamemap, gameinterface ]
+  scripts: [ widgets/uigamemap, gameinterface, fastloot ]
   load-later:
     - game_buttons
     - game_questlog

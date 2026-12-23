@@ -546,6 +546,14 @@
         "interface/coins"
       ],
       "category": "interface"
+    },
+    "quickLoot": {
+      "files": [
+        "interface/grab_1",
+        "interface/grab_2"
+      ],
+      "category": "interface",
+      "throttle": 200
     }
   },
   "work": {
