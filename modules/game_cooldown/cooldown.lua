@@ -234,6 +234,24 @@ function refreshEffects()
       ConditionTimes.attach(icon)  -- time left on mouseover (opcode 18)
     end
   end
+  -- Bounty buffs (game_bounty, opcode 19): after the conditions
+  local bounty = modules.game_bounty
+  if bounty and bounty.getBuffs then
+    for _, buff in ipairs(bounty.getBuffs()) do
+      local icon = g_ui.createWidget('HudBuffIcon', effectsPanel)
+      icon:setId('bountybuff_' .. buff.key)
+      icon:setItemId(buff.itemId)
+      icon:setBorderColor(buff.color)  -- the tier's colour
+      icon:setTooltip(bounty.buffTooltip(buff.key))
+      connect(icon, {onHoverChange = function(self, hovered)
+        if hovered then
+          local text = bounty.buffTooltip(buff.key)
+          self:setTooltip(text)
+          g_tooltip.display(text)
+        end
+      end})
+    end
+  end
 end
 
 -- Passives: every learned passive shows in front of the spell cooldowns, in the order of the tree

@@ -112,6 +112,15 @@ HudEffectIcon < UIWidget
   focusable: false
   margin-left: 2
 
+// a running Bounty buff (game_bounty): its item picture, the time left on mouseover
+HudBuffIcon < UIItem
+  size: 18 18
+  focusable: false
+  virtual: true
+  margin-left: 2
+  border-width: 1
+  border-color: #b06ee6
+
 PassiveCooldownIcon < UIWidget
   size: 22 22
   image-size: 22 22

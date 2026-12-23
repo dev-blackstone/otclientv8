@@ -1,0 +1,11 @@
+Module
+  name: game_bounty
+  description: Bounty: choose one of three rewards (opcode 19), and the running Bounty buffs
+  author: Blackstone
+  autoload: true
+  sandboxed: true
+  scripts: [ bounty ]
+  @onLoad: init()
+  @onUnload: terminate()
+  dependencies:
+  - game_interface

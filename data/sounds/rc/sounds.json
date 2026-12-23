@@ -518,6 +518,34 @@
       "pitch": 0.06,
       "gain": 0.8,
       "throttle": 150
+    },
+    "bountyOpen": {
+      "files": [
+        "interface/loot"
+      ],
+      "category": "interface",
+      "throttle": 300
+    },
+    "bountyCard": {
+      "files": [
+        "interface/grab_1",
+        "interface/grab_2"
+      ],
+      "category": "interface",
+      "pitch": 0.06
+    },
+    "bountyRare": {
+      "files": [
+        "interface/level_up"
+      ],
+      "category": "interface",
+      "gain": 0.7
+    },
+    "bountyPick": {
+      "files": [
+        "interface/coins"
+      ],
+      "category": "interface"
     }
   },
   "work": {

@@ -1,0 +1,99 @@
+// Bounty: three reward cards coloured by quality (server: data/lib/custom/functions/bounty.lua, opcode 19).
+
+BountyCard < UIButton
+  size: 168 196
+  background-color: #1d1a17
+  border-width: 2
+  border-color: #57514a
+  focusable: false
+  opacity: 0
+  $hover:
+    background-color: #26221d
+  $on:
+    background-color: #2f2920
+
+  Label
+    id: quality
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 8
+    text-align: center
+    font: verdana-11px-rounded
+    phantom: true
+
+  UIItem
+    id: item
+    size: 48 48
+    anchors.top: prev.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 8
+    virtual: true
+    phantom: true
+
+  Label
+    id: title
+    anchors.top: prev.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 8 8 0 8
+    height: 44
+    text-align: top
+    text-wrap: true
+    color: #f0e6d2
+    phantom: true
+
+  Label
+    id: text
+    anchors.top: prev.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin: 4 8 6 8
+    text-align: top
+    text-wrap: true
+    color: #a39c91
+    phantom: true
+
+MainWindow
+  id: bountyWindow
+  !text: tr('Bounty')
+  size: 556 300
+  @onEscape: modules.game_bounty.hide()
+
+  Label
+    id: hint
+    !text: tr('Choose one reward. The others are gone once you take one.')
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    text-align: center
+    color: #a39c91
+
+  Panel
+    id: cards
+    anchors.top: hint.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 8
+    size: 516 196
+    layout:
+      type: horizontalBox
+      spacing: 6
+
+  Button
+    id: laterButton
+    !text: tr('Later')
+    width: 80
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    @onClick: modules.game_bounty.hide()
+
+  PrimaryButton
+    id: takeButton
+    !text: tr('Take')
+    width: 80
+    anchors.right: laterButton.left
+    anchors.bottom: parent.bottom
+    margin-right: 6
+    enabled: false
+    @onClick: modules.game_bounty.take()
