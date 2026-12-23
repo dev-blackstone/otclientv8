@@ -491,7 +491,7 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
     -- quick loot (fastloot.lua): only valuables, products, gold and bounties, so the entry says so
     if hasCorpseAt(useThing:getPosition()) then
       local position = useThing:getPosition()
-      menu:addOption(tr('Quick loot (valuables, products, gold)'), function() quickLootAt(position) end, '(Alt)')
+      menu:addOption(tr('Quick loot (valuables, products, gold)'), function() quickLootAt(position) end, '(Alt+Click)')
     end
   end
 
@@ -638,6 +638,7 @@ end
 
 function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, useThing, creatureThing, attackCreature, marking)
   local keyboardModifiers = g_keyboard.getModifiers()
+  local localPlayer = g_game.getLocalPlayer()  -- Alt+click never attacks yourself, so you can loot the corpse you stand on
 
   if g_app.isMobile() then
     if mouseButton == MouseRightButton then
@@ -723,10 +724,10 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
         return true
       end
       return true
-    elseif attackCreature and g_keyboard.isAltPressed() and (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
+    elseif attackCreature and attackCreature ~= localPlayer and g_keyboard.isAltPressed() and (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
       g_game.attack(attackCreature)
       return true
-    elseif creatureThing and creatureThing:getPosition().z == autoWalkPos.z and g_keyboard.isAltPressed() and (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
+    elseif creatureThing and creatureThing ~= localPlayer and creatureThing:getPosition().z == autoWalkPos.z and g_keyboard.isAltPressed() and (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
       g_game.attack(creatureThing)
       return true
     elseif useThing and g_keyboard.isAltPressed() and mouseButton == MouseLeftButton and hasCorpseAt(useThing:getPosition()) then
@@ -770,10 +771,10 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
     elseif useThing and keyboardModifiers == KeyboardCtrlModifier and (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
       createThingMenu(menuPosition, lookThing, useThing, creatureThing)
       return true
-    elseif attackCreature and g_keyboard.isAltPressed() and (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
+    elseif attackCreature and attackCreature ~= localPlayer and g_keyboard.isAltPressed() and (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
       g_game.attack(attackCreature)
       return true
-    elseif creatureThing and creatureThing:getPosition().z == autoWalkPos.z and g_keyboard.isAltPressed() and (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
+    elseif creatureThing and creatureThing ~= localPlayer and creatureThing:getPosition().z == autoWalkPos.z and g_keyboard.isAltPressed() and (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
       g_game.attack(creatureThing)
       return true
     elseif useThing and g_keyboard.isAltPressed() and mouseButton == MouseLeftButton and hasCorpseAt(useThing:getPosition()) then
