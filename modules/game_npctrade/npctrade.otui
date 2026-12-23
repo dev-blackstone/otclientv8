@@ -30,6 +30,19 @@ NPCItemBox < UICheckBox
     image-color: #ffffff88
     color: #a39c9188
 
+// an item with a rarity: its name and frame in the colour of the rarity (set in npctrade.lua)
+NPCRareItemBox < NPCItemBox
+  text-offset: 0 62
+  Label
+    id: rareName
+    phantom: true
+    anchors.top: item.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 2
+    height: 30
+    text-align: center
+
 MainWindow
   id: npcWindow
   !text: tr('NPC Trade')
@@ -115,18 +128,6 @@ MainWindow
       id: name
 
     Label
-      !text: tr('Id') .. ':'
-      anchors.left: parent.left
-      anchors.top: parent.top
-      margin-top: 5
-      margin-left: 5
-      margin-left: 195
-      width: 15
-
-    NPCOfferLabel
-      id: id
-
-    Label
       !text: tr('Price') .. ':'
       anchors.left: parent.left
       anchors.top: prev.bottom
@@ -136,6 +137,16 @@ MainWindow
 
     NPCOfferLabel
       id: price
+
+    Label
+      !text: tr('Id') .. ':'
+      anchors.left: parent.left
+      anchors.top: price.top
+      margin-left: 195
+      width: 15
+
+    NPCOfferLabel
+      id: id
 
     Label
       !text: tr('Your Money') .. ':'
@@ -198,7 +209,7 @@ MainWindow
 
   FlatPanel
     id: buyOptions
-    height: 80
+    height: 105
     anchors.top: prev.top
     anchors.left: parent.horizontalCenter
     anchors.right: parent.right
@@ -267,6 +278,18 @@ MainWindow
       visible: false
       checked: true
       @onCheckChange: modules.game_npctrade.onShowAllItemsChange()
+
+    CheckBox
+      id: includeRarities
+      !text: tr('Include rarities')
+      !tooltip: tr('Also lists the rare, epic and legendary items in your bags.\nOff at every trade, so nothing special is sold by accident.')
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-left: 5
+      margin-top: 3
+      visible: false
+      @onCheckChange: modules.game_npctrade.onIncludeRaritiesChange()
 
   Button
     id: sellAllWithDelayButton

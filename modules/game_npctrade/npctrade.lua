@@ -43,6 +43,38 @@ cancelNextRelease = nil
 
 sellAllWithDelayEvent = nil
 
+-- Rising Continents: items with a rarity are only listed and sold with the flag "Include rarities", off at every trade.
+-- The server sends the ones really in the bags with their prices (opcode 25) and sells the entries of its last list.
+local OPCODE_RARITY_TRADE = 25
+local MAX_CONFIRM_LINES = 10  -- rare items listed in the question of "Sell all"
+includeRarities = nil
+local rareItems = {}
+local rareList = nil       -- number of the server's list
+local rareRequest = nil    -- event: ask for a new list
+local rareConfirm = nil    -- the open "are you sure?"
+
+local function sendRarityTrade(data)
+  local protocol = g_game.getProtocolGame()
+  if protocol then
+    protocol:sendExtendedJSONOpcode(OPCODE_RARITY_TRADE, data)
+  end
+end
+
+local function closeRareConfirm()
+  if rareConfirm then
+    rareConfirm:destroy()
+    rareConfirm = nil
+  end
+end
+
+local function sayHello()
+  sendRarityTrade({action = 'hello'})
+end
+
+local function raritiesShown()
+  return includeRarities:isChecked() and getCurrentTradeType() == SELL
+end
+
 function init()
   npcWindow = g_ui.displayUI('npctrade')
   npcWindow:setVisible(false)
@@ -71,6 +103,7 @@ function init()
   showAllItems = npcWindow:recursiveGetChildById('showAllItems')
   sellAllButton = npcWindow:recursiveGetChildById('sellAllButton')
   sellAllWithDelayButton = npcWindow:recursiveGetChildById('sellAllWithDelayButton')
+  includeRarities = npcWindow:recursiveGetChildById('includeRarities')
   buyTab = npcWindow:getChildById('buyTab')
   sellTab = npcWindow:getChildById('sellTab')
 
@@ -94,11 +127,21 @@ function init()
   connect(LocalPlayer, { onFreeCapacityChange = onFreeCapacityChange,
                          onInventoryChange = onInventoryChange } )
 
+  ProtocolGame.registerExtendedJSONOpcode(OPCODE_RARITY_TRADE, onRarityTrade)
+  connect(g_game, { onGameStart = sayHello })
+  if g_game.isOnline() then
+    sayHello()
+  end
+
   initialized = true
 end
 
 function terminate()
   initialized = false
+  disconnect(g_game, { onGameStart = sayHello })
+  pcall(ProtocolGame.unregisterExtendedJSONOpcode, OPCODE_RARITY_TRADE)
+  removeEvent(rareRequest)
+  closeRareConfirm()
   npcWindow:destroy()
   removeEvent(sellAllWithDelayEvent)
   
@@ -128,6 +171,7 @@ end
 
 function hide()
   removeEvent(sellAllWithDelayEvent)
+  resetRarities()
 
   npcWindow:hide()
 
@@ -180,6 +224,7 @@ function onTradeTypeChange(radioTabs, selected, deselected)
   ignoreCapacity:setVisible(false)  -- always checked: capacity never limits a purchase
   ignoreEquipped:setVisible(currentTradeType == SELL)
   showAllItems:setVisible(currentTradeType == SELL)
+  includeRarities:setVisible(currentTradeType == SELL)
   sellAllButton:setVisible(currentTradeType == SELL)
   sellAllWithDelayButton:setVisible(currentTradeType == SELL)
   
@@ -189,7 +234,10 @@ end
 
 function onTradeClick()
   removeEvent(sellAllWithDelayEvent)
-  if getCurrentTradeType() == BUY then
+  if selectedItem.rare then
+    local item = selectedItem
+    confirmRarities(tr('Sell this %s for %s?', item.fullName, formatCurrency(item.price)) .. '\n\n' .. (item.stats:gsub(', ', '\n')), {item.rare})
+  elseif getCurrentTradeType() == BUY then
     g_game.buyItem(selectedItem.ptr, quantityScroll:getValue(), ignoreCapacity:isChecked(), buyWithBackpack:isChecked())
   else
     g_game.sellItem(selectedItem.ptr, quantityScroll:getValue(), ignoreEquipped:isChecked())
@@ -203,6 +251,10 @@ end
 function itemPopup(self, mousePosition, mouseButton)
   if cancelNextRelease then
     cancelNextRelease = false
+    return false
+  end
+
+  if self:getParent().item.rare then  -- its tooltip says it all; the server only knows the normal item here
     return false
   end
 
@@ -279,6 +331,9 @@ function getCurrentTradeType()
 end
 
 function getItemPrice(item, single)
+  if item.rare then
+    return item.price  -- of the whole stack
+  end
   local amount = 1
   local single = single or false
   if not single then
@@ -322,6 +377,9 @@ function getSellQuantity(item)
 end
 
 function canTradeItem(item)
+  if item.rare then
+    return true
+  end
   if getCurrentTradeType() == BUY then
     return (ignoreCapacity:isChecked() or (not ignoreCapacity:isChecked() and playerFreeCapacity >= item.weight)) and playerMoney >= getItemPrice(item, true)
   else
@@ -331,11 +389,14 @@ end
 
 function refreshItem(item)
   idLabel:setText(item.ptr:getId())
-  nameLabel:setText(item.name)
+  nameLabel:setText(item.tier and item.tier .. ' ' .. item.name or item.name)
   weightLabel:setText(string.format('%.2f', item.weight) .. ' ' .. WEIGHT_UNIT)
   priceLabel:setText(formatCurrency(getItemPrice(item)))
 
-  if getCurrentTradeType() == BUY then
+  if item.rare then  -- only as a whole
+    quantityScroll:setMaximum(item.count)
+    quantityScroll:setMinimum(item.count)
+  elseif getCurrentTradeType() == BUY then
     local capacityMaxCount = math.floor(playerFreeCapacity / item.weight)
     if ignoreCapacity:isChecked() then
       capacityMaxCount = 65535
@@ -389,6 +450,7 @@ function refreshTradeItems()
 
     radioItems:addWidget(itemBox)
   end
+  addRareBoxes()
 
   layout:enableUpdates()
   layout:update()
@@ -415,7 +477,7 @@ function refreshPlayerGoods()
     itemWidget:setOn(canTrade)
     itemWidget:setEnabled(canTrade)
 
-    local searchCondition = (searchFilter == '') or (searchFilter ~= '' and string.find(item.name:lower(), searchFilter) ~= nil)
+    local searchCondition = (searchFilter == '') or (searchFilter ~= '' and string.find(((item.tier and item.tier .. ' ' or '') .. item.name):lower(), searchFilter, 1, true) ~= nil)
     local showAllItemsCondition = (currentTradeType == BUY) or (showAllItems:isChecked()) or (currentTradeType == SELL and not showAllItems:isChecked() and canTrade)
     itemWidget:setVisible(searchCondition and showAllItemsCondition)
 
@@ -456,6 +518,7 @@ function onOpenNpcTrade(items)
     end
   end
 
+  resetRarities()
   refreshTradeItems()
   addEvent(show) -- player goods has not been parsed yet
 end
@@ -483,6 +546,7 @@ function onPlayerGoods(money, items)
   end
 
   refreshPlayerGoods()
+  requestRarities(250)  -- the bags have changed
 end
 
 function onFreeCapacityChange(localPlayer, freeCapacity, oldFreeCapacity)
@@ -547,6 +611,12 @@ function checkSellAllTooltip()
       end
     end
   end
+  if raritiesShown() then
+    for _, item in ipairs(rareItems) do
+      info = info .. (info ~= '' and '\n' or '') .. item.fullName .. ' (' .. item.price .. ' gold)'
+      total = total + item.price
+    end
+  end
   if info ~= '' then
     info = info.."\nTotal: "..total.." gold"
     sellAllButton:setTooltip(info)
@@ -572,13 +642,30 @@ function getMaxAmount()
   return 100
 end
 
-function sellAll(delayed, exceptions)
+function sellAll(delayed, exceptions, rareSold)
   -- backward support
   if type(delayed) == "table" then
     exceptions = delayed
     delayed = false
   end
   exceptions = exceptions or {}
+  if raritiesShown() and #rareItems > 0 and not rareSold then
+    local indexes, gold, lines = {}, 0, {}
+    for index, item in ipairs(rareItems) do
+      indexes[index] = item.rare
+      gold = gold + item.price
+      if index <= MAX_CONFIRM_LINES then
+        lines[index] = item.fullName .. ': ' .. item.stats
+      end
+    end
+    local text = #rareItems == 1 and tr('Sell all, also this item for %s?', formatCurrency(gold))
+      or tr('Sell all, also %d items with a rarity for %s?', #rareItems, formatCurrency(gold))
+    if #rareItems > MAX_CONFIRM_LINES then
+      table.insert(lines, tr('and %d more', #rareItems - MAX_CONFIRM_LINES))
+    end
+    confirmRarities(text .. '\n\n' .. table.concat(lines, '\n'), indexes, function() sellAll(delayed, exceptions, true) end)
+    return
+  end
   removeEvent(sellAllWithDelayEvent)
   local queue = {}
   for _,entry in ipairs(tradeItems[SELL]) do
@@ -589,7 +676,7 @@ function sellAll(delayed, exceptions)
         local maxAmount = math.min(sellQuantity, getMaxAmount())
         if delayed then
           g_game.sellItem(entry.ptr, maxAmount, ignoreEquipped:isChecked())
-          sellAllWithDelayEvent = scheduleEvent(function() sellAll(true) end, 1100)
+          sellAllWithDelayEvent = scheduleEvent(function() sellAll(true, exceptions, true) end, 1100)
           return
         end
         table.insert(queue, {entry.ptr, maxAmount, ignoreEquipped:isChecked()})
@@ -599,5 +686,116 @@ function sellAll(delayed, exceptions)
   end
   for _, entry in ipairs(queue) do
     g_game.sellItem(entry[1], entry[2], entry[3])
+  end
+end
+
+-- Rising Continents: items with a rarity ----------------------------------------------------------------------------
+
+function resetRarities()  -- off at every trade
+  removeEvent(rareRequest)
+  rareRequest = nil
+  closeRareConfirm()
+  rareItems, rareList = {}, nil
+  includeRarities:setChecked(false)
+end
+
+function requestRarities(delay)
+  removeEvent(rareRequest)
+  rareRequest = nil
+  if includeRarities:isChecked() then
+    rareRequest = scheduleEvent(function()
+      rareRequest = nil
+      sendRarityTrade({action = 'include', on = true})
+    end, delay)
+  end
+end
+
+function onIncludeRaritiesChange()
+  if not initialized then return end
+  if includeRarities:isChecked() then
+    requestRarities(1)
+  else
+    requestRarities(0)
+    rareItems, rareList = {}, nil
+    sendRarityTrade({action = 'include', on = false})
+    refreshRareBoxes()
+  end
+end
+
+function confirmRarities(text, indexes, after)
+  closeRareConfirm()
+  local list = rareList
+  local function yes()
+    closeRareConfirm()
+    if list ~= rareList then
+      modules.game_textmessage.displayFailureMessage(tr('Your items have changed. Please try again.'))
+      return
+    end
+    sendRarityTrade({action = 'sell', list = list, items = indexes})
+    if after then after() end
+  end
+  rareConfirm = displayGeneralBox(tr('Sell a rarity'), text, {
+    { text = tr('Sell'), callback = yes },
+    { text = tr('Keep'), callback = closeRareConfirm },
+    anchor = AnchorHorizontalCenter }, yes, closeRareConfirm)
+end
+
+-- the boxes of the rare items, before the normal ones
+function addRareBoxes()
+  if not raritiesShown() then return end
+  for index, item in ipairs(rareItems) do
+    local itemBox = g_ui.createWidget('NPCRareItemBox')
+    itemsPanel:insertChild(index, itemBox)
+    itemBox.item = item
+    itemBox:setText(formatCurrency(item.price))
+    local rareName = itemBox:getChildById('rareName')
+    rareName:setText(item.tier .. '\n' .. item.name)
+    rareName:setColor(item.color)
+    itemBox:setTooltip(item.description)
+    itemBox.itemTooltip = true  -- the same panel as in the bags
+    local itemWidget = itemBox:getChildById('item')
+    itemWidget:setItem(item.ptr)
+    itemWidget:setBorderWidth(1)
+    itemWidget:setBorderColor(item.color)
+    itemWidget.onMouseRelease = itemPopup
+    radioItems:addWidget(itemBox)
+  end
+end
+
+function refreshRareBoxes()
+  if not radioItems then return end
+  if selectedItem and selectedItem.rare then
+    clearSelectedItem()
+  end
+  local layout = itemsPanel:getLayout()
+  layout:disableUpdates()
+  for _, itemBox in ipairs(itemsPanel:getChildren()) do
+    if itemBox.item.rare then
+      radioItems:removeWidget(itemBox)
+      itemBox:destroy()
+    end
+  end
+  addRareBoxes()
+  layout:enableUpdates()
+  layout:update()
+  refreshPlayerGoods()
+end
+
+function onRarityTrade(protocol, opcode, data)
+  if type(data) ~= 'table' or not initialized then return end
+  if data.action == 'goods' and type(data.items) == 'table' then
+    if not includeRarities:isChecked() then return end
+    rareItems, rareList = {}, data.list
+    for index, entry in ipairs(data.items) do
+      local count = tonumber(entry.count) or 1
+      local tier = tostring(entry.tier)
+      table.insert(rareItems, {rare = index, ptr = Item.create(tonumber(entry.id) or 0, count), count = count, weight = 0,
+        name = tostring(entry.name), tier = tier, fullName = (count > 1 and count .. ' ' or '') .. tier .. ' ' .. tostring(entry.name),
+        price = tonumber(entry.price) or 0, color = tostring(entry.color), stats = tostring(entry.stats),
+        description = tostring(entry.description)})
+    end
+    refreshRareBoxes()
+  elseif data.action == 'closed' then
+    resetRarities()
   end
 end
