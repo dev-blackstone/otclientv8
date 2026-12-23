@@ -155,6 +155,21 @@ def finish(x, peak=0.85, fade=True):
     return (x / (np.max(np.abs(x)) or 1) * peak).astype(np.float32)
 
 
+def loud(x, level=0.45, peak=0.9):
+    """Raise a short sound until its loudest 50 ms reach `level` (rms); peaks are rounded off softly."""
+    w = secs(0.05)
+
+    def shape(gain):
+        return peak * np.tanh(x * gain / peak)
+
+    lo, hi = 0.0, 40.0
+    for _ in range(30):
+        mid = (lo + hi) / 2
+        rms = np.sqrt(np.convolve(shape(mid) ** 2, np.ones(w) / w).max())
+        lo, hi = (mid, hi) if rms < level else (lo, mid)
+    return shape(lo)
+
+
 def mtof(m):
     return 440.0 * 2 ** ((m - 69) / 12)
 
@@ -297,7 +312,7 @@ def hit(rng, v):
         k = secs(0.12)
         swish = band(noise(rng, k), lo=1800, hi=7000) * np.sin(np.linspace(0, np.pi, k)) ** 2
         x = at(n, swish * 0.7, 0) + at(n, thud(rng, n, 120, 60, 0.05) + band(noise(rng, n), lo=600, hi=2000) * env(n, 0.001, 0.03), 0.07)
-    return finish(reverb(x, rng, 0.45, 0.15))
+    return loud(finish(reverb(x, rng, 0.45, 0.15)))
 
 
 def flesh(rng, v):
@@ -306,7 +321,7 @@ def flesh(rng, v):
     body = thud(rng, n, 95 + 15 * v, 40, 0.07)
     smack = band(noise(rng, n), lo=250, hi=1400) * env(n, 0.001, 0.025) * 0.7
     wet = band(noise(rng, n), lo=900, hi=2200) * env(n, 0.004, 0.05) * (0.25 + 0.1 * v)
-    return finish(reverb(body + smack + wet, rng, 0.35, 0.1), peak=0.6)
+    return loud(finish(reverb(body + smack + wet, rng, 0.35, 0.1), peak=0.6))
 
 
 def block(rng, v):

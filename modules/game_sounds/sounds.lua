@@ -18,12 +18,12 @@ local LOW_HEALTH = 0.25
 local LOW_MANA = 0.20
 
 local CATEGORIES = {
-  music     = { enable = "enableAreaMusic",      volume = "musicVolume" },
-  ambient   = { enable = "enableAmbientSound",   volume = "ambientSoundVolume" },
-  combat    = { enable = "enableCombatSound",    volume = "combatSoundVolume" },
-  damage    = { enable = "enableDamageSound",    volume = "damageSoundVolume" },
-  interface = { enable = "enableInterfaceSound", volume = "interfaceSoundVolume" },
-  work      = { enable = "enableWorkSound",      volume = "workSoundVolume" },
+  music     = { enable = "enableAreaMusic",      volume = "musicVolume", base = 0.95 },
+  ambient   = { enable = "enableAmbientSound",   volume = "ambientSoundVolume", base = 0.95 },
+  combat    = { enable = "enableCombatSound",    volume = "combatSoundVolume", base = 0.85 },
+  damage    = { enable = "enableDamageSound",    volume = "damageSoundVolume", base = 0.85 },
+  interface = { enable = "enableInterfaceSound", volume = "interfaceSoundVolume", base = 0.85 },
+  work      = { enable = "enableWorkSound",      volume = "workSoundVolume", base = 0.85 },
 }
 
 -- every sound belongs to a group that can be switched off on its own (Sound > Individual sounds)
@@ -123,7 +123,7 @@ local function categoryGain(category)
   if not cat or not opt(cat.enable) then
     return 0
   end
-  return (opt("masterVolume") / 100) * (opt(cat.volume) / 100)
+  return (opt("masterVolume") / 100) * (opt(cat.volume) / 100) * cat.base
 end
 
 -- "file" | ["file", ...] | { files = [...], gain, pitch, throttle, category }

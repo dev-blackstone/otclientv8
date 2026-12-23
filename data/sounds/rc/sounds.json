@@ -6,7 +6,6 @@
         "combat/flesh_1",
         "combat/flesh_2"
       ],
-      "gain": 1.1,
       "pitch": 0.1
     },
     "2": {
@@ -55,7 +54,6 @@
         "combat/hit_2",
         "combat/hit_3"
       ],
-      "gain": 1.1,
       "pitch": 0.08
     },
     "11": {
