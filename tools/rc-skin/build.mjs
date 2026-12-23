@@ -120,7 +120,16 @@ function separator(w, h) {
   else m.fill(0, 0, 1, h, C.sepDark).fill(1, 0, w - 1, h, C.sepLight);
   return m;
 }
-function bar(w, h) { return new Img(w, h).fill(0, 0, w, h, C.console).frame(0, 0, w, h, C.edge).frame(1, 1, w - 2, h - 2, C.black); }
+// The client draws the bar's colour under this image, so the inside must stay see-through: a light top row and a soft
+// shade towards the bottom. The empty part of the bar is progressbar_track.png (modules/corelib/ui/uiprogressbar.lua).
+function bar(w, h) {
+  const m = new Img(w, h);
+  for (let y = 2; y < h - 2; y++) {
+    const shade = Math.round(110 * (y - 2) / Math.max(1, h - 5));
+    for (let x = 2; x < w - 2; x++) y === 2 ? m.px(x, y, '#ffffff', 46) : m.px(x, y, '#000000', shade);
+  }
+  return m.frame(0, 0, w, h, C.edge).frame(1, 1, w - 2, h - 2, C.black);
+}
 
 // ---------- what is drawn ----------
 const RETRO = 'layouts/retro/images/ui', DATA = 'data/images/ui', OPT = 'layouts/retro/images/options';
@@ -164,6 +173,7 @@ const DRAW = {
 };
 // New RC images with no retro original (drawn only).
 const EXTRA = {
+  'progressbar_track.png': () => new Img(8, 8).fill(0, 0, 8, 8, C.console), // the empty part of every progress bar
   'button_gold.png': () => buttonStates(22, 69, 3, false, 'gold'), // PrimaryButton: the one gold action per view
 };
 
@@ -198,7 +208,7 @@ function targets() {
   const list = [], retro = new Set(fs.readdirSync(path.join(repo, RETRO)));
   for (const f of retro) if (f.endsWith('.png') && !KEEP.has(f)) list.push({ name: f, from: `${RETRO}/${f}`, to: `${RETRO}/${f}` });
   for (const f of fs.readdirSync(path.join(repo, DATA)))
-    if (f.endsWith('.png') && !KEEP.has(f) && !retro.has(f)) list.push({ name: f, from: `${DATA}/${f}`, to: `${RETRO}/${f}` });
+    if (f.endsWith('.png') && !KEEP.has(f) && !retro.has(f) && !EXTRA[f] && !f.startsWith('hud_glass')) list.push({ name: f, from: `${DATA}/${f}`, to: `${RETRO}/${f}` });
   for (const f of fs.readdirSync(path.join(repo, OPT))) if (f.endsWith('.png')) list.push({ name: f, from: `${OPT}/${f}`, to: `${OPT}/${f}` });
   return list;
 }

@@ -12,6 +12,7 @@ function UIProgressBar.create()
   progressbar.bgBorderRight = 0
   progressbar.bgBorderTop = 0
   progressbar.bgBorderBottom = 0
+  progressbar.trackBorder = nil  -- style 'track-border': dark track over the empty part, inside a frame this wide
   return progressbar
 end
 
@@ -65,6 +66,21 @@ function UIProgressBar:updateBackground()
     local height = self:getHeight() - self.bgBorderTop - self.bgBorderBottom
     local rect = { x = self.bgBorderLeft, y = self.bgBorderTop, width = width, height = height }
     self:setBackgroundRect(rect)
+    self:updateTrack(width)
+  end
+end
+
+-- The colour is drawn under the bar's image, so the empty part gets its own dark track on top (as the widget's icon)
+function UIProgressBar:updateTrack(filled)
+  local border = self.trackBorder
+  if not border then return end
+  local left = math.max(filled, border)
+  local width, height = self:getWidth() - border - left, self:getHeight() - 2 * border
+  if width > 0 and height > 0 then
+    self:setIconRect({ x = left, y = border, width = width, height = height })
+    self:setIconColor('#ffffffff')
+  else
+    self:setIconColor('#ffffff00')
   end
 end
 
@@ -74,7 +90,11 @@ end
 
 function UIProgressBar:onStyleApply(name, node)
   for name,value in pairs(node) do
-    if name == 'background-border-left' then
+    if name == 'track-border' then
+      self.trackBorder = tonumber(value)
+      self:setIcon('/images/ui/progressbar_track')
+      self:updateBackground()
+    elseif name == 'background-border-left' then
       self.bgBorderLeft = tonumber(value)
     elseif name == 'background-border-right' then
       self.bgBorderRight = tonumber(value)

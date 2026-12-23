@@ -76,7 +76,7 @@ function init()
   topExpBar:setId('topExpBar')
   topExpBar:setHeight(12)
   topExpBar:setWidth(200)
-  topExpBar:setBackgroundColor('#b0892e')
+  topExpBar:setBackgroundColor('#c9962f')
   topExpBar:setFont('verdana-9px')
   topExpBar:hide()
   

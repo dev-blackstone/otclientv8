@@ -3,6 +3,7 @@ ProgressBar < UIProgressBar
   background-color: red
   image-source: /images/ui/progressbar
   image-border: 2
+  track-border: 2
   font: verdana-11px-rounded
   text-offset: 0 2
 
@@ -30,9 +31,9 @@ ProgressRect < UIProgressRect
 HealthBar < ProgressBar
   image-source: /images/ui/progressbarhpmana
   image-border: 3
-  background-color: #ff4444
+  background-color: #c23b34
 
 ManaBar < ProgressBar
   image-source: /images/ui/progressbarhpmana
-  image-border: 4
-  background-color: #4444ff
+  image-border: 3
+  background-color: #4460d6

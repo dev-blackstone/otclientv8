@@ -19,8 +19,8 @@ OptionPanel
       visible: false
 
   OptionCheckBox
-    id: hidePlayerBars
-    !text: tr('Show player health bar')
+    id: showPlayerBars
+    !text: tr('Show health and mana bars under your name')
 
   OptionCheckBox
     id: displayMana

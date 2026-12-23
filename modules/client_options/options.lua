@@ -53,7 +53,7 @@ local defaultOptions = {
   displayMana = true,
   displayHealthOnTop = false,
   showHealthManaCircle = false,
-  hidePlayerBars = false,
+  showPlayerBars = true,  -- health and mana under your own name (was hidePlayerBars, off by default)
   highlightThingsUnderCursor = true,
   topHealtManaBar = true,
   displayText = true,
@@ -735,7 +735,7 @@ function updateValues(key, value)
     gameMapPanel:setDrawManaBar(value)
   elseif key == "displayHealthOnTop" then
     gameMapPanel:setDrawHealthBarsOnTop(value)
-  elseif key == "hidePlayerBars" then
+  elseif key == "showPlayerBars" then
     gameMapPanel:setDrawPlayerBars(value)
   elseif key == "topHealtManaBar" then
     modules.game_healthinfo.topHealthBar:setVisible(value)
