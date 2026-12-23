@@ -319,13 +319,14 @@ std::string BitmapFont::wrapText(const std::string& text, int maxWidth, std::vec
             }
             if (text[lastSeparator] == ' ') { // ignore space if it's first character in new line
                 c -= 1;
+                updateColors(colors, lastColorSeparator, -1);
                 lastSeparator += 1;
-                lastColorSeparator += 1;
             }
             for (size_t j = lastSeparator; j < i; ++j) { // copy word
                 outText += text[j];
             }
-            updateColors(colors, lastColorSeparator, 1);
+            updateColors(colors, c, 1);
+            c += 1;
             outText += '-'; // word continuation
             outText += '\n'; // new line
 
@@ -340,11 +341,10 @@ std::string BitmapFont::wrapText(const std::string& text, int maxWidth, std::vec
     lineLength += wordLength;
     if (lineLength > maxWidth) { // too long line with this word
         if (text[lastSeparator] == ' ') { // ignore space if it's first character in new line
+            updateColors(colors, lastColorSeparator, -1); // colors don't count the new line, only the dropped space
             lastSeparator += 1;
-            lastColorSeparator += 1;
         }
 
-        updateColors(colors, lastColorSeparator, 1);
         outText += '\n';
         lineLength = wordLength;
     }

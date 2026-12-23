@@ -257,28 +257,46 @@ void UIWidget::updateRectToWord(const std::vector<Rect>& glyphCoords)
     m_rectToWord.clear();
     m_textUnderline.clear();
 
-    Rect wordRect;
-    bool inNewLine = false;
+    if (m_textEvents.empty())
+        return;
+
+    // where each letter of the text ended up after wrapping, which replaces spaces with new lines and splits long words with "-"
+    std::vector<size_t> drawPos(m_text.length(), std::string::npos);
+    for (size_t i = 0, j = 0; i < m_text.length() && j < m_drawText.length(); ++i) {
+        const bool dashFits = m_text[i] == '-' && (i + 1 == m_text.length() || m_text[i + 1] == ' ' || m_text[i + 1] == '\n');
+        if (m_drawText[j] == '-' && j + 1 < m_drawText.length() && m_drawText[j + 1] == '\n' && !dashFits)
+            j += 2;
+        else if (m_drawText[j] == '\n' && m_text[i] != '\n' && m_text[i] != ' ')
+            j += 1;
+
+        if (j < m_drawText.length() && m_drawText[j] == m_text[i])
+            drawPos[i] = j++;
+        else if (j < m_drawText.length() && m_drawText[j] == '\n' && m_text[i] == ' ')
+            j += 1;
+    }
 
     for (const auto& textEvent : m_textEvents) {
-        for (size_t i = textEvent.startPos; i < textEvent.endPos; ++i) {
-            if (m_drawText[i] == '\n') {
-                m_rectToWord.push_back({ wordRect, textEvent.word });
-                buildTextUnderline(wordRect, m_textUnderline);
+        Rect wordRect;
+        size_t last = std::string::npos;
+        auto finishRect = [&]() {
+            if (last == std::string::npos)
+                return;
+            m_rectToWord.push_back({ wordRect, textEvent.word });
+            buildTextUnderline(wordRect, m_textUnderline);
+        };
 
-                inNewLine = true;
+        for (size_t i = textEvent.startPos; i < textEvent.endPos && i < drawPos.size(); ++i) {
+            const size_t pos = drawPos[i];
+            if (pos == std::string::npos || pos >= glyphCoords.size() || m_drawText[pos] == '\n')
                 continue;
-            }
 
-            if (i == textEvent.startPos || inNewLine) {
-                wordRect = glyphCoords[i];
-                inNewLine = false;
-            }
-            else
-                wordRect.expand(0, glyphCoords[i].width(), 0, 0);
+            if (last == std::string::npos || pos != last + 1) { // first letter, or the word goes on in the next line
+                finishRect();
+                wordRect = glyphCoords[pos];
+            } else
+                wordRect.expand(0, glyphCoords[pos].width(), 0, 0);
+            last = pos;
         }
-
-        m_rectToWord.push_back({ wordRect, textEvent.word });
-        buildTextUnderline(wordRect, m_textUnderline);
+        finishRect();
     }
 }
