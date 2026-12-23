@@ -575,9 +575,13 @@ end
 local HUD_SCALES = { false, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5 }
 local appliedHudScale = 1.0
 
-function getHudScale(index)
   local fixed = HUD_SCALES[index or options.hudScale or 1]
-  if fixed then return fixed end
+  if fixed then
+    -- never so large that this options window (685 x 530) no longer fits: the choice could not be undone
+    local most = math.floor(math.min(size.width / 700, size.height / 540) * 4) / 4
+    return math.max(1.0, math.min(fixed, most))
+  end
+function getHudScale(index)
   local size = g_window.getSize()
   return math.max(1.0, math.min(3.0, math.floor(size.height / 900 * 4) / 4))
 end
@@ -593,6 +597,8 @@ function applyHudScale()
     g_app.scale(scale)
     -- the engine resizes the interface a moment later; then the HUD layout places everything once
     scheduleEvent(function()
+      -- the window may have changed its size meanwhile
+      onHudScaleResize()
       scaleSettling = false
       if modules.game_hudlayout and modules.game_hudlayout.onRootResize then modules.game_hudlayout.onRootResize() end
     end, 150)
@@ -605,9 +611,9 @@ function isHudScaleChanging()
   return scaleSettling or getHudScale() ~= appliedHudScale
 end
 
--- Automatic follows the window's size (fullscreen, a moved window, a new monitor), at once
+-- the scale follows the window's size (fullscreen, a moved window, a new monitor), at once
 function onHudScaleResize()
-  if options.hudScale ~= 1 or scaleSettling then return end
+  if scaleSettling then return end
   if getHudScale() ~= appliedHudScale then applyHudScale() end
 end
 
@@ -718,7 +724,8 @@ function updateValues(key, value)
   elseif key == "optimizationLevel" then
     g_adaptiveRenderer.setLevel(value - 2)
   elseif key == "hudScale" then
-    applyHudScale()
+    -- once setOption has stored the value; a choice that is not applied yet changes nothing
+    addEvent(applyHudScale)
   elseif key == "displayNames" then
     gameMapPanel:setDrawNames(value)
   elseif key == "displayHealth" then
