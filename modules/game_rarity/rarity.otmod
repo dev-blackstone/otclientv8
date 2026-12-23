@@ -1,6 +1,6 @@
 Module
   name: game_rarity
-  description: Absorption crystal: take a rarity off, reroll a stat or upgrade an item (opcode 24)
+  description: Enchanter's prism: take a rarity off, reroll a stat or upgrade an item (opcode 24)
   author: Blackstone
   autoload: true
   sandboxed: true

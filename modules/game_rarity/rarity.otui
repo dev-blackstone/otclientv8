@@ -1,4 +1,4 @@
-// The absorption crystal (server: data/lib/custom/functions/rarity_crystal.lua, opcode 24). The glow behind the item is
+// The enchanter's prism (server: data/lib/custom/functions/rarity_prism.lua, opcode 24). The glow behind the item is
 // the one of the reward cards (game_bounty), tinted in rarity.lua.
 
 RarityMaterial < UIWidget
@@ -81,7 +81,7 @@ RarityRow < UIButton
 
 MainWindow
   id: rarityWindow
-  !text: tr('Absorption crystal')
+  !text: tr("Enchanter's prism")
   size: 412 360
   @onEscape: modules.game_rarity.hide()
 

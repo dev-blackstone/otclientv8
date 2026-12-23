@@ -1,5 +1,5 @@
--- Absorption crystal: the server sends what can be done with an item ({action = "open", item, stats, actions, materials})
--- when the crystal is used on it or it is dropped into the window ({action = "select", y, z, id}). The window only shows
+-- Enchanter's prism: the server sends what can be done with an item ({action = "open", item, stats, actions, materials})
+-- when the prism is used on it or it is dropped into the window ({action = "select", y, z, id}). The window only shows
 -- that and names the chosen option ({action = "apply", kind, stat, tier}); the server checks and charges, answers
 -- "applied" and sends the new state, so the window stays open for the next step. Other clients get a modal window.
 local OPCODE_RARITY = 24
@@ -62,7 +62,7 @@ local function update()
   local button = window:getChildById('applyButton')
   local preview = window:getChildById('preview')
   button:setText(tr(chosen and BUTTON_TEXTS[chosen.kind] or 'Upgrade'))
-  button:setEnabled(chosen ~= nil and not chosen.missing and state.hasCrystal and not waiting)
+  button:setEnabled(chosen ~= nil and not chosen.missing and state.hasPrism and not waiting)
   for _, row in ipairs(window:getChildById('rows'):getChildren()) do
     row:setChecked(chosen ~= nil and row.option == chosen)
   end
@@ -72,8 +72,8 @@ local function update()
     if chosen.missing then
       text, color = tostring(chosen.missing), COLOR_MISSING
     end
-  elseif not state.hasCrystal then
-    text, color = tr('You need an absorption crystal for that.'), COLOR_MISSING
+  elseif not state.hasPrism then
+    text, color = tr("You need an enchanter's prism for that."), COLOR_MISSING
   elseif state.reason then
     text = tostring(state.reason)
   elseif message then
@@ -185,12 +185,12 @@ function apply()
   update()
 end
 
--- the crosshair of the crystal, for the item to change
+-- the crosshair of the prism, for the item to change
 function pickItem()
   if not state then return end
-  local crystal = g_game.findPlayerItem(tonumber(state.crystal) or 0, -1)
-  if crystal then
-    modules.game_interface.startUseWith(crystal)
+  local prism = g_game.findPlayerItem(tonumber(state.prism) or 0, -1)
+  if prism then
+    modules.game_interface.startUseWith(prism)
   end
 end
 
