@@ -80,10 +80,10 @@ EnterGameWindow
       anchors.right: parent.right
       anchors.top: serverLabel.bottom
       margin-top: 2
-      margin-right: 3
       menu-scroll: true
       menu-height: 125
       menu-scroll-step: 25
+      text-align: left
       text-offset: 5 2
       @onOptionChange: EnterGame.onServerChange()
     
@@ -143,7 +143,6 @@ EnterGameWindow
       menu-scroll: true
       menu-height: 125
       menu-scroll-step: 25
-      margin-right: 3
       
   HorizontalSeparator
     anchors.left: parent.left

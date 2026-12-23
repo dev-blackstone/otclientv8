@@ -114,6 +114,12 @@ function checkbox(round) {
   for (const [x, y] of mark) m.px(x, 12 + y, C.gold);
   return m;
 }
+// The arrow of a combo box (closed, open) on a see-through ground, so it fits every field.
+function comboArrow() {
+  const m = new Img(20, 40);
+  for (const [y, c] of [[0, C.dim], [20, C.gold]]) for (let i = 0; i < 4; i++) m.fill(6 + i, y + 8 + i, 7 - i * 2, 1, c);
+  return m;
+}
 function separator(w, h) {
   const m = new Img(w, h);
   if (w >= h) m.fill(0, 0, w, 1, C.sepDark).fill(0, 1, w, h - 1, C.sepLight);
@@ -163,7 +169,8 @@ const DRAW = {
   'tabbutton_square.png': () => { const m = new Img(96, 57); ['rest', 'hover', 'on'].forEach((s, i) => tabState(m, 0, i * 18, 96, i === 2 ? 21 : 18, s, { open: true })); return m; },
   'checkbox.png': () => checkbox(false),
   'checkbox_round.png': () => checkbox(true),
-  'combo_bg.png': () => { const m = new Img(98, 80); sunken(98, 40, C.s900, m, 0); m.fill(0, 40, 98, 40, C.s800).frame(0, 40, 98, 40, C.edge); return m; },
+  'combo_bg.png': () => new Img(98, 80).fill(0, 0, 98, 40, C.s900).frame(0, 0, 98, 40, C.edge).fill(0, 40, 98, 40, C.s800).frame(0, 40, 98, 40, C.edge), // image-border 1: no inner bevel, it would tile
+  'combo_btn.png': () => comboArrow(),
   'progressbar.png': () => bar(90, 18),
   'progressbarhpmana.png': () => bar(90, 10),
   'progressbarskills.png': () => bar(80, 16),
@@ -180,7 +187,7 @@ const EXTRA = {
 // Coloured art, logos and stock-on-purpose images: left alone.
 const KEEP = new Set(['icon_add.png', 'noimage.png', 'option_button.png', 'colorbox.png', 'discord.png', 'android.png', 'ios.png', 'qauth.png',
   'continue_with_logpass.png', 'rarity_blue.png', 'rarity_gold.png', 'rarity_green.png', 'rarity_purple.png', 'rarity_white.png', 'rarity_frames.png',
-  'item-blessed.png', 'broder_panel.png', 'combobox.png']);
+  'item-blessed.png', 'broder_panel.png', 'combobox.png', 'tooltip_shine.png']);
 
 // ---------- recolouring for icon sheets ----------
 const RAMP = [[0, C.edge], [25, C.abyss], [45, C.s900], [70, C.s800], [86, C.s700], [100, C.s600], [118, C.s500], [170, C.faint], [215, C.dim], [255, C.ink]]

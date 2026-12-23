@@ -58,12 +58,11 @@ ComboBox < UIComboBox
   
   Panel
     id: btn
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
+    size: 20 20
+    anchors.verticalCenter: parent.verticalCenter
     anchors.right: parent.right
     image-source: /images/ui/combo_btn
     image-clip: 0 0 20 20
-    image-border: 1
 
     $on:
       image-clip: 0 20 20 20
