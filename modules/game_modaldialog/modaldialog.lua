@@ -44,6 +44,7 @@ function onModalDialog(id, title, message, buttons, enterButton, escapeButton, c
   messageLabel:setText(message)
 
   local labelHeight
+  local choicesWidth = 0  -- the widest choice, so rows are not cut off (up to maximumWidth)
   for i = 1, #choices do
     local choiceId = choices[i][1]
     local choiceName = choices[i][2]
@@ -55,6 +56,7 @@ function onModalDialog(id, title, message, buttons, enterButton, escapeButton, c
     if not labelHeight then
       labelHeight = label:getHeight()
     end
+    choicesWidth = math.max(choicesWidth, label:getTextSize().width + label:getPaddingLeft() + label:getPaddingRight())
   end
   if #choices > 0 then
     if g_clock.millis() < lastDialogAnswer + 1000 and lastDialogChoices == #choices then
@@ -98,7 +100,11 @@ function onModalDialog(id, title, message, buttons, enterButton, escapeButton, c
   buttonsWidth = buttonsWidth + horizontalPadding
   
   local labelWidth = math.min(600, math.floor(message:len() * 1.5))
-  modalDialog:setWidth(math.min(modalDialog.maximumWidth, math.max(buttonsWidth, labelWidth, modalDialog.minimumWidth)))
+  if #choices > 0 then
+    -- list padding, the scrollbar and a little air
+    choicesWidth = choicesWidth + horizontalPadding + choiceList:getPaddingLeft() + choiceList:getPaddingRight() + choiceScrollbar:getWidth() + 8
+  end
+  modalDialog:setWidth(math.min(modalDialog.maximumWidth, math.max(buttonsWidth, labelWidth, choicesWidth, modalDialog.minimumWidth)))
   messageLabel:setTextWrap(true)
   
   modalDialog:setHeight(90 + additionalHeight + messageLabel:getHeight())
