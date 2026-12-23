@@ -2918,7 +2918,7 @@ function setEditMode(enabled)
     selectedTarget = nil
     editLayer = g_ui.loadUI('hudlayout', root())
     editLayer:raise()
-    editLayer:recursiveGetChildById('profileLabel'):setText(tr('Profile %d', g_settings.getNumber('profile')))
+    initToolbar()
     applyGrid()
     for key, d in pairs({ Up = { 0, -1 }, Down = { 0, 1 }, Left = { -1, 0 }, Right = { 1, 0 } }) do
       g_keyboard.bindKeyPress(key, function() nudge(d[1], d[2]) return true end, editLayer)
@@ -2972,17 +2972,42 @@ function addActionBar()
   end
 end
 
--- the toolbar can be dragged out of the way
-function onToolbarDragEnter(widget, mousePos)
-  local p = widget:getPosition()
-  widget.ref = { x = mousePos.x - p.x, y = mousePos.y - p.y }
-  widget:breakAnchors()
-  return true
+-- the toolbar can be dragged out of the way; its place is kept as a share of the free room, so it fits every window size
+local function moveToolbar(toolbar, x, y)
+  local rect = clampRect({ x = x, y = y, width = toolbar:getWidth(), height = toolbar:getHeight() })
+  toolbar:breakAnchors()
+  toolbar:setPosition({ x = rect.x, y = rect.y })
 end
 
-function onToolbarDragMove(widget, mousePos)
-  local rect = clampRect({ x = mousePos.x - widget.ref.x, y = mousePos.y - widget.ref.y,
-                           width = widget:getWidth(), height = widget:getHeight() })
-  widget:setPosition({ x = rect.x, y = rect.y })
-  return true
+function initToolbar()
+  local toolbar = editLayer:getChildById('toolbar')
+  local area = root():getRect()
+  local freeX, freeY = area.width - toolbar:getWidth(), area.height - toolbar:getHeight()
+
+  toolbar.onDragEnter = function(self, mousePos)
+    local p = self:getPosition()
+    self.ref = { x = mousePos.x - p.x, y = mousePos.y - p.y }
+    return true
+  end
+  toolbar.onDragMove = function(self, mousePos)
+    moveToolbar(self, mousePos.x - self.ref.x, mousePos.y - self.ref.y)
+    return true
+  end
+  toolbar.onDragLeave = function(self)
+    local now = root():getRect()
+    local p = self:getPosition()
+    g_settings.setNode('hudToolbar', {
+      x = (p.x - now.x) / math.max(1, now.width - self:getWidth()),
+      y = (p.y - now.y) / math.max(1, now.height - self:getHeight())
+    })
+    return true
+  end
+
+  local saved = g_settings.getNode('hudToolbar')
+  local x, y = tonumber(saved and saved.x), tonumber(saved and saved.y)
+  if x and y then
+    moveToolbar(toolbar, area.x + math.floor(freeX * x + 0.5), area.y + math.floor(freeY * y + 0.5))
+  end
+  toolbar:recursiveGetChildById('helpButton'):setTooltip(tr('Profile %d', g_settings.getNumber('profile')) .. '\n\n' ..
+    tr('Drag: move\nCorner: resize\nRight-click: options\nArrows: nudge\nShift: no snapping\n\nThis toolbar can be dragged by its left side.'))
 end
