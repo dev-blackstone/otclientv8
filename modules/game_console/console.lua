@@ -47,9 +47,9 @@ SpeakTypes = {
 }
 
 SayModes = {
-  [1] = { speakTypeDesc = 'whisper', icon = '/images/game/console/whisper' },
-  [2] = { speakTypeDesc = 'say', icon = '/images/game/console/say' },
-  [3] = { speakTypeDesc = 'yell', icon = '/images/game/console/yell' }
+  [1] = { speakTypeDesc = 'whisper', icon = '/images/game/console/whisper', hint = 'You whisper: only players next to you understand it.\nClick to talk normally.' },
+  [2] = { speakTypeDesc = 'say', icon = '/images/game/console/say', hint = 'You talk normally.\nClick to yell, click again to whisper.' },
+  [3] = { speakTypeDesc = 'yell', icon = '/images/game/console/yell', hint = 'You yell: heard far away, once every 30 seconds.\nClick to whisper.' }
 }
 
 ChannelEventFormats = {
@@ -453,6 +453,7 @@ function onTabChange(tabBar, tab)
   else
     consolePanel:getChildById('closeChannelButton'):enable()
   end
+  updateSayModeButton(tab)
 end
 
 function clear()
@@ -1405,6 +1406,19 @@ function sayModeChange(sayMode)
 
   buttom:setIcon(SayModes[sayMode].icon)
   buttom.sayMode = sayMode
+  updateSayModeButton(getCurrentTab())
+end
+
+-- whisper and yell only exist in the Default chat (the server log writes there too, see sendMessage): the button is
+-- off in every other tab. Its tooltip names the mode, also right after a click.
+function updateSayModeButton(tab)
+  local button = consolePanel:getChildById('sayModeButton')
+  local works = tab == nil or tab == defaultTab or tab == serverTab or tab == getRuleViolationsTab()
+  button:setEnabled(works)
+  button:setTooltip(works and tr(SayModes[button.sayMode].hint) or tr('Whisper and yell only work in the Default chat.'))
+  if button:isHovered() then
+    g_tooltip.display(button:getTooltip())
+  end
 end
 
 function getOwnPrivateTab()
@@ -1989,6 +2003,7 @@ end
 function online()
   defaultTab = addTab(tr('Default'), true)
   serverTab = addTab(tr('Server Log'), false)
+  updateSayModeButton(getCurrentTab())
 
 
   if g_game.getClientVersion() >= 820 then

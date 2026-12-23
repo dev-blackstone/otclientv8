@@ -180,7 +180,7 @@ ConsolePanel < Panel
   TabButton
     id: sayModeButton
     icon: /images/game/console/say
-    !tooltip: tr('Adjust volume')
+    !tooltip: tr('Whisper, talk or yell')
     &sayMode: 2
     size: 18 18
     anchors.left: parent.left
