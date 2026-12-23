@@ -3519,9 +3519,11 @@ CreaturePtr ProtocolGame::getCreature(const InputMessagePtr& msg, int type)
                 msg->getU16(); // helpers?
 
             if (creature) {
-                if (mark == 0xff)
-                    creature->hideStaticSquare();
-                else
+                if (mark == 0xff) {
+                    // unmarked: keep the square of our own target
+                    if (creature != g_game.getAttackingCreature() && creature != g_game.getFollowingCreature())
+                        creature->hideStaticSquare();
+                } else
                     creature->showStaticSquare(Color::from8bit(mark));
             }
         }

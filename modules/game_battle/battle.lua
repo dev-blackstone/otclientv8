@@ -135,6 +135,7 @@ function init()
     battleButton:setup()
     battleButton:hide()
     battleButton.onHoverChange = onBattleButtonHoverChange
+    battleButton.onMousePress = onBattleButtonMousePress
     battleButton.onMouseRelease = onBattleButtonMouseRelease
     table.insert(battleButtons, battleButton)
   end
@@ -173,8 +174,8 @@ function terminate()
     onPositionChange = onPlayerPositionChange
   })
   disconnect(Creature, {
-    onAppear = onCreatureAppear,
-    onDisappear = onCreatureDisappear
+    onAppear = updateSquare,
+    onDisappear = updateSquare
   })  
   disconnect(g_game, { 
     onAttackingCreatureChange = updateSquare,
@@ -332,7 +333,6 @@ function checkCreatures()
     end
   end
   
-  updateSquare()
   sortCreatures(creatures)
   battlePanel:getLayout():disableUpdates()
   
@@ -356,8 +356,18 @@ function checkCreatures()
   for i=#creatures + 1,maxCreatures do
     if battleButtons[i]:isHidden() then break end
     battleButtons[i]:hide()
-    battleButton:setOn(false)
+    battleButtons[i]:setOn(false)
   end
+
+  -- the rows move under the mouse, so the hovered creature can change without a hover event
+  newHoveredCreature = nil
+  for i=1,#creatures do
+    if battleButtons[i].isHovered then
+      newHoveredCreature = battleButtons[i].creature
+      break
+    end
+  end
+  updateSquare()
 
   battlePanel:getLayout():enableUpdates()
   battlePanel:getLayout():update()
@@ -444,31 +454,35 @@ function sortCreatures(creatures)
 end
 
 -- other functions
+function onBattleButtonMousePress(self, mousePosition, mouseButton)
+  self.pressedCreature = self.creature
+  return false
+end
+
 function onBattleButtonMouseRelease(self, mousePosition, mouseButton)
   if mouseWidget.cancelNextRelease then
     mouseWidget.cancelNextRelease = false
     return false
   end
-  if not self.creature then
+  -- act on the creature that was clicked, the list may have been sorted anew since
+  local creature = self.pressedCreature
+  self.pressedCreature = nil
+  if not creature then
     return false
   end
   if ((g_mouse.isPressed(MouseLeftButton) and mouseButton == MouseRightButton)
     or (g_mouse.isPressed(MouseRightButton) and mouseButton == MouseLeftButton)) then
     mouseWidget.cancelNextRelease = true
-    g_game.look(self.creature, true)
+    g_game.look(creature, true)
     return true
   elseif mouseButton == MouseLeftButton and g_keyboard.isShiftPressed() then
-    g_game.look(self.creature, true)
+    g_game.look(creature, true)
     return true
   elseif mouseButton == MouseRightButton and not g_mouse.isPressed(MouseLeftButton) then
-    modules.game_interface.createThingMenu(mousePosition, nil, nil, self.creature)
+    modules.game_interface.createThingMenu(mousePosition, nil, nil, creature)
     return true
   elseif mouseButton == MouseLeftButton and not g_mouse.isPressed(MouseRightButton) then
-    if self.isTarget then
-      g_game.cancelAttack()
-    else
-      g_game.attack(self.creature)
-    end
+    g_game.attack(creature) -- stops the attack if it is the target already
     return true
   end
   return false
