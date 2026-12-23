@@ -1,0 +1,113 @@
+// The quick loot ignore list: items the character leaves in the corpse (fastloot.lua, opcode 20).
+
+IgnoredLootRow < UIWidget
+  height: 40
+  background-color: #302f2f
+  border-width: 1
+  border-color: #1d1b19
+  margin-bottom: 4
+  focusable: false
+
+  Item
+    id: item
+    size: 34 34
+    virtual: true
+    phantom: true
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 3
+
+  Button
+    id: takeButton
+    !text: tr('Take again')
+    width: 86
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 6
+
+  Label
+    id: name
+    anchors.left: item.right
+    anchors.right: takeButton.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    margin-right: 6
+    height: 30
+    text-align: left
+    text-wrap: true
+
+IgnoredLootWindow < MainWindow
+  !text: tr('Quick loot ignore list')
+  size: 340 400
+  @onEscape: modules.game_interface.hideIgnoredLoot()
+
+  Label
+    id: hint
+    !text: tr('Quick loot leaves these items in the corpse.\nYou can still take them by hand.')
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 30
+    text-align: center
+    color: #a39c91
+
+  TextEdit
+    id: search
+    anchors.top: hint.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+    height: 20
+    placeholder: Find a name
+    placeholder-color: #8a7f6a
+    @onTextChange: modules.game_interface.searchIgnoredLoot()
+
+  ScrollablePanel
+    id: list
+    anchors.top: search.bottom
+    anchors.left: parent.left
+    anchors.right: listScroll.left
+    anchors.bottom: closeButton.top
+    margin-top: 6
+    margin-right: 6
+    margin-bottom: 6
+    vertical-scrollbar: listScroll
+    layout:
+      type: verticalBox
+
+  VerticalScrollBar
+    id: listScroll
+    anchors.top: search.bottom
+    anchors.right: parent.right
+    anchors.bottom: closeButton.top
+    margin-top: 6
+    margin-bottom: 6
+    step: 44
+    pixels-scroll: true
+
+  Label
+    id: empty
+    anchors.left: list.left
+    anchors.right: list.right
+    anchors.verticalCenter: list.verticalCenter
+    height: 48
+    text-align: center
+    color: #a39c91
+    phantom: true
+    visible: false
+
+  Label
+    id: count
+    anchors.left: parent.left
+    anchors.right: closeButton.left
+    anchors.verticalCenter: closeButton.verticalCenter
+    margin-right: 6
+    color: #a39c91
+
+  Button
+    id: closeButton
+    !text: tr('Close')
+    width: 80
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    @onClick: modules.game_interface.hideIgnoredLoot()

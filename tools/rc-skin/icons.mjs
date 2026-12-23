@@ -121,6 +121,23 @@ const GLYPHS = {
     '..##########..',
     '..............',
   ],
+  // quick loot: an arrow into an open chest
+  quickloot: [
+    '......##......',
+    '......##......',
+    '......##......',
+    '...########...',
+    '....######....',
+    '.....####.....',
+    '##....##....##',
+    '##..........##',
+    '##############',
+    '#.....##.....#',
+    '#.....##.....#',
+    '#............#',
+    '##############',
+    '..............',
+  ],
   // the HUD layout editor: a screen split into panes
   hudlayout: [
     '##############',
@@ -147,7 +164,8 @@ const TARGETS = {
   crafting: ['modules/z_game_professions/crafting.png'],
   professions: ['modules/z_game_professions/professions.png'],
   bags: ['modules/game_bags/bags.png'],
-  passives: ['modules/z_game_passives/passives.png'],
+  passives: ['modules/z_game_paths/paths.png'],  // the Paths window
+  quickloot: [`${TOP}/quickloot.png`, 'data/images/topbuttons/quickloot.png'],
   hudlayout: [`${TOP}/hudlayout.png`, 'data/images/topbuttons/hudlayout.png'],
 };
 

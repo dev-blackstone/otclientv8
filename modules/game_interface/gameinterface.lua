@@ -507,6 +507,9 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
     end
   end
 
+  -- fastloot.lua; at a corpse the menu also has the list alone
+  addIgnoredLootOptions(menu, lookThing or useThing, useThing and hasCorpseAt(useThing:getPosition()))
+
   if creatureThing then
     local localPlayer = g_game.getLocalPlayer()
     menu:addSeparator()

@@ -106,7 +106,6 @@ local changedHotkeys = {}
 
 local optionsWindow
 local optionsButton
-local optionsGameButton
 local optionsTabBar
 local options = {}
 local extraOptions = {}
@@ -314,8 +313,6 @@ function init()
   end
 
   optionsButton = modules.client_topmenu.addLeftButton("optionsButton", tr("Options"), "/images/topbuttons/options", toggle)
-  -- in game the top menu is hidden: the same gear sits with the game buttons
-  optionsGameButton = modules.client_topmenu.addRightGameButton("optionsGameButton", tr("Options"), "/images/topbuttons/options", toggle)
   audioButton = modules.client_topmenu.addLeftButton("audioButton", tr("Audio"), "/images/topbuttons/audio", function() toggleOption("enableAudio") end)
   if g_app.isMobile() then
     audioButton:hide()
@@ -348,11 +345,6 @@ function terminate()
   if optionsButton then
     optionsButton:destroy()
     optionsButton = nil
-  end
-
-  if optionsGameButton then
-    optionsGameButton:destroy()
-    optionsGameButton = nil
   end
 
   if audioButton then
