@@ -407,13 +407,7 @@ function drawDetail()
     end
   end
   fillStats(detail, recipe)
-  local resources = {}
-  for _, resource in ipairs(recipe.resources or {}) do
-    if type(resource) == 'table' and resource.clientId then
-      resources[#resources + 1] = resource
-    end
-  end
-  fillSlots(detail:getChildById('resources'), resources, 9)
+  fillSlots(detail:getChildById('resources'), recipe.resources, 9)  -- the 3x3 grid with its empty cells: the shape matters
   fillSlots(detail:getChildById('tools'), recipe.tools, 3)
   fillSlots(detail:getChildById('station'), recipe.craftStation, 3)
   craftButton:setEnabled(not recipe.blocked and os.time() >= cooldownUntil)
