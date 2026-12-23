@@ -112,20 +112,37 @@ HudEffectIcon < UIWidget
   focusable: false
   margin-left: 2
 
-// a running Bounty buff (game_bounty): its item picture, the time left on mouseover
-HudBuffIcon < UIItem
-  size: 18 18
-  focusable: false
-  virtual: true
-  margin-left: 2
-  border-width: 1
-  border-color: #b06ee6
 
 PassiveCooldownIcon < UIWidget
   size: 22 22
   image-size: 22 22
   image-source: /images/game/spells/defaultspells
   focusable: false
+
+// a running Bounty buff (game_bounty): bright, framed in its tier's colour, with the time until it wears off
+BountyBuffIcon < UIWidget
+  size: 22 22
+  focusable: false
+  border-width: 1
+  border-color: #b06ee6
+  background-color: #1d1a17
+
+  UIItem
+    id: item
+    anchors.fill: parent
+    margin: 1
+    virtual: true
+    phantom: true
+
+  Label
+    id: time
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 1
+    font: cipsoftFont
+    color: #ffffff
+    text-auto-resize: true
+    phantom: true
 
 CooldownHudStrip < UIWidget
   id: cooldownHudStrip

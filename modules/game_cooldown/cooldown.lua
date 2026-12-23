@@ -47,6 +47,7 @@ function init()
 end
 
 function terminate()
+  removeEvent(buffEvent)
   disconnect(g_game, { onGameStart = online,
                        onSpellGroupCooldown = onSpellGroupCooldown,
                        onSpellCooldown = onSpellCooldown })
@@ -234,24 +235,6 @@ function refreshEffects()
       ConditionTimes.attach(icon)  -- time left on mouseover (opcode 18)
     end
   end
-  -- Bounty buffs (game_bounty, opcode 19): after the conditions
-  local bounty = modules.game_bounty
-  if bounty and bounty.getBuffs then
-    for _, buff in ipairs(bounty.getBuffs()) do
-      local icon = g_ui.createWidget('HudBuffIcon', effectsPanel)
-      icon:setId('bountybuff_' .. buff.key)
-      icon:setItemId(buff.itemId)
-      icon:setBorderColor(buff.color)  -- the tier's colour
-      icon:setTooltip(bounty.buffTooltip(buff.key))
-      connect(icon, {onHoverChange = function(self, hovered)
-        if hovered then
-          local text = bounty.buffTooltip(buff.key)
-          self:setTooltip(text)
-          g_tooltip.display(text)
-        end
-      end})
-    end
-  end
 end
 
 -- Passives: every learned passive shows in front of the spell cooldowns, in the order of the tree
@@ -321,6 +304,48 @@ function setPassives(list)
     end
   end
   passivesShown = keep
+end
+
+-- Bounty buffs (game_bounty, opcode 19): after the passives, and only while they run. They are not cooldowns:
+-- the icon stays bright because the buff works, and the time on it counts down until the buff wears off.
+local buffEvent = nil
+
+local function shortTime(seconds)
+  if seconds >= 3600 then return math.floor(seconds / 3600) .. 'h' end
+  if seconds >= 60 then return math.ceil(seconds / 60) .. 'm' end
+  return seconds .. 's'
+end
+
+function refreshBountyBuffs()
+  removeEvent(buffEvent)
+  buffEvent = nil
+  if not cooldownPanel then return end
+  local bounty = modules.game_bounty
+  local list = bounty and bounty.getBuffs and bounty.getBuffs() or {}
+  local keep = {}
+  for i, buff in ipairs(list) do
+    local id = 'bountybuff_' .. buff.key
+    local icon = cooldownPanel:getChildById(id)
+    if not icon then
+      icon = g_ui.createWidget('BountyBuffIcon', cooldownPanel)
+      icon:setId(id)
+    end
+    icon:getChildById('item'):setItemId(buff.itemId)
+    icon:setBorderColor(buff.color)  -- the tier's colour
+    icon:getChildById('time'):setText(shortTime(buff.seconds))
+    icon:setTooltip(bounty.buffTooltip(buff.key))
+    cooldownPanel:moveChildToIndex(icon, math.min(cooldownPanel:getChildCount(), countPassives() + i))
+    keep[id] = true
+  end
+  for _, child in ipairs(cooldownPanel:getChildren()) do
+    local id = child:getId()
+    if id:sub(1, 11) == 'bountybuff_' and not keep[id] then
+      child:destroy()
+    end
+  end
+  if #list > 0 then
+    buffEvent = scheduleEvent(refreshBountyBuffs, 1000)
+  end
 end
 
 -- "1 h 5 min", "12 min 30 s", "45 s"

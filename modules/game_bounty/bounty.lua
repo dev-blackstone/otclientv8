@@ -1,6 +1,6 @@
 -- Bounty: the server sends three choices when a bounty is used ({action = "open", choices = [...]}); the window
 -- only shows them and sends the picked index ({action = "pick", index = 1-3}); the server grants it. Also keeps
--- the running Bounty buffs ({action = "buffs"}) for the effects strip of game_cooldown. Stock clients: modal window.
+-- the running Bounty buffs ({action = "buffs"}) for the cooldown window of game_cooldown (next to the passives). Stock clients: modal window.
 local OPCODE_BOUNTY = 19
 
 window = nil
@@ -119,8 +119,8 @@ function buffTooltip(key)
 end
 
 local function refreshStrip()
-  if modules.game_cooldown and modules.game_cooldown.refreshEffects then
-    modules.game_cooldown.refreshEffects()
+  if modules.game_cooldown and modules.game_cooldown.refreshBountyBuffs then
+    modules.game_cooldown.refreshBountyBuffs()
   end
 end
 
