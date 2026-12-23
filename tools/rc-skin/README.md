@@ -5,6 +5,8 @@ Draws the Rising Continents look into the `retro` layout images from the design 
 
     node tools/rc-skin/build.mjs                  # rewrite layouts/retro/images/{ui,options} + data/images/ui/button_gold.png
     node tools/rc-skin/marks-font.mjs             # the ! and ? above NPCs (data/fonts/rc-marks-18px)
+    node tools/rc-skin/title-font.mjs             # the title of the banner (data/fonts/rc-title-32px)
+    node tools/rc-skin/banner.mjs                 # the band behind it (data/images/ui/banner.png)
     node tools/rc-skin/build.mjs --sheet out.png  # also a before/after contact sheet
     node tools/rc-skin/build.mjs --out <dir>      # write to a folder instead (for the design system's asset group)
 

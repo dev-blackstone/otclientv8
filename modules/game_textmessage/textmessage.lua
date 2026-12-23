@@ -63,6 +63,7 @@ function init()
   connect(g_game, { onGameStart = registerHud })
   registerHud()
   lootColorsInit()
+  bannerInit()
 end
 
 function terminate()
@@ -73,6 +74,7 @@ function terminate()
   disconnect(g_game, 'onGameEnd', clearMessages)
   disconnect(g_game, { onGameStart = registerHud })
   lootColorsTerminate()
+  bannerTerminate()
   clearMessages()
   if modules.game_hudlayout and modules.game_hudlayout.unregisterElement then
     modules.game_hudlayout.unregisterElement('statusMessageBox')

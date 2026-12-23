@@ -1,0 +1,42 @@
+// The banner at the top of the screen (banner.lua). The box is the HUD part players can move; the band slides in it.
+BannerBand < UIWidget
+  image-source: /images/ui/banner
+  image-border-top: 6
+  image-border-bottom: 6
+  phantom: true
+  focusable: false
+  anchors.left: parent.left
+  anchors.right: parent.right
+  anchors.top: parent.top
+
+  UILabel
+    id: title
+    phantom: true
+    font: rc-title-32px
+    text-align: center
+    height: 32
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+
+  UILabel
+    id: text
+    phantom: true
+    font: verdana-11px-rounded
+    color: #dfdfdf
+    text-align: center
+    text-wrap: true
+    text-auto-resize: true
+    anchors.top: title.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-left: 60
+    margin-right: 60
+
+BannerBox < UIWidget
+  id: bannerBox
+  size: 480 76
+  clipping: true
+  phantom: true
+  focusable: false

@@ -29,6 +29,11 @@ OptionPanel
       visible: false
 
   OptionCheckBox
+    id: showBanners
+    !text: tr('Show banners for towns and rumours')
+    !tooltip: tr('At the top of the screen when you enter a town or something is up around you. Off: news arrive as normal messages')
+
+  OptionCheckBox
     id: topBar
     !text: tr('Show status bar at the top')
 

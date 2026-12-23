@@ -1,0 +1,6 @@
+Font
+  name: rc-title-32px
+  texture: rc-title-32px
+  height: 32
+  glyph-size: 21 32
+  space-width: 9

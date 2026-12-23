@@ -56,6 +56,7 @@ local defaultOptions = {
   highlightThingsUnderCursor = true,
   topHealtManaBar = true,
   displayText = true,
+  showBanners = true,
   dontStretchShrink = false,
   hotkeyDelay = 200,
   actionbarWidgetDelay = 200,
