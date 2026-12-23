@@ -963,6 +963,14 @@ function getNewHighlightedText(text, color, highlightColor)
   return tmpData
 end
 
+-- shows the NPC conversation (npctalk.lua: talking to one NPC by right-click)
+function selectNpcTab()
+  local npcTab = getTab("NPCs")
+  if npcTab then
+    consoleTabBar:selectTab(npcTab)
+  end
+end
+
 function onConsoleTextClicked(widget, text)
   local npcTab = consoleTabBar:getTab("NPCs")
   if npcTab then

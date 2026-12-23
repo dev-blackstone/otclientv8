@@ -85,6 +85,7 @@ function bindKeys()
   Keybind.new("Misc", "Logout", "Ctrl+L", "Ctrl+Q")
   Keybind.new("UI", "Clear All Texts", "Ctrl+W", "")
   fastLootInit()  -- quick loot key and opcode 20 (fastloot.lua)
+  npcTalkInit()  -- talk to one NPC, opcode 22 (npctalk.lua)
 
   Keybind.bind("Movement", "Stop All Actions", {
     {
@@ -131,6 +132,7 @@ function terminate()
   Keybind.delete("Misc", "Logout")
   Keybind.delete("UI", "Clear All Texts")
   fastLootTerminate()
+  npcTalkTerminate()
 
   hookedMenuOptions = {}
   markThing = nil
@@ -534,6 +536,10 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
       end
 
     else
+      if canTalkToNpc(creatureThing) then  -- npctalk.lua
+        menu:addOption(tr('Talk to %s', creatureThing:getName()), function() talkToNpc(creatureThing) end)
+      end
+
       local localPosition = localPlayer:getPosition()
       if not classic and not g_app.isMobile() then shortcut = '(Alt)' else shortcut = nil end
       if creatureThing:getPosition().z == localPosition.z then
@@ -728,7 +734,10 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
   else -- classic control
     if useThing and keyboardModifiers == KeyboardNoModifier and mouseButton == MouseRightButton and not g_mouse.isPressed(MouseLeftButton) then
       local player = g_game.getLocalPlayer()
-      if attackCreature and attackCreature ~= player then
+      if canTalkToNpc(creatureThing) then
+        talkToNpc(creatureThing)  -- npctalk.lua
+        return true
+      elseif attackCreature and attackCreature ~= player then
         g_game.attack(attackCreature)
         return true
       elseif creatureThing and creatureThing ~= player and creatureThing:getPosition().z == autoWalkPos.z then
