@@ -15,6 +15,7 @@ Services = {
 Servers = {
   OfficialGameServer = "rising-continents.com:7171:1098",
   TestServer = "127.0.0.1:7171:1098",
+  SessionTestServer = "127.0.0.1:7371:1098", -- the test copy the Development sessions run (rc-test-db)
 }
 
 --Server = "ws://otclient.ovh:3000/"
