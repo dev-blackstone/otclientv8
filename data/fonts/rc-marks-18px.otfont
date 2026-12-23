@@ -1,0 +1,6 @@
+Font
+  name: rc-marks-18px
+  texture: rc-marks-18px
+  height: 18
+  glyph-size: 16 18
+  space-width: 3

@@ -4,6 +4,7 @@ Draws the Rising Continents look into the `retro` layout images from the design 
 (`tokens.json`, copied from the "Rising Continents" design system). No dependencies, Node 18+.
 
     node tools/rc-skin/build.mjs                  # rewrite layouts/retro/images/{ui,options} + data/images/ui/button_gold.png
+    node tools/rc-skin/marks-font.mjs             # the ! and ? above NPCs (data/fonts/rc-marks-18px)
     node tools/rc-skin/build.mjs --sheet out.png  # also a before/after contact sheet
     node tools/rc-skin/build.mjs --out <dir>      # write to a folder instead (for the design system's asset group)
 

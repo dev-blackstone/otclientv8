@@ -86,6 +86,7 @@ function bindKeys()
   Keybind.new("UI", "Clear All Texts", "Ctrl+W", "")
   fastLootInit()  -- quick loot key and opcode 20 (fastloot.lua)
   npcTalkInit()  -- talk to one NPC, opcode 22 (npctalk.lua)
+  questMarksInit()  -- ! and ? above NPCs, opcode 23 (questmarks.lua)
 
   Keybind.bind("Movement", "Stop All Actions", {
     {
@@ -133,6 +134,7 @@ function terminate()
   Keybind.delete("UI", "Clear All Texts")
   fastLootTerminate()
   npcTalkTerminate()
+  questMarksTerminate()
 
   hookedMenuOptions = {}
   markThing = nil
