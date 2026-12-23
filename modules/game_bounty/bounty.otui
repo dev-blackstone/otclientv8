@@ -1,43 +1,72 @@
-// Bounty: three reward cards coloured by quality (server: data/lib/custom/functions/bounty.lua, opcode 19).
+// Reward cards for bounties and quests, in the colour of their quality (server: data/lib/custom/functions/bounty.lua and
+// quest_rewards.lua, opcode 19). The images come from tools/rc-skin/cards.mjs; the white ones are tinted in bounty.lua.
+
+BountyCardLayer < UIWidget
+  phantom: true
 
 BountyCard < UIButton
-  size: 168 196
+  size: 172 236
   anchors.top: parent.top
   anchors.left: parent.left
+  margin-top: 6
   clipping: true
-  background-color: #1d1a17
-  border-width: 2
+  image-source: /modules/game_bounty/images/card
+  border-width: 1
   border-color: #57514a
   focusable: false
   opacity: 0
-  $hover:
-    background-color: #26221d
-  $on:
-    background-color: #2f2920
 
   // what the card shows; keeps its width while the card turns, so its texts do not wrap anew
   Panel
     id: face
-    width: 164
+    width: 168
     anchors.top: parent.top
     anchors.bottom: parent.bottom
     anchors.horizontalCenter: parent.horizontalCenter
     phantom: true
 
-    Label
-      id: quality
+    BountyCardLayer
+      id: shine
+      image-source: /modules/game_bounty/images/shine
       anchors.top: parent.top
       anchors.left: parent.left
       anchors.right: parent.right
-      margin-top: 8
+      margin: 2 0 0 0
+      height: 150
+
+    BountyCardLayer
+      id: band
+      image-source: /modules/game_bounty/images/band
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin: 2 0 0 0
+      height: 22
+
+    Label
+      id: quality
+      anchors.fill: band
       text-align: center
       font: verdana-11px-rounded
       phantom: true
 
+    BountyCardLayer
+      id: rays
+      image-source: /modules/game_bounty/images/rays
+      size: 128 128
+      anchors.centerIn: item
+      visible: false
+
+    BountyCardLayer
+      id: glow
+      image-source: /modules/game_bounty/images/glow
+      size: 112 112
+      anchors.centerIn: item
+
     UIItem
       id: item
-      size: 48 48
-      anchors.top: prev.bottom
+      size: 64 64
+      anchors.top: band.bottom
       anchors.horizontalCenter: parent.horizontalCenter
       margin-top: 8
       virtual: true
@@ -45,23 +74,43 @@ BountyCard < UIButton
 
     Label
       id: title
-      anchors.top: prev.bottom
+      anchors.top: item.bottom
       anchors.left: parent.left
       anchors.right: parent.right
-      margin: 8 8 0 8
-      height: 44
-      text-align: top
+      margin: 6 8 0 8
+      height: 28
+      text-align: center
       text-wrap: true
+      font: verdana-11px-rounded
       color: #f0e6d2
+      phantom: true
+
+    BountyCardLayer
+      id: divider
+      image-source: /modules/game_bounty/images/divider
+      size: 120 7
+      anchors.top: title.bottom
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-top: 4
+
+    // what an item rolled; as high as its lines (bounty.lua)
+    Label
+      id: stats
+      anchors.top: divider.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin: 5 6 0 6
+      height: 0
+      text-align: top
       phantom: true
 
     Label
       id: text
-      anchors.top: prev.bottom
+      anchors.top: stats.bottom
       anchors.left: parent.left
       anchors.right: parent.right
       anchors.bottom: parent.bottom
-      margin: 4 8 6 8
+      margin: 3 8 6 8
       text-align: top
       text-wrap: true
       color: #a39c91
@@ -70,19 +119,26 @@ BountyCard < UIButton
   // the back, seen while the server rolls a new reward
   Panel
     id: back
-    width: 164
+    width: 168
     anchors.top: parent.top
     anchors.bottom: parent.bottom
     anchors.horizontalCenter: parent.horizontalCenter
     phantom: true
     visible: false
 
-    UIWidget
-      size: 132 160
+    BountyCardLayer
+      image-source: /modules/game_bounty/images/back
+      image-repeated: true
+      size: 144 208
       anchors.centerIn: parent
       border-width: 1
-      border-color: #57514a
-      phantom: true
+      border-color: #8f6d24
+
+    BountyCardLayer
+      image-source: /modules/game_bounty/images/glow
+      image-color: #e6c36a
+      size: 112 112
+      anchors.centerIn: parent
 
     UIItem
       size: 64 64
@@ -94,7 +150,7 @@ BountyCard < UIButton
 MainWindow
   id: bountyWindow
   !text: tr('Bounty')
-  size: 556 300
+  size: 572 352
   @onEscape: modules.game_bounty.hide()
 
   Label
@@ -110,8 +166,8 @@ MainWindow
     id: cards
     anchors.top: hint.bottom
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 8
-    size: 516 196
+    margin-top: 4
+    size: 532 242
 
   Button
     id: rerollButton

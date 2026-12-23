@@ -1,17 +1,23 @@
 -- Bounty: the server sends three choices when a bounty is used ({action = "open", choices = [...]}); the window
 -- only shows them and sends the picked index ({action = "pick", index = 1-3}); the server grants it. A chosen card
 -- can be replaced ({action = "reroll", index}, answer "rerolled"): it turns over and shows the new reward. Also keeps
+-- the rewards of a quest to choose from ("reward", answered with "pickReward": no reroll) and
 -- the running Bounty buffs ({action = "buffs"}) for the cooldown window of game_cooldown (next to the passives). Stock clients: modal window.
 local OPCODE_BOUNTY = 19
-local CARD_WIDTH, CARD_GAP = 168, 6
+local CARD_WIDTH, CARD_GAP = 172, 8
+local CARD_LIFT = 6      -- how far the chosen card rises (its margin-top in bounty.otui)
+local RAY_QUALITIES = {Epic = true, Legendary = true}  -- slowly turning rays behind the item
+local STAT_LINE = 14     -- height of a line of rolled stats
 local TURN_TIME = 320  -- ms for one turn (front to back, or back to front)
 
 window = nil
 local selected = nil
 local revealEvents = {}
 local rerolls = 0       -- left for the open bounty
+local isReward = false  -- the cards are the rewards of a quest, not of a bounty
 local turning = nil     -- the card being replaced: {card, index, answer, waiting, timeout}
 local turnEvent = nil
+local rayEvent = nil
 buffs = {}          -- {key, name, text, seconds, itemId, endsAt (g_clock.millis)}
 local buffEvent = nil
 
@@ -36,6 +42,8 @@ end
 
 function hide()
   cancelReveal()
+  removeEvent(rayEvent)
+  rayEvent = nil
   if window then
     window:hide()
   end
@@ -61,15 +69,19 @@ local function select(index)
   if turning then return end
   selected = index
   for i, card in ipairs(window:getChildById('cards'):getChildren()) do
-    card:setOn(i == index)
-    card:setBorderWidth(i == index and 3 or 2)
+    local chosen = i == index
+    card:setBorderWidth(chosen and 2 or 1)
+    card:setMarginTop(chosen and 0 or CARD_LIFT)
+    card:getChildById('face'):getChildById('glow'):setOpacity(chosen and 1 or 0.6)
+    g_effects.cancelFade(card)
+    card:setOpacity(chosen and 1 or 0.7)
   end
   updateButtons()
 end
 
 function take()
   if not selected or turning then return end
-  send({action = 'pick', index = selected})
+  send({action = isReward and 'pickReward' or 'pick', index = selected})
   window:getChildById('takeButton'):setEnabled(false)
   window:getChildById('rerollButton'):setEnabled(false)
 end
@@ -79,7 +91,11 @@ local function fillCard(card, choice)
   local face = card:getChildById('face')
   local item = face:getChildById('item')
   card:setBorderColor(color)
-  face:getChildById('quality'):setText(tostring(choice.quality or ''))
+  for _, layer in ipairs({'shine', 'band', 'glow', 'rays', 'divider'}) do
+    face:getChildById(layer):setImageColor(color)
+  end
+  face:getChildById('rays'):setVisible(RAY_QUALITIES[choice.quality] == true and not choice.amountOnly)
+  face:getChildById('quality'):setText(tostring(choice.quality or '') .. (choice.amountOnly and ' ' .. tr('amount') or ''))
   face:getChildById('quality'):setColor(color)
   item:setItemId(tonumber(choice.itemId) or 0)
   if tonumber(choice.count) then
@@ -88,6 +104,29 @@ local function fillCard(card, choice)
   end
   face:getChildById('title'):setText(tostring(choice.title or ''))
   face:getChildById('text'):setText(tostring(choice.text or ''))
+  local stats = {}
+  for _, line in ipairs(type(choice.stats) == 'table' and choice.stats or {}) do
+    table.insert(stats, tostring(line))
+  end
+  local label = face:getChildById('stats')
+  label:setText(table.concat(stats, '\n'))
+  label:setColor(color)
+  label:setHeight(#stats * STAT_LINE)
+  card.itemTooltip = true
+  card:setTooltip(type(choice.tooltip) == 'string' and choice.tooltip or nil)
+end
+
+-- the rays behind rare rewards turn once in about 20 seconds
+local function turnRays()
+  removeEvent(rayEvent)
+  local angle = g_clock.millis() / 55 % 360
+  for _, card in ipairs(window:getChildById('cards'):getChildren()) do
+    local rays = card:getChildById('face'):getChildById('rays')
+    if rays:isVisible() then
+      rays:setRotation(angle)
+    end
+  end
+  rayEvent = scheduleEvent(turnRays, 40)
 end
 
 -- Turning a card (reroll) --------------------------------------------------------------------------------------
@@ -172,8 +211,13 @@ function reroll()
   end)
 end
 
-local function open(choices, left)
+-- questName: the cards are the rewards of this quest mission
+local function open(choices, left, questName)
   cancelReveal()
+  isReward = questName ~= nil
+  window:setText(isReward and questName or tr('Bounty'))
+  window:getChildById('rerollButton'):setVisible(not isReward)
+  window:getChildById('cards'):setWidth(#choices * (CARD_WIDTH + CARD_GAP) - CARD_GAP)
   window:getChildById('cards'):destroyChildren()
   selected = nil
   rerolls = math.max(0, math.floor(tonumber(left) or 0))
@@ -198,6 +242,7 @@ local function open(choices, left)
   window:show()
   window:raise()
   window:focus()
+  turnRays()
   play('bountyOpen')
 end
 
@@ -269,6 +314,15 @@ local function onOpcode(protocol, opcode, data)
   if type(data) ~= 'table' then return end
   if data.action == 'open' and type(data.choices) == 'table' then
     open(data.choices, data.rerolls)
+  elseif data.action == 'reward' and type(data.choices) == 'table' then
+    open(data.choices, 0, tostring(data.title or ''))
+  elseif data.action == 'rewardPicked' then
+    if isReward and window:isVisible() and not data.ok and data.open then  -- no room: free some and take it again
+      updateButtons()
+    elseif isReward and window:isVisible() then  -- refused: the player has to talk to the NPC again
+      if data.ok then play('bountyPick') end
+      hide()
+    end
   elseif data.action == 'picked' then
     if data.ok then
       play('bountyPick')
