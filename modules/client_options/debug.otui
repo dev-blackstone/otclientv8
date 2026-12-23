@@ -3,11 +3,12 @@ OptionPanel
     id: reloadScripts
     height: 22
     !text: tr('Reload UI and modules')
-    !tooltip: tr('Reloads all modules, styles and images from disk without restarting the client (Ctrl+Shift+R)')
+    !tooltip: tr('Reloads all modules, styles and images from disk without restarting the client')
+    &tooltipKey: 'Misc.|Reload Scripts'
     @onClick: scheduleEvent(function() modules.client.reloadScripts() end, 50)
 
   Label
-    !text: tr('Same as Ctrl+Shift+R. Open windows close and reopen with the new files.')
+    !text: tr('Open windows close and reopen with the new files.')
     color: #a39c91
     text-wrap: true
     text-auto-resize: true

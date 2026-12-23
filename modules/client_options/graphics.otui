@@ -15,7 +15,8 @@ OptionPanel
   OptionCheckBox
     id: fullscreen
     !text: tr('Fullscreen')
-    tooltip: Ctrl+Shift+F
+    !tooltip: tr('Fills the whole screen, without a window frame')
+    &tooltipKey: 'UI|Toggle Fullscreen'
 
   OptionCheckBox
     id: antialiasing

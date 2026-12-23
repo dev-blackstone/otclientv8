@@ -63,7 +63,8 @@ function init()
   inventoryWindow:disableResize()
   inventoryPanel = inventoryWindow:getChildById('contentsPanel'):getChildById('inventoryPanel')
   if not inventoryWindow.forceOpen then
-    inventoryButton = modules.client_topmenu.addRightGameToggleButton('inventoryButton', tr('Inventory') .. ' (Ctrl+I)', '/images/topbuttons/inventory', toggle)
+    inventoryButton = modules.client_topmenu.addRightGameToggleButton('inventoryButton', tr('Inventory'), '/images/topbuttons/inventory', toggle)
+    inventoryButton.tooltipKey = 'Ctrl+I'
     inventoryButton:setOn(true)
   end
   
@@ -285,8 +286,10 @@ function showBackSlotHint(slotWidget, show)
     hint:setVisible(show)
   end
   if show then
-    slotWidget:setTooltip(tr('Backpack slot: only a potion, rune or ammo bag goes here.\nYour backpacks sit in your bag rack: open the Bags window (Alt+B).'))
+    slotWidget:setTooltip(tr('Backpack slot: only a potion, rune or ammo bag goes here.\nYour backpacks sit in your bag rack: open the Bags window'))
+    slotWidget.tooltipKey = 'Windows|Toggle bags'
   else
+    slotWidget.tooltipKey = nil
     UIItem.onItemChange(slotWidget)   -- the bag's own tooltip, as on every other slot
   end
 end

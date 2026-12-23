@@ -293,6 +293,8 @@ InventoryWindow < HeadlessMiniWindow
         
       MountButton
         id: mountButton
+        !tooltip: tr('Mount or dismount')
+        &tooltipKey: 'Movement|Mount/dismount'
         margin-top: 44
         anchors.left: prev.right
         anchors.top: parent.top
@@ -318,6 +320,8 @@ InventoryWindow < HeadlessMiniWindow
         InventoryButton
           !text: tr('Stop')
           @onClick: g_game.stop(); g_game.cancelAttackAndFollow()
+          !tooltip: tr('Stops walking, attacking and following')
+          &tooltipKey: 'Movement|Stop All Actions'
 
         InventoryButton
           !text: tr('Options')
@@ -326,8 +330,12 @@ InventoryWindow < HeadlessMiniWindow
         InventoryButton
           !text: tr('Hotkeys')
           @onClick: modules.client_options.showHotkeys()
+          !tooltip: tr('Set your keys and hotkeys')
+          &tooltipKey: 'Dialogs|Open Options - Custom Hotkeys'
 
         InventoryButton
           !text: tr('Logout')
           @onClick: modules.game_interface.tryLogout()
+          !tooltip: tr('Leave the game')
+          &tooltipKey: 'Misc|Logout'
 

@@ -183,6 +183,7 @@ function show()
     
   updateStretchShrink()
   logoutButton:setTooltip(tr('Logout'))
+  logoutButton.tooltipKey = 'Misc|Logout'
   
   addEvent(function()
     if not limitedZoom or g_game.isGM() then
@@ -198,6 +199,7 @@ end
 function hide()
   disconnect(g_app, { onClose = tryExit })
   logoutButton:setTooltip(tr('Exit'))
+  logoutButton.tooltipKey = nil
 
   if logoutWindow then
     logoutWindow:destroy()

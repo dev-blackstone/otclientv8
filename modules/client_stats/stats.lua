@@ -25,6 +25,7 @@ local lastSleepTimeReset = 0
 
 function init()
   statsButton = modules.client_topmenu.addLeftButton('statsButton', 'Debug Info', '/images/topbuttons/debug', toggle)
+  statsButton.tooltipKey = 'Debug|Toggle Stats'
   statsButton:setOn(false)
 
   statsWindow = g_ui.displayUI('stats')

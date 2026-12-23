@@ -20,7 +20,8 @@ function init()
     }
   })
 
-  vipButton = modules.client_topmenu.addRightGameToggleButton('vipListButton', tr('VIP List') .. ' (Ctrl+P)', '/images/topbuttons/viplist', toggle, false, 3)
+  vipButton = modules.client_topmenu.addRightGameToggleButton('vipListButton', tr('VIP List'), '/images/topbuttons/viplist', toggle, false, 3)
+  vipButton.tooltipKey = 'Windows|Toggle VIP list'
   vipButton:setOn(true)
   vipWindow = g_ui.loadUI('viplist', modules.game_interface.getRightPanel())
 

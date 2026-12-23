@@ -12,7 +12,8 @@ function init()
 
   if not minimapWindow.forceOpen then
     minimapButton = modules.client_topmenu.addRightGameToggleButton('minimapButton', 
-      tr('Minimap') .. ' (Ctrl+M)', '/images/topbuttons/minimap', toggle)
+      tr('Minimap'), '/images/topbuttons/minimap', toggle)
+    minimapButton.tooltipKey = 'Windows|Toggle Minimap'
     minimapButton:setOn(true)
   end
 

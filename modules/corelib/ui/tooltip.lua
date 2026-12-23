@@ -83,6 +83,26 @@ local function describesItem(widget)
   return item ~= nil and item:getTooltip() == widget.tooltip
 end
 
+-- the key of the widget's tooltipKey, '' when it has none: 'Category|Action' of a Keybind (the key set in the options
+-- right now) or a fixed key ('Ctrl+I')
+local function hotkeyOf(widget)
+  local key = widget.tooltipKey
+  local category, action = (key or ''):match('^(.-)|(.+)$')
+  if not category then
+    return key or ''
+  end
+  if not Keybind.currentPreset or not Keybind.getAction(category, action) then
+    return ''
+  end
+  local keys = Keybind.getKeybindKeys(category, action)
+  return keys.primary and keys.primary ~= '' and keys.primary or keys.secondary or ''
+end
+
+local function textOf(widget)
+  local key = hotkeyOf(widget)
+  return key == '' and widget.tooltip or widget.tooltip .. ' (' .. key .. ')'
+end
+
 -- private functions
 local function moveToolTip(first)
   if not first and (not toolTipLabel:isVisible() or toolTipLabel:getOpacity() < 0.1) then return end
@@ -112,7 +132,7 @@ end
 local function onWidgetHoverChange(widget, hovered)
   if hovered then
     if widget.tooltip and not g_mouse.isPressed() then
-      g_tooltip.display(widget.tooltip, describesItem(widget))
+      g_tooltip.display(textOf(widget), describesItem(widget))
       currentHoveredWidget = widget
     end
   else

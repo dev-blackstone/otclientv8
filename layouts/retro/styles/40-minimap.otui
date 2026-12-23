@@ -68,22 +68,32 @@ Minimap < UIMinimap
   MinimapFloorUpButton
     id: floorUpWidget
     @onClick: self:getParent():floorUp(1)
+    !tooltip: tr('One floor up')
+    &tooltipKey: 'Minimap|One Floor Up'
 
   MinimapFloorDownButton
     id: floorDownWidget
     @onClick: self:getParent():floorDown(1)
+    !tooltip: tr('One floor down')
+    &tooltipKey: 'Minimap|One Floor Down'
 
   MinimapZoomInButton
     id: zoomInWidget
     @onClick: self:getParent():zoomIn()
+    !tooltip: tr('Zoom in')
+    &tooltipKey: 'Minimap|Zoom In'
 
   MinimapZoomOutButton
     id: zoomOutWidget
     @onClick: self:getParent():zoomOut()
+    !tooltip: tr('Zoom out')
+    &tooltipKey: 'Minimap|Zoom Out'
 
   MinimapResetButton
     id: resetWidget
     @onClick: self:getParent():reset()
+    !tooltip: tr('Back to your character')
+    &tooltipKey: 'Minimap|Center'
 
 
 // Minimap Flag Create Window

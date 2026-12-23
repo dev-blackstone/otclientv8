@@ -201,6 +201,7 @@ function fastLootInit()
   g_ui.importStyle('ignoredloot')
   ignoredButton = modules.client_topmenu.addRightGameToggleButton('quickLootButton', tr('Quick loot ignore list'),
     '/images/topbuttons/quickloot', toggleIgnoredLoot, false, 20)
+  ignoredButton.tooltipKey = 'Misc|' .. IGNORE_LIST_KEY
   connect(g_game, { onGameStart = requestIgnoredLoot, onGameEnd = resetIgnoredLoot })
   if g_game.isOnline() then requestIgnoredLoot() end
 end

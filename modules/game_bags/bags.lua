@@ -985,7 +985,8 @@ function onMiniWindowClose()
 end
 
 function init()
-  bagsButton = modules.client_topmenu.addRightGameToggleButton('bagsButton', tr('Bags') .. ' (Alt+B)', 'bags', toggle, false, 4)
+  bagsButton = modules.client_topmenu.addRightGameToggleButton('bagsButton', tr('Bags'), 'bags', toggle, false, 4)
+  bagsButton.tooltipKey = 'Windows|Toggle bags'
   bagsButton:setOn(true)
   bagsWindow = g_ui.loadUI('bags', modules.game_interface.getRightPanel())
   bagsWindow:setup()

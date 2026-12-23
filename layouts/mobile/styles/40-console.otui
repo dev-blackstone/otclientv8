@@ -98,7 +98,8 @@ ConsolePanel < Panel
 
   TabButton
     id: closeChannelButton
-    !tooltip: tr('Close this channel') .. ' (Ctrl+E)'
+    !tooltip: tr('Close this channel')
+    &tooltipKey: 'Chat Channel|Close Current Channel'
     icon: /images/game/console/closechannel
     anchors.right: next.left
     anchors.top: parent.top
@@ -117,7 +118,8 @@ ConsolePanel < Panel
 
   TabButton
     id: channelsButton
-    !tooltip: tr('Open new channel') .. ' (Ctrl+O)'
+    !tooltip: tr('Open new channel')
+    &tooltipKey: 'Chat Channel|Open Channel List'
     icon: /images/game/console/channels
     anchors.right: next.left
     anchors.top: parent.top
