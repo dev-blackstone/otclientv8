@@ -295,7 +295,7 @@ local function setBuffs(list)
     local seconds = tonumber(buff.seconds)
     if type(buff.key) == 'string' and seconds and seconds > 0 then
       table.insert(buffs, {key = buff.key, name = tostring(buff.name or buff.key), text = tostring(buff.text or ''),
-        quality = tostring(buff.quality or ''), source = type(buff.source) == 'string' and buff.source or nil, color = type(buff.color) == 'string' and buff.color or '#b06ee6',
+        quality = tostring(buff.quality or ''), source = type(buff.source) == 'string' and buff.source or nil, color = type(buff.color) == 'string' and buff.color or '#d8d8d8',
         itemId = tonumber(buff.itemId) or 0, endsAt = now + seconds * 1000})
       soonest = math.min(soonest or seconds, seconds)
     end

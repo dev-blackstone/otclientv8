@@ -124,7 +124,7 @@ BountyBuffIcon < UIWidget
   size: 22 22
   focusable: false
   border-width: 1
-  border-color: #b06ee6
+  border-color: #57514a
   background-color: #1d1a17
 
   UIItem

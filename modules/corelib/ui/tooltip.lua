@@ -10,7 +10,7 @@ local MAX_WIDTH, MAX_ITEM_WIDTH = 440, 270
 local PLAIN_COLOR, DIM_COLOR, TITLE_COLOR, FRAME_COLOR = '#dfdfdf', '#a39c91', '#f0e6d2', '#57514a'
 -- the first word of an item's name when it has a rarity; the colours of the reward cards (game_bounty)
 local RARITIES = {
-  RARE = {'Rare', '#4a90e2'}, EPIC = {'Epic', '#b06ee6'}, LEGENDARY = {'Legendary', '#ff8c1a'}, SPECIAL = {'Special', '#e6c36a'},
+  RARE = {'Rare', '#4a90e2'}, EPIC = {'Epic', '#5cc457'}, LEGENDARY = {'Legendary', '#ff8c1a'}, SPECIAL = {'Special', '#b07ad8'},
 }
 local FACT_NAMES = {Atk = 'Attack', Def = 'Defence', Arm = 'Armor', Vol = 'Slots', ['Atk Spd'] = 'Attack speed'}
 local STAT_NAMES = {EXTRADEFENSE = 'Extra defence', LIFELEECH = 'Life leech', MANALEECH = 'Mana leech', CRIT = 'Critical hit'}

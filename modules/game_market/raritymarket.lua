@@ -7,7 +7,7 @@ RarityMarket = {}
 RARITY_MARKET_OPCODE = 17
 
 local COLOR = { gold = '#e6c36a', ink = '#dfdfdf', dim = '#a39c91', good = '#3ccf3c', bad = '#e05a4e' }
-local LABEL_COLOR = { Legendary = '#e6c36a', Epic = '#5fd35a', Special = '#b07ad8', Rare = '#5b8def', Handcrafted = '#c9a06a', Enhanced = '#43c0c9', Unique = '#dfdfdf' }
+local LABEL_COLOR = { Legendary = '#ff8c1a', Epic = '#5cc457', Special = '#b07ad8', Rare = '#4a90e2', Handcrafted = '#c9a06a', Enhanced = '#43c0c9', Unique = '#dfdfdf' }
 local TIERS = { 'Any', 'Legendary', 'Epic', 'Special', 'Rare', 'Handcrafted', 'Enhanced', 'Unique' }
 
 local panel = nil
