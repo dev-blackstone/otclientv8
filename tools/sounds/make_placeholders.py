@@ -155,9 +155,16 @@ def finish(x, peak=0.85, fade=True):
     return (x / (np.max(np.abs(x)) or 1) * peak).astype(np.float32)
 
 
-def loud(x, level=0.45, peak=0.9):
-    """Raise a short sound until its loudest 50 ms reach `level` (rms); peaks are rounded off softly."""
-    w = secs(0.05)
+def heard(x):
+    """How the ear weighs a sound (A-weighting): deep tones count far less than their raw level."""
+    f2 = np.fft.rfftfreq(len(x), 1 / SR) ** 2 + 1e-9
+    a = 12194 ** 2 * f2 ** 2 / ((f2 + 20.6 ** 2) * np.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194 ** 2))
+    return np.fft.irfft(np.fft.rfft(x) * a * 1.2589, len(x))
+
+
+def loud(x, level=0.21, peak=0.8):
+    """Raise a short sound until its loudest 200 ms are heard at `level` (rms, A-weighted); peaks are rounded off softly."""
+    w = secs(0.2)
 
     def shape(gain):
         return peak * np.tanh(x * gain / peak)
@@ -165,9 +172,9 @@ def loud(x, level=0.45, peak=0.9):
     lo, hi = 0.0, 40.0
     for _ in range(30):
         mid = (lo + hi) / 2
-        rms = np.sqrt(np.convolve(shape(mid) ** 2, np.ones(w) / w).max())
+        rms = np.sqrt(np.convolve(heard(shape(mid)) ** 2, np.ones(w) / w).max())
         lo, hi = (mid, hi) if rms < level else (lo, mid)
-    return shape(lo)
+    return shape(lo).astype(np.float32)
 
 
 def mtof(m):
@@ -307,7 +314,7 @@ def hit(rng, v):
     if v == 0:    # steel on steel
         x = thud(rng, n) * 0.6 + metal(rng.uniform(1050, 1250), n, 0.12) * 0.5 + band(noise(rng, n), lo=2500) * env(n, 0.0005, 0.012)
     elif v == 1:  # blunt blow on leather
-        x = thud(rng, n, 140, 45, 0.08) * 1.1 + band(noise(rng, n), lo=700, hi=2600) * env(n, 0.001, 0.02) * 0.8
+        x = thud(rng, n, 140, 45, 0.08) * 0.6 + band(noise(rng, n), lo=500, hi=2600) * env(n, 0.001, 0.045) * 1.2
     else:         # slash
         k = secs(0.12)
         swish = band(noise(rng, k), lo=1800, hi=7000) * np.sin(np.linspace(0, np.pi, k)) ** 2
@@ -316,12 +323,12 @@ def hit(rng, v):
 
 
 def flesh(rng, v):
-    """a blow landing on a body (blood effect): a dull, wet thump, no metal"""
+    """a blow landing on a body (blood effect): a wet smack over a dull thump, no metal"""
     n = secs(0.35)
     body = thud(rng, n, 95 + 15 * v, 40, 0.07)
-    smack = band(noise(rng, n), lo=250, hi=1400) * env(n, 0.001, 0.025) * 0.7
-    wet = band(noise(rng, n), lo=900, hi=2200) * env(n, 0.004, 0.05) * (0.25 + 0.1 * v)
-    return loud(finish(reverb(body + smack + wet, rng, 0.35, 0.1), peak=0.6))
+    smack = band(noise(rng, n), lo=300, hi=2000) * env(n, 0.001, 0.045) * 1.2
+    wet = band(noise(rng, n), lo=900, hi=3000) * env(n, 0.004, 0.07) * (0.45 + 0.1 * v)
+    return loud(finish(reverb(body * 0.6 + smack + wet, rng, 0.35, 0.1), peak=0.6))
 
 
 def block(rng, v):

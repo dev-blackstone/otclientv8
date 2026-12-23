@@ -305,7 +305,9 @@ local function playEntry(entry, pos)
 
   local file = entry.files[math.random(#entry.files)]
   local now = g_clock.millis()
-  if lastPlayed[file] and now - lastPlayed[file] < entry.throttle then
+  -- an area spell shows its effect on many tiles at once: one sound, not one per variant on top of each other
+  local last = math.max(lastPlayed[file] or 0, entry.lastPlayed or 0)
+  if last > 0 and now - last < entry.throttle then
     return nil
   end
   pruneVoices()
@@ -325,6 +327,7 @@ local function playEntry(entry, pos)
   local angle = math.max(-1, math.min(1, dx / 8)) * 1.1
   source:setSpatialPosition(math.sin(angle), 0, -math.cos(angle))
   table.insert(voices, source)
+  entry.lastPlayed = now
   return source
 end
 
