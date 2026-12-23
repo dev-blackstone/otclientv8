@@ -1,11 +1,17 @@
 -- Bounty: the server sends three choices when a bounty is used ({action = "open", choices = [...]}); the window
--- only shows them and sends the picked index ({action = "pick", index = 1-3}); the server grants it. Also keeps
+-- only shows them and sends the picked index ({action = "pick", index = 1-3}); the server grants it. A chosen card
+-- can be replaced ({action = "reroll", index}, answer "rerolled"): it turns over and shows the new reward. Also keeps
 -- the running Bounty buffs ({action = "buffs"}) for the cooldown window of game_cooldown (next to the passives). Stock clients: modal window.
 local OPCODE_BOUNTY = 19
+local CARD_WIDTH, CARD_GAP = 168, 6
+local TURN_TIME = 320  -- ms for one turn (front to back, or back to front)
 
 window = nil
 local selected = nil
 local revealEvents = {}
+local rerolls = 0       -- left for the open bounty
+local turning = nil     -- the card being replaced: {card, index, answer, waiting, timeout}
+local turnEvent = nil
 buffs = {}          -- {key, name, text, seconds, itemId, endsAt (g_clock.millis)}
 local buffEvent = nil
 
@@ -20,6 +26,12 @@ local function cancelReveal()
     removeEvent(event)
   end
   revealEvents = {}
+  removeEvent(turnEvent)
+  turnEvent = nil
+  if turning then
+    removeEvent(turning.timeout)
+    turning = nil
+  end
 end
 
 function hide()
@@ -30,43 +42,148 @@ function hide()
   selected = nil
 end
 
+local function send(message)
+  local protocol = g_game.getProtocolGame()
+  if protocol then
+    protocol:sendExtendedJSONOpcode(OPCODE_BOUNTY, message)
+  end
+end
+
+local function updateButtons()
+  local ready = selected ~= nil and not turning
+  local rerollButton = window:getChildById('rerollButton')
+  rerollButton:setText(tr('Reroll') .. ' (' .. rerolls .. ')')
+  rerollButton:setEnabled(ready and rerolls > 0)
+  window:getChildById('takeButton'):setEnabled(ready)
+end
+
 local function select(index)
+  if turning then return end
   selected = index
   for i, card in ipairs(window:getChildById('cards'):getChildren()) do
     card:setOn(i == index)
     card:setBorderWidth(i == index and 3 or 2)
   end
-  window:getChildById('takeButton'):setEnabled(index ~= nil)
+  updateButtons()
 end
 
 function take()
-  if not selected then return end
-  local protocol = g_game.getProtocolGame()
-  if protocol then
-    protocol:sendExtendedJSONOpcode(OPCODE_BOUNTY, {action = 'pick', index = selected})
-  end
+  if not selected or turning then return end
+  send({action = 'pick', index = selected})
   window:getChildById('takeButton'):setEnabled(false)
+  window:getChildById('rerollButton'):setEnabled(false)
 end
 
-local function open(choices)
+local function fillCard(card, choice)
+  local color = type(choice.color) == 'string' and choice.color or '#d8d8d8'
+  local face = card:getChildById('face')
+  local item = face:getChildById('item')
+  card:setBorderColor(color)
+  face:getChildById('quality'):setText(tostring(choice.quality or ''))
+  face:getChildById('quality'):setColor(color)
+  item:setItemId(tonumber(choice.itemId) or 0)
+  if tonumber(choice.count) then
+    item:setItemCount(tonumber(choice.count))  -- the picture of a pile, without the number
+    item:setShowCount(false)
+  end
+  face:getChildById('title'):setText(tostring(choice.title or ''))
+  face:getChildById('text'):setText(tostring(choice.text or ''))
+end
+
+-- Turning a card (reroll) --------------------------------------------------------------------------------------
+
+-- sets how far the card is open (1 = full width, 0 = on its edge); it turns around its own middle
+local function setCardWidth(card, open)
+  local width = math.max(4, math.floor(CARD_WIDTH * open / 2) * 2)
+  card:setWidth(width)
+  card:setMarginLeft((card.index - 1) * (CARD_WIDTH + CARD_GAP) + (CARD_WIDTH - width) / 2)
+end
+
+-- turns the card to its edge, calls onEdge (which changes what it shows), turns it open again, then calls done
+local function turnCard(card, onEdge, done)
+  local started, edged = g_clock.millis(), false
+  local function step()
+    if card:isDestroyed() then return end
+    local progress = (g_clock.millis() - started) / TURN_TIME
+    if progress >= 0.5 and not edged then
+      edged = true
+      onEdge()
+    end
+    if progress >= 1 then
+      setCardWidth(card, 1)
+      turnEvent = nil
+      if done then done() end
+      return
+    end
+    setCardWidth(card, math.abs(math.cos(progress * math.pi)))
+    turnEvent = scheduleEvent(step, 15)
+  end
+  step()
+end
+
+local function showBack(card, back)
+  card:getChildById('face'):setVisible(not back)
+  card:getChildById('back'):setVisible(back)
+end
+
+-- second half: shows the answer (or the old card again when the server refused)
+local function revealCard()
+  local card, answer = turning.card, turning.answer
+  removeEvent(turning.timeout)
+  turnCard(card, function()
+    if answer.choice then
+      fillCard(card, answer.choice)
+    end
+    showBack(card, false)
+    if answer.choice then
+      local quality = answer.choice.quality
+      play((quality == 'Epic' or quality == 'Legendary') and 'bountyRare' or 'bountyCard')
+    end
+  end, function()
+    turning = nil
+    updateButtons()
+  end)
+end
+
+local function answerReroll(answer)
+  if not turning or turning.answer then return end
+  turning.answer = answer
+  if turning.waiting then  -- the back is already shown
+    revealCard()
+  end
+end
+
+function reroll()
+  if not selected or turning or rerolls <= 0 then return end
+  local card = window:getChildById('cards'):getChildByIndex(selected)
+  g_effects.cancelFade(card)
+  card:setOpacity(1)
+  turning = {card = card, index = selected}
+  updateButtons()
+  send({action = 'reroll', index = selected})
+  play('bountyCard')
+  turnCard(card, function() showBack(card, true) end, function()
+    turning.waiting = true
+    if turning.answer then
+      revealCard()
+    else  -- no answer (connection trouble): the old card comes back
+      turning.timeout = scheduleEvent(function() answerReroll({}) end, 5000)
+    end
+  end)
+end
+
+local function open(choices, left)
   cancelReveal()
   window:getChildById('cards'):destroyChildren()
   selected = nil
-  window:getChildById('takeButton'):setEnabled(false)
+  rerolls = math.max(0, math.floor(tonumber(left) or 0))
+  updateButtons()
   local best = 1
   for i, choice in ipairs(choices) do
     local card = g_ui.createWidget('BountyCard', window:getChildById('cards'))
-    local color = type(choice.color) == 'string' and choice.color or '#d8d8d8'
-    card:setBorderColor(color)
-    card:getChildById('quality'):setText(tostring(choice.quality or ''))
-    card:getChildById('quality'):setColor(color)
-    card:getChildById('item'):setItemId(tonumber(choice.itemId) or 0)
-    if tonumber(choice.count) then
-      card:getChildById('item'):setItemCount(tonumber(choice.count))  -- the picture of a pile, without the number
-      card:getChildById('item'):setShowCount(false)
-    end
-    card:getChildById('title'):setText(tostring(choice.title or ''))
-    card:getChildById('text'):setText(tostring(choice.text or ''))
+    card.index = i
+    setCardWidth(card, 1)
+    fillCard(card, choice)
     card.onClick = function() select(i) end
     card.onDoubleClick = function() select(i) take() end
     if choice.quality == 'Legendary' then best = math.max(best, 3)
@@ -151,13 +268,20 @@ end
 local function onOpcode(protocol, opcode, data)
   if type(data) ~= 'table' then return end
   if data.action == 'open' and type(data.choices) == 'table' then
-    open(data.choices)
+    open(data.choices, data.rerolls)
   elseif data.action == 'picked' then
     if data.ok then
       play('bountyPick')
       hide()
     elseif window:isVisible() then
-      window:getChildById('takeButton'):setEnabled(selected ~= nil)
+      updateButtons()
+    end
+  elseif data.action == 'rerolled' then
+    if data.ok and turning and data.index == turning.index and type(data.choice) == 'table' then
+      rerolls = math.max(0, math.floor(tonumber(data.rerolls) or 0))
+      answerReroll({choice = data.choice})
+    else
+      answerReroll({})
     end
   elseif data.action == 'buffs' then
     setBuffs(data.buffs)
