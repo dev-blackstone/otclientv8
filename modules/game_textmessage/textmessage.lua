@@ -62,6 +62,7 @@ function init()
   messagesPanel = g_ui.loadUI('textmessage', modules.game_interface.getRootPanel())
   connect(g_game, { onGameStart = registerHud })
   registerHud()
+  lootColorsInit()
 end
 
 function terminate()
@@ -71,6 +72,7 @@ function terminate()
 
   disconnect(g_game, 'onGameEnd', clearMessages)
   disconnect(g_game, { onGameStart = registerHud })
+  lootColorsTerminate()
   clearMessages()
   if modules.game_hudlayout and modules.game_hudlayout.unregisterElement then
     modules.game_hudlayout.unregisterElement('statusMessageBox')
@@ -231,6 +233,10 @@ function displayMessage(mode, text)
       or (statusBox and statusBox:recursiveGetChildById(msgtype.screenTarget))
     label:setText(text)
     label:setColor(msgtype.color)
+    local colored = mode == MessageModes.Loot and getLootColoredText(text, msgtype.color)  -- lootcolors.lua
+    if colored then
+      label:setColoredText(colored)
+    end
     label:setVisible(true)
     if label:getId() == 'statusLabel' and label:getParent() == messagesPanel then placeStatusLabel(label) end
     removeEvent(label.hideEvent)

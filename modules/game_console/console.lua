@@ -1000,6 +1000,11 @@ function addTabText(text, speaktype, tab, creatureName)
   label:setId('consoleLabel' .. consoleBuffer:getChildCount())
   label:setText(text)
   label:setColor(speaktype.color)
+  -- coloured loot messages (game_textmessage/lootcolors.lua)
+  local lootColored = modules.game_textmessage.getLootColoredText and modules.game_textmessage.getLootColoredText(text, speaktype.color)
+  if lootColored then
+    label:setColoredText(lootColored)
+  end
   consoleTabBar:blinkTab(tab)
 
   local chatWindow = chatWindows[tab:getText()]
