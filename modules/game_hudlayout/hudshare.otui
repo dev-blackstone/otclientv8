@@ -1,0 +1,194 @@
+// Import and Export of HUD layouts, opened from the toolbar of the HUD editor (hudshare.lua)
+
+HudImportRow < UIWidget
+  height: 40
+  background-color: #302f2f
+  border-width: 1
+  border-color: #1d1b19
+  margin-bottom: 4
+  focusable: false
+
+  $hover:
+    background-color: #424040
+
+  $checked:
+    background-color: #424040
+    border-color: #e6c36a
+
+  $disabled:
+    background-color: #282726
+
+  Label
+    id: title
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 5 8 0 8
+    phantom: true
+
+    $disabled:
+      color: #7a746a
+
+  Label
+    id: detail
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 0 8 5 8
+    color: #a39c91
+    phantom: true
+
+    $disabled:
+      color: #7a746a
+
+HudImportWindow < MainWindow
+  !text: tr('Import HUD layout')
+  size: 380 380
+  @onEscape: modules.game_hudlayout.hideShareWindow()
+  @onEnter: modules.game_hudlayout.importSelected()
+
+  Label
+    id: hint
+    !text: tr('Places, sizes and bars come from the layout you pick.\nYour spells and hotkeys stay. Undo brings the old one back.')
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 30
+    text-align: center
+    color: #a39c91
+
+  ScrollablePanel
+    id: list
+    anchors.top: hint.bottom
+    anchors.left: parent.left
+    anchors.right: listScroll.left
+    anchors.bottom: importButton.top
+    margin-top: 6
+    margin-right: 6
+    margin-bottom: 6
+    vertical-scrollbar: listScroll
+    layout:
+      type: verticalBox
+
+  VerticalScrollBar
+    id: listScroll
+    anchors.top: hint.bottom
+    anchors.right: parent.right
+    anchors.bottom: importButton.top
+    margin-top: 6
+    margin-bottom: 6
+    step: 44
+    pixels-scroll: true
+
+  Button
+    id: folderButton
+    !text: tr('Open folder')
+    !tooltip: tr('Put a layout file you got here, it then shows in this list')
+    width: 100
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    @onClick: modules.game_hudlayout.openLayoutFolder()
+
+  Button
+    id: closeButton
+    !text: tr('Close')
+    width: 80
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    @onClick: modules.game_hudlayout.hideShareWindow()
+
+  PrimaryButton
+    id: importButton
+    !text: tr('Import')
+    width: 80
+    anchors.right: closeButton.left
+    anchors.bottom: parent.bottom
+    margin-right: 6
+    @onClick: modules.game_hudlayout.importSelected()
+
+HudExportWindow < MainWindow
+  !text: tr('Export HUD layout')
+  size: 380 188
+  @onEscape: modules.game_hudlayout.hideShareWindow()
+  @onEnter: modules.game_hudlayout.exportToFile()
+
+  Label
+    id: sourceLabel
+    !text: tr('Layout')
+    anchors.top: parent.top
+    height: 22
+    anchors.left: parent.left
+    width: 70
+    text-align: left
+
+  ComboBox
+    id: source
+    anchors.top: parent.top
+    anchors.left: sourceLabel.right
+    anchors.right: parent.right
+    height: 22
+
+  Label
+    id: nameLabel
+    !text: tr('File name')
+    anchors.top: source.bottom
+    margin-top: 6
+    height: 22
+    anchors.left: parent.left
+    width: 70
+    text-align: left
+
+  TextEdit
+    id: name
+    anchors.top: source.bottom
+    anchors.left: nameLabel.right
+    anchors.right: parent.right
+    margin-top: 6
+    height: 22
+    max-length: 24
+    @onTextChange: modules.game_hudlayout.updateExportWindow()
+
+  Label
+    id: hint
+    anchors.top: name.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 8
+    height: 30
+    text-align: center
+    color: #a39c91
+
+  Button
+    id: folderButton
+    !text: tr('Open folder')
+    !tooltip: tr('The folder with your layout files, to send one to a friend')
+    width: 80
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    @onClick: modules.game_hudlayout.openLayoutFolder()
+
+  Button
+    id: closeButton
+    !text: tr('Close')
+    width: 60
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    @onClick: modules.game_hudlayout.hideShareWindow()
+
+  PrimaryButton
+    id: saveButton
+    width: 86
+    anchors.right: closeButton.left
+    anchors.bottom: parent.bottom
+    margin-right: 6
+    @onClick: modules.game_hudlayout.exportToFile()
+
+  Button
+    id: copyButton
+    !text: tr('Copy as text')
+    !tooltip: tr('Copy the layout to the clipboard, to paste it into a chat')
+    width: 92
+    anchors.right: saveButton.left
+    anchors.bottom: parent.bottom
+    margin-right: 6
+    @onClick: modules.game_hudlayout.exportToClipboard()

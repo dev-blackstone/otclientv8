@@ -100,6 +100,16 @@ function getSettingsFilePath(fileNameWithFormat)
   return "/settings/profile_"..currentProfile.."/"..fileNameWithFormat
 end
 
+-- names of the characters that use a profile, sorted
+function getProfileCharacters(index)
+  local names = {}
+  for name, profile in pairs(settings) do
+    if type(name) == 'string' and tonumber(profile) == index then table.insert(names, name) end
+  end
+  table.sort(names)
+  return names
+end
+
 function offline()
   onProfileChange(true)
 end

@@ -102,7 +102,7 @@ UIWidget
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
     margin-top: 72
-    size: 720 60
+    size: 860 60
     background-color: #1a1410ee
     border-width: 1
     border-color: #e6c36a
@@ -154,8 +154,22 @@ UIWidget
     HudToolbarLeft
       id: layoutsButton
       !text: tr('Layouts')
-      !tooltip: tr('Save, load, copy and share layouts')
+      !tooltip: tr('Save, load and delete your layouts')
       @onClick: modules.game_hudlayout.showLayoutsMenu(self)
+
+    HudToolbarLeft
+      id: importButton
+      width: 64
+      !text: tr('Import')
+      !tooltip: tr('Take a layout from the clipboard, a file or another profile')
+      @onClick: modules.game_hudlayout.showImport()
+
+    HudToolbarLeft
+      id: exportButton
+      width: 64
+      !text: tr('Export')
+      !tooltip: tr('Save this layout or the one of another profile to a file, or copy it')
+      @onClick: modules.game_hudlayout.showExport()
 
     HudToolbarLeft
       id: gridButton

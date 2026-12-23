@@ -3,6 +3,6 @@ Module
   description: Free HUD layout - move and resize the HUD parts on a grid (HUD view only)
   author: Blackstone
   sandboxed: true
-  scripts: [ hudlayout ]
+  scripts: [ hudlayout, hudshare ]
   @onLoad: init()
   @onUnload: terminate()

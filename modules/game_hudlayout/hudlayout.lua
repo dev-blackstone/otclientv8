@@ -513,6 +513,7 @@ end
 
 function init()
   g_ui.importStyle('hudhint')
+  g_ui.importStyle('hudshare')
   connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
   g_keyboard.bindKeyDown('Ctrl+Shift+L', toggleEditMode)
   editButton = modules.client_topmenu.addRightGameButton('hudLayoutButton', tr('Edit HUD layout') .. ' (Ctrl+Shift+L)',
@@ -1786,7 +1787,7 @@ local function copy(value)
   return json.decode(json.encode(value))
 end
 
-local function currentState()
+function currentState()
   return {
     layout = copy(loadSaved()), bars = copy(getProfileData('bars')), options = copy(getProfileData('options')),
     pinned = copy(getProfileData('pinned')), hidden = copy(getProfileData('hidden')), windows = copy(getProfileData('windows')),
@@ -1973,10 +1974,12 @@ local function cleanState(data)
   return state
 end
 
-local function decodeState(text)
+function decodeState(text)
   if type(text) ~= 'string' or #text == 0 or #text > 65536 then return nil end
   local ok, data = pcall(function() return json.decode(text) end)
-  if not ok then return nil end
+  if not ok or type(data) ~= 'table' then return nil end
+  -- any other JSON would load as an empty layout
+  if type(data.layout) ~= 'table' and type(data.windows) ~= 'table' and type(data.bars) ~= 'table' then return nil end
   return cleanState(data)
 end
 
@@ -1984,7 +1987,7 @@ local function message(text)
   modules.game_textmessage.displayFailureMessage(text)
 end
 
-local function loadState(state, what)
+function loadState(state, what)
   if not state then
     message(tr('This is not a HUD layout.'))
     return
@@ -1998,7 +2001,7 @@ local function layoutPath(name)
   return LAYOUT_DIR .. name .. '.json'
 end
 
-local function savedLayoutNames()
+function savedLayoutNames()
   local names = {}
   if not g_resources.directoryExists(LAYOUT_DIR) then return names end
   for _, file in ipairs(g_resources.listDirectoryFiles(LAYOUT_DIR)) do
@@ -2009,21 +2012,29 @@ local function savedLayoutNames()
   return names
 end
 
-function saveLayoutAs(name)
-  name = tostring(name or ''):gsub('[^%w %-_]', ''):gsub('^%s+', ''):gsub('%s+$', ''):sub(1, 24)
+function readLayout(name)
+  local path = layoutPath(name)
+  return g_resources.fileExists(path) and decodeState(g_resources.readFileContents(path)) or nil
+end
+
+function cleanLayoutName(name)
+  return (tostring(name or ''):gsub('[^%w %-_]', ''):gsub('^%s+', ''):sub(1, 24):gsub('%s+$', ''))
+end
+
+-- state: the layout to save, this one if left out
+function saveLayoutAs(name, state)
+  name = cleanLayoutName(name)
   if name == '' then
     message(tr('Please give the layout a name (letters, digits, spaces, - and _).'))
     return
   end
   if not g_resources.directoryExists(LAYOUT_DIR) then g_resources.makeDir(LAYOUT_DIR) end
-  g_resources.writeFileContents(layoutPath(name), json.encode(currentState(), 2))
+  g_resources.writeFileContents(layoutPath(name), json.encode(state or currentState(), 2))
   modules.game_textmessage.displayStatusMessage(tr('HUD layout "%s" saved.', name))
 end
 
 function loadLayout(name)
-  local path = layoutPath(name)
-  if not g_resources.fileExists(path) then return end
-  loadState(decodeState(g_resources.readFileContents(path)), tr('HUD layout "%s" loaded.', name))
+  loadState(readLayout(name), tr('HUD layout "%s" loaded.', name))
 end
 
 function deleteLayout(name)
@@ -2037,28 +2048,18 @@ function deleteLayout(name)
     anchor = AnchorHorizontalCenter }, nil, function() box:destroy() end)
 end
 
-function copyFromProfile(n)
-  local path = '/settings/profile_' .. n .. '/hud.json'
-  if not g_resources.fileExists(path) then return end
-  loadState(decodeState(g_resources.readFileContents(path)), tr('HUD layout of profile %d copied.', n))
-end
-
-function exportLayout()
-  g_window.setClipboardText(json.encode(currentState()))
+function exportLayout(state)
+  g_window.setClipboardText(json.encode(state or currentState()))
   modules.game_textmessage.displayStatusMessage(tr('HUD layout copied to the clipboard.'))
 end
 
 -- sharing by file: every saved layout is one .json file in this folder. Players send that file to others, who
--- drop it in their own folder; it then shows under Load (checked and cleaned like a pasted layout)
+-- drop it in their own folder; it then shows under Load and Import (checked and cleaned like a pasted layout)
 function openLayoutFolder()
   if not g_resources.directoryExists(LAYOUT_DIR) then g_resources.makeDir(LAYOUT_DIR) end
   local dir = g_resources.getWriteDir() .. LAYOUT_DIR:sub(2)
   g_platform.openDir(dir)
-  modules.game_textmessage.displayStatusMessage(tr('Send a layout file to share it; put one you got here, then pick it under Load.'))
-end
-
-function importLayout()
-  loadState(decodeState(g_window.getClipboardText()), tr('HUD layout pasted from the clipboard.'))
+  modules.game_textmessage.displayStatusMessage(tr('Send a layout file to share it; put one you got here, then pick it under Import.'))
 end
 
 -- The default HUD (default_layout.json, made with "Layouts > Save as" and trimmed): the right column (minimap,
@@ -2855,9 +2856,7 @@ end
 function showLayoutsMenu(widget)
   local menu = g_ui.createWidget('PopupMenu')
   menu:setGameMenu(true)
-  menu:addOption(tr('Save this layout as...'), function()
-    modules.client_textedit.singlelineEditor('', saveLayoutAs)
-  end)
+  menu:addOption(tr('Save this layout as...'), showExport)
   local names = savedLayoutNames()
   if #names > 0 then
     menu:addSeparator()
@@ -2869,17 +2868,7 @@ function showLayoutsMenu(widget)
       menu:addOption(tr('Delete "%s"', name), function() deleteLayout(name) end)
     end
   end
-  local current = g_settings.getNumber('profile')
-  local first = true
-  for n = 1, 10 do
-    if n ~= current and g_resources.fileExists('/settings/profile_' .. n .. '/hud.json') then
-      if first then menu:addSeparator() first = false end
-      menu:addOption(tr('Copy from profile %d', n), function() copyFromProfile(n) end)
-    end
-  end
   menu:addSeparator()
-  menu:addOption(tr('Copy to clipboard (share)'), exportLayout)
-  menu:addOption(tr('Paste from clipboard'), importLayout)
   menu:addOption(tr('Open layouts folder (share files)'), openLayoutFolder)
   menu:addSeparator()
   menu:addOption(tr('Default layout'), reset)
@@ -2952,6 +2941,7 @@ function setEditMode(enabled)
     destroyFrames()
     editLayer:destroy()
     editLayer = nil
+    hideShareWindow()
     checkOverlaps()
     history = {}
     editStart = nil
@@ -2961,6 +2951,11 @@ end
 
 function toggleEditMode()
   setEditMode(editLayer == nil)
+end
+
+-- the keys of the editor (Ctrl+Z, arrows) work again after one of its windows closed
+function focusEditor()
+  if editLayer then editLayer:focus() end
 end
 
 function isEditing()
