@@ -6,9 +6,9 @@
 -- (HUD view) can be widened for more columns.
 -- Every move is an ordinary item move, so the server checks all of it; a stock client simply shows the containers.
 
--- The rack reuses the pannier backpack's picture (client id 19159), so the client knows it by the worn item
--- and by the container name the server sends.
-RACK_CLIENT_ID = 19159
+-- The rack has its own picture (custom/pictures/bag_rack.png in the assets repo), a client object no other item uses;
+-- the client knows the rack by it and by the container name the server sends.
+RACK_CLIENT_ID = 36562
 RACK_NAME = 'bag rack'
 RACK_SLOTS = 5               -- 2 profession bags, 3 backpacks
 
@@ -369,7 +369,7 @@ local function showBalance()
   local amount = gold:getChildById('amount')
   amount:setText(balance and formatGold(balance) or '...')
   amount:resizeToText()
-  gold:setWidth(amount:getWidth() + amount:getMarginRight() + 20 + 2)   -- the button is only as wide as the number
+  gold:setWidth(amount:getWidth() + amount:getMarginRight() + gold:getChildById('coin'):getWidth() + 2)   -- the button is only as wide as the number
   -- a small pile of coins looks like money; one coin is a dot
   local coin = gold:getChildById('coin')
   coin:setItem(Item.create(3031, 5))
@@ -383,6 +383,11 @@ local DROP_ERRORS = {
   [429] = 'You are exhausted.',
 }
 
+local SORT_ERRORS = {
+  [409] = 'You carry no bags to sort.',
+  [429] = 'You are exhausted.',
+}
+
 local function onMoneyOpcode(protocol, opcode, data)
   if type(data) ~= 'table' then return end
   if tonumber(data.balance) then
@@ -392,12 +397,22 @@ local function onMoneyOpcode(protocol, opcode, data)
   local code = tonumber(data.code)
   if data.action == 'drop' and code and code ~= 200 and modules.game_textmessage then
     modules.game_textmessage.displayFailureMessage(tr(DROP_ERRORS[code] or 'You cannot drop gold now.'))
+  elseif data.action == 'sort' and code == 200 then
+    -- the server's order shows: forget which cell each item was put in
+    g_settings.set(layoutKey(), '')
+    scheduleRefresh()
+  elseif data.action == 'sort' and code and modules.game_textmessage then
+    modules.game_textmessage.displayFailureMessage(tr(SORT_ERRORS[code] or 'You cannot sort your bags now.'))
   end
 end
 
 local function sendMoney(data)
   local protocol = g_game.getProtocolGame()
   if protocol then protocol:sendExtendedJSONOpcode(OPCODE_MONEY, data) end
+end
+
+function sortBags()
+  if g_game.isOnline() then sendMoney({action = 'sort'}) end
 end
 
 local dropBox = nil
@@ -467,7 +482,7 @@ function refresh()
   local sections = bagsWindow:recursiveGetChildById('sections')
   local emptyLabel = bagsWindow:recursiveGetChildById('emptyLabel')
   local gold = bagsWindow:recursiveGetChildById('gold')
-  local search = bagsWindow:recursiveGetChildById('search')
+  local searchRow = bagsWindow:recursiveGetChildById('searchRow')   -- the search box and the sort button
   bar:destroyChildren()
   sections:destroyChildren()
   cellsOfBag, allCells = {}, {}
@@ -479,7 +494,7 @@ function refresh()
   local collapsed = g_settings.getBoolean('rcBagsCollapsed')
   emptyLabel:setVisible(not rack)
   emptyLabel:setText(worn and tr('Opening your bags...') or tr('No bag rack worn.'))
-  search:setVisible(rack ~= nil and not collapsed)
+  searchRow:setVisible(rack ~= nil and not collapsed)
   sections:setVisible(rack ~= nil and not collapsed)
 
   -- bag bar, as WoW's: always at the bottom, the rack's 4 bags left of the rack itself (the big button at the
@@ -704,9 +719,9 @@ function refresh()
   local isFree = parent ~= nil and parent:getClassName() ~= 'UIMiniWindowContainer'
   resizeBorder:setEnabled(isFree)
   resizeBorder:setVisible(isFree)
-  -- everything lines up with the grid: a free window drops the spare width right of the last column, a window in a
-  -- side panel (fixed width) keeps it, and the money line and bag bar end where the grid ends
-  -- (contentsPanel: see the top of refresh)
+  -- a free window drops the spare width right of the last column; a window in a side panel (fixed width) keeps it.
+  -- The search box, money line and bag bar always end at the right edge, whether or not the slots or their scrollbar
+  -- show, so folding the slots away never moves the rack (user, 2026-12-23).  (contentsPanel: see the top of refresh)
   local chrome = bagsWindow:getWidth() - contentsPanel:getWidth()   -- the window around its contents
   local spare = 0
   if rack and lastColumns > 0 and not collapsed then
@@ -715,13 +730,8 @@ function refresh()
     -- (not while the HUD layout's links set its width: the slots go in the middle then)
     if isFree and spare > 0 and not bagsWindow.hudWidthLinked then
       bagsWindow:setWidth(bagsWindow:getWidth() - spare)
-      spare = 0
     end
   end
-  spare = math.max(0, spare)
-  gold:setMarginRight(spare)
-  bar:setMarginRight(spare)
-  search:setMarginRight(spare)
 
   -- never narrower than its whole bag bar (the HUD layout's links and fitting keep this room for it)
   local barNeeds = 0
@@ -734,14 +744,9 @@ function refresh()
   if bagsWindow:getWidth() < bagsWindow.hudMinWidth then bagsWindow:setWidth(bagsWindow.hudMinWidth) end
 
   -- a window wider than its columns (its minimum for the bag bar, a link, a side panel) shows the slots in
-  -- the middle; the scrollbar's room, when it shows, is left out. The search box, money line and bag bar
-  -- keep the full width then.
+  -- the middle; the scrollbar's room, when it shows, is left out
   bagsChrome = chrome
-  if centerSlots(bagsWindow:getWidth()) > 0 then
-    gold:setMarginRight(0)
-    bar:setMarginRight(0)
-    search:setMarginRight(0)
-  end
+  centerSlots(bagsWindow:getWidth())
 
   bagsWindow:setText(rack and string.format('%s  %d/%d', tr('Bags'), total - free, total) or tr('Bags'))
   if modules.game_inventory and modules.game_inventory.setBagSlots then
@@ -758,7 +763,7 @@ function refresh()
   local height = gridHeight + gold:getHeight() + gold:getMarginTop()
     + bar:getHeight() + bar:getMarginTop()
     + contents:getPaddingTop() + contents:getPaddingBottom()
-  if search:isVisible() then height = height + search:getHeight() end
+  if searchRow:isVisible() then height = height + searchRow:getHeight() end
   if emptyLabel:isVisible() then height = height + emptyLabel:getHeight() end
   contents:getLayout():update()
   -- a free window keeps its bottom edge, next to the bag bar: it grows and shrinks at the top (expanding, a new bag)
@@ -816,9 +821,6 @@ local function onContentsResize(widget)
   else
     -- wider or narrower by less than a column (a link, the resize edge): keep the slots in the middle
     centerSlots(bagsWindow:getWidth())
-    if centerSlots(bagsWindow:getWidth()) > 0 then
-      for _, id in ipairs({ 'gold', 'bagBar', 'search' }) do bagsWindow:recursiveGetChildById(id):setMarginRight(0) end
-    end
   end
 end
 

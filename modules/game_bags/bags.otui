@@ -4,7 +4,7 @@
 
 // a bag in the bag bar; the rack itself is the bigger button at the right end, as WoW's backpack button
 BagBarSlot < Item
-  size: 28 28
+  size: 34 34
   margin-top: 3
   margin-left: 2
   opacity: 1
@@ -13,9 +13,17 @@ BagBarSlot < Item
   $!on:
     opacity: 0.35
 
+// only the picture, no slot behind it (user, 2026-12-23): hovering makes it a little bigger and brighter. The padding
+// is the room it grows into, so nothing moves. A picture can't get brighter than it is, so it rests slightly dimmed.
 BagBarRack < Item
-  size: 32 32
+  size: 40 40
   margin-left: 4
+  image-source:
+  padding: 2
+  item-color: #dcdcdc
+  $hover:
+    padding: 0
+    item-color: #ffffff
 
 // a slot: 34x34 around the 32x32 item; its border lights up while its bag's button is hovered
 BagCell < UIWidget
@@ -61,15 +69,33 @@ MiniWindow
     layout:
       type: verticalBox
 
-    TextEdit
-      id: search
-      height: 18
-      font: verdana-11px-rounded
-      placeholder: Search
-      placeholder-color: #8a7f6a
-      @onTextChange: modules.game_bags.onSearch(self:getText())
-      @onMousePress: return modules.game_bags.focusSearch(self)
-      @onFocusChange: modules.game_bags.onSearchFocus(self)
+    // folded away together with the slots
+    Panel
+      id: searchRow
+      height: 20
+
+      Button
+        id: sortButton
+        !text: tr('Sort')
+        size: 44 20
+        anchors.top: parent.top
+        anchors.right: parent.right
+        !tooltip: tr('Joins stacks, moves materials and potions into their bags and sorts the rest by name.')
+        @onClick: modules.game_bags.sortBags()
+
+      TextEdit
+        id: search
+        height: 20
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: sortButton.left
+        margin-right: 4
+        font: verdana-11px-rounded
+        placeholder: Search
+        placeholder-color: #8a7f6a
+        @onTextChange: modules.game_bags.onSearch(self:getText())
+        @onMousePress: return modules.game_bags.focusSearch(self)
+        @onFocusChange: modules.game_bags.onSearchFocus(self)
 
     // the slots: as many rows as the height set by the top edge (whole rows), the rest scrolls
     Panel
@@ -114,13 +140,13 @@ MiniWindow
     // the money line: the gold on the right as in WoW's bag frame (the rack button folds the bag slots away)
     Panel
       id: gold
-      height: 20
-      margin-top: 2
+      height: 22
+      margin-top: 4
 
       // only as wide as the amount and the coin (showBalance sets the width); a click drops gold
       UIButton
         id: dropGold
-        height: 20
+        height: 22
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         !tooltip: tr('Your gold, kept in the bank: gold you pick up goes straight to it.\nClick to drop gold.')
@@ -129,26 +155,27 @@ MiniWindow
           id: amount
           anchors.right: coin.left
           anchors.verticalCenter: parent.verticalCenter
-          margin-right: 3
+          margin-right: 4
           text-auto-resize: true
-          font: verdana-11px-rounded
+          font: terminus-14px-bold
           color: #f0d070
           phantom: true
         // the coin's item is set once the client knows its items (see showBalance): an item-id here would be read
-        // at client start, before that, and stay empty
+        // at client start, before that, and stay empty. The pile lies in the lower half of its picture: lifted.
         UIItem
           id: coin
           virtual: true
           phantom: true
-          size: 20 20
+          size: 28 28
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
+          margin-bottom: 3
 
     // the bag bar, as WoW's: the bags, then the rack as the big button at the right end
     Panel
       id: bagBar
-      height: 34
-      margin-top: 2
+      height: 40
+      margin-top: 4
       layout:
         type: horizontalBox
         align-right: true
