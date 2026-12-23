@@ -1,6 +1,6 @@
 -- Enchanter's prism: the server sends what can be done with an item ({action = "open", item, stats, actions, materials})
 -- when the prism is used on it or it is dropped into the window ({action = "select", y, z, id}). The window only shows
--- that and names the chosen option ({action = "apply", kind, stat, tier}); the server checks and charges, answers
+-- that and names the chosen option ({action = "apply", kind, stat, slot, tier}); the server checks and charges, answers
 -- "applied" and sends the new state, so the window stays open for the next step. Other clients get a modal window.
 local OPCODE_RARITY = 24
 local WINDOW_HEIGHT = 168     -- without the rows and the preview (rarity.otui)
@@ -48,7 +48,7 @@ function hide()
   end
 end
 
-local BUTTON_TEXTS = {reroll = 'Reroll', upgrade = 'Upgrade', absorb = 'Take off'}
+local BUTTON_TEXTS = {reroll = 'Reroll', fill = 'Fill', upgrade = 'Upgrade', absorb = 'Take off'}
 
 local function previewText(option)
   local lines = {}
@@ -151,9 +151,17 @@ local function show(data)
       chosen = stat.reroll
     end
   end
-  for _, option in ipairs(item and type(data.actions) == 'table' and data.actions or {}) do
+  local actions = item and type(data.actions) == 'table' and data.actions or {}
+  for _, option in ipairs(actions) do
+    if option.kind == 'fill' then  -- where the new stat will be
+      addRow(tr('Fill the empty slot'), option)
+    end
+  end
+  for _, option in ipairs(actions) do
     local absorb = option.kind == 'absorb'
-    addRow(absorb and tr('Take the rarity off') or tr('Upgrade to %s', option.tier), option, absorb)
+    if option.kind ~= 'fill' then
+      addRow(absorb and tr('Take the rarity off') or tr('Upgrade to %s', option.tier), option, absorb)
+    end
   end
   local count = rows:getChildCount()
   local height = math.max(0, count * (ROW_HEIGHT + ROW_GAP) - ROW_GAP)
@@ -179,7 +187,7 @@ end
 function apply()
   if not chosen or waiting or not state then return end
   waiting = true
-  send({action = 'apply', kind = chosen.kind, stat = chosen.stat, tier = chosen.tier})
+  send({action = 'apply', kind = chosen.kind, stat = chosen.stat, slot = chosen.slot, tier = chosen.tier})
   removeEvent(pauseEvent)
   pauseEvent = scheduleEvent(function() endPause() update() end, 3000)  -- no answer (connection trouble)
   update()
