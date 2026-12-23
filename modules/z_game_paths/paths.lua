@@ -10,6 +10,8 @@ local TILE_COLUMNS = 3
 local TILE_HEIGHT = 44
 local TILE_SPACING = 4
 
+local WINDOW_HEIGHT = 640
+
 local COLOR = {
   gold = '#e6c36a', ink = '#dfdfdf', dim = '#a39c91', good = '#3ccf3c', bad = '#ef6a54',
   edge = '#070605', tile = '#24211e', tileOwned = '#353029', lockedTier = '#25221f', tier = '#2c2926',
@@ -45,6 +47,9 @@ plan = {}           -- "category-tier-index" -> planned extra ranks
 local selectedCategory = 1
 local selected = nil  -- {category, tier, index}
 local message, messageGood = nil, false
+local STATS_TAB = 'stats'  -- selectedCategory of the Stats tab, which is no tree
+local stats = nil  -- {{name, rows = {{name, value, tip}}}}, from the server
+local statsEvent = nil
 local tabWidgets = {}
 local confirmBox = nil
 
@@ -53,6 +58,7 @@ local confirmBox = nil
 
 function init()
   connect(g_game, { onEnterGame = online, onGameEnd = offline })
+  connect(LocalPlayer, { onInventoryChange = requestStats })
   window = g_ui.displayUI('paths')
   window:hide()
   topButton = modules.client_topmenu.addRightGameToggleButton('pathsButton', tr('Paths'), 'paths', toggle, false, 9)
@@ -67,6 +73,7 @@ function terminate()
     offline()
   end
   disconnect(g_game, { onEnterGame = online, onGameEnd = offline })
+  disconnect(LocalPlayer, { onInventoryChange = requestStats })
   closeBox()
   window:destroy()
   topButton:destroy()
@@ -83,6 +90,9 @@ function offline()
   ProtocolGame.unregisterExtendedJSONOpcode(PATHS_OPCODE, onExtendedOpcode)
   closeBox()
   passives, plan, selected, paths, classInfo = nil, {}, nil, {}, {}
+  stats = nil
+  removeEvent(statsEvent)
+  statsEvent = nil
   selectedCategory = 1
   hide()
 end
@@ -97,6 +107,17 @@ function request(action, extra)
   protocolGame:sendExtendedJSONOpcode(PATHS_OPCODE, data)
 end
 
+-- fresh numbers for the Stats tab, once for several changes in a row (swapping a set)
+function requestStats()
+  if selectedCategory ~= STATS_TAB or not window or not window:isVisible() or statsEvent then
+    return
+  end
+  statsEvent = scheduleEvent(function()
+    statsEvent = nil
+    request('getStats')
+  end, 300)
+end
+
 function toggle()
   if window:isVisible() then
     hide()
@@ -107,6 +128,7 @@ end
 
 function show()
   request('getPassiveAbilitities')
+  window:setHeight(math.min(WINDOW_HEIGHT, rootWidget:getHeight()))  -- small game windows: the lists scroll
   window:show()
   window:raise()
   window:focus()
@@ -383,21 +405,26 @@ local function tierTitle(category, tier)
   return passives[category][tier].title or ('Tier ' .. tier)
 end
 
+-- the tabs share the row's width
+local function newTab(parent, tabWidth, last)
+  local tab = g_ui.createWidget('PathTab', parent)
+  if tabWidth > 100 then
+    tab:setWidth(tabWidth)
+  end
+  if last then
+    tab:setMarginRight(0)
+  end
+  return tab
+end
+
 local function drawTabs()
   local tabs = window:recursiveGetChildById('tabs')
   tabs:destroyChildren()
   tabWidgets = {}
-  -- the tabs share the row's width
   local gap = 4
-  local tabWidth = math.floor((tabs:getWidth() - gap * (#passives - 1)) / math.max(1, #passives))
+  local tabWidth = math.floor((tabs:getWidth() - gap * #passives) / (#passives + 1))
   for category = 1, #passives do
-    local tab = g_ui.createWidget('PathTab', tabs)
-    if tabWidth > 100 then
-      tab:setWidth(tabWidth)
-    end
-    if category == #passives then
-      tab:setMarginRight(0)
-    end
+    local tab = newTab(tabs, tabWidth)
     local color = categoryColor(category)
     local on = category == selectedCategory
     tab:setOn(on)
@@ -432,6 +459,75 @@ local function drawTabs()
     end
     tabWidgets[category] = tab
   end
+  local tab = newTab(tabs, tabWidth, true)
+  local on = selectedCategory == STATS_TAB
+  tab:setOn(on)
+  tab:getChildById('stripe'):setBackgroundColor(on and COLOR.gold or 'alpha')
+  tab:getChildById('dot'):setBackgroundColor(COLOR.ink)  -- no path's colour
+  tab:getChildById('name'):setText('Stats')
+  tab:getChildById('name'):setColor(on and COLOR.gold or COLOR.ink)
+  tab:getChildById('rank'):setText('all together')
+  tab:getChildById('role'):hide()
+  tab.onClick = function()
+    selectedCategory = STATS_TAB
+    setMessage(nil)
+    refresh()
+    request('getStats')
+  end
+end
+
+-- shows either the tree with its details, or the stats
+local function showStatsArea(on)
+  for _, id in ipairs({'tree', 'treeScroll', 'detail'}) do
+    window:recursiveGetChildById(id):setVisible(not on)
+  end
+  window:recursiveGetChildById('stats'):setVisible(on)
+  window:recursiveGetChildById('statsScroll'):setVisible(on)
+end
+
+-- the server's answer, only what has the right shape: at most 3 groups with 60 rows each
+local function readStats(data)
+  local groups = {}
+  for i = 1, 3 do
+    local group = data[i]
+    if type(group) == 'table' and type(group.rows) == 'table' then
+      local rows = {}
+      for j = 1, 60 do
+        local entry = group.rows[j]
+        if type(entry) == 'table' and entry.name and entry.value then
+          table.insert(rows, {name = tostring(entry.name), value = tostring(entry.value),
+            tip = type(entry.tip) == 'string' and entry.tip or nil})
+        end
+      end
+      table.insert(groups, {name = tostring(group.name), rows = rows})
+    end
+  end
+  return groups
+end
+
+local function drawStats()
+  window:recursiveGetChildById('blurb'):setText('Items, passives and perks together. Short buffs and special abilities are not included.')
+  local area = window:recursiveGetChildById('stats')
+  local holder = area:getChildById('statColumns')
+  holder:destroyChildren()
+  if not stats then
+    return
+  end
+  local width = math.floor((area:getWidth() - 6 * (#stats - 1)) / math.max(1, #stats))
+  local height = area:getHeight()
+  for _, group in ipairs(stats) do
+    local column = g_ui.createWidget('StatColumn', holder)
+    column:setWidth(width)
+    g_ui.createWidget('StatTitle', column):setText(group.name)
+    for _, entry in ipairs(group.rows) do
+      local row = g_ui.createWidget('StatRow', column)
+      row:getChildById('name'):setText(entry.name)
+      row:getChildById('value'):setText(entry.value)
+      row:setTooltip(entry.tip)
+    end
+    height = math.max(height, 20 + 26 + 19 * #group.rows)
+  end
+  holder:setHeight(height)  -- the columns fill it, all equally long
 end
 
 local function drawTile(parent, category, tier, index, locked)
@@ -682,13 +778,19 @@ function refresh()
   if not window or not passives then
     return
   end
-  if not passives[selectedCategory] then
+  local statsTab = selectedCategory == STATS_TAB
+  if not statsTab and not passives[selectedCategory] then
     selectedCategory = 1
   end
   drawHeader()
   drawTabs()
-  drawTree()
-  drawDetail()
+  showStatsArea(statsTab)
+  if statsTab then
+    drawStats()
+  else
+    drawTree()
+    drawDetail()
+  end
   drawPlanBar()
 end
 
@@ -794,6 +896,13 @@ function onExtendedOpcode(protocol, code, data)
       modules.game_textmessage.displayFailureMessage(data.message or RESULT_TEXT[resultCode] or ('Error ' .. resultCode))
     end
   end
+  if type(data.stats) == 'table' then
+    stats = readStats(data.stats)
+    if selectedCategory == STATS_TAB then
+      refresh()
+    end
+    return
+  end
   if type(data.points) == 'number' then
     points = data.points
   end
@@ -813,6 +922,7 @@ function onExtendedOpcode(protocol, code, data)
     passives = data.passives
     plan = {}
     showPassivesWithCooldowns()
+    requestStats()  -- after a reset or new ranks
   end
   if passives and window:isVisible() then
     refresh()

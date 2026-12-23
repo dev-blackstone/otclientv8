@@ -1,6 +1,7 @@
 // Paths window, after the "Paths" board of the client concept canvas:
 // header (vocation, points, reset), one tab per tree, tier sections with ability tiles,
 // a details panel to plan ranks, and a plan bar with Cancel and Confirm.
+// The last tab lists what items and passives add up to (offence, defence, support).
 
 PathsInset < Panel
   background-color: #171513
@@ -176,6 +177,37 @@ DetailRow < Panel
     color: #dfdfdf
     text-wrap: false
 
+StatColumn < PathsInset
+  padding: 10
+  layout:
+    type: verticalBox
+
+StatTitle < Label
+  font: sans-bold-16px
+  color: #e6c36a
+  height: 26
+
+StatRow < UIWidget
+  height: 19
+  $hover:
+    background-color: #2f2b27
+
+  PathsDim
+    id: name
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 4
+
+  Label
+    id: value
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 4
+    font: verdana-11px-rounded
+    color: #dfdfdf
+    text-auto-resize: true
+    phantom: true
+
 MainWindow
   id: pathsWindow
   !text: tr('Paths')
@@ -322,6 +354,38 @@ MainWindow
     margin-right: 8
     step: 48
     pixels-scroll: true
+
+  // ---- the Stats tab, in place of the tree and the details
+  ScrollablePanel
+    id: stats
+    anchors.top: blurb.bottom
+    anchors.left: parent.left
+    anchors.right: statsScroll.left
+    anchors.bottom: planBar.top
+    margin-top: 6
+    margin-right: 6
+    margin-bottom: 8
+    vertical-scrollbar: statsScroll
+    visible: false
+    layout:
+      type: verticalBox
+
+    UIWidget
+      id: statColumns
+      layout:
+        type: horizontalBox
+        spacing: 6
+
+  VerticalScrollBar
+    id: statsScroll
+    anchors.top: blurb.bottom
+    anchors.bottom: planBar.top
+    anchors.right: parent.right
+    margin-top: 6
+    margin-bottom: 8
+    step: 38
+    pixels-scroll: true
+    visible: false
 
   // ---- details of the selected ability
   PathsInset
