@@ -265,7 +265,7 @@ function getBuffs()
     local left = math.floor((buff.endsAt - now) / 1000)
     if left > 0 then
       table.insert(list, {key = buff.key, name = buff.name, text = buff.text, itemId = buff.itemId, seconds = left,
-        quality = buff.quality, color = buff.color})
+        quality = buff.quality, source = buff.source, color = buff.color})
     end
   end
   return list
@@ -274,7 +274,8 @@ end
 function buffTooltip(key)
   for _, buff in ipairs(getBuffs()) do
     if buff.key == key then
-      return buff.name .. ' (' .. buff.quality .. ' ' .. tr('Bounty buff') .. ')\n' .. buff.text .. '\n' .. formatLeft(buff.seconds) .. ' ' .. tr('left')
+      local kind = buff.source or (buff.quality .. ' ' .. tr('Bounty buff'))  -- source: "Boss buff"
+      return buff.name .. ' (' .. kind .. ')\n' .. buff.text .. '\n' .. formatLeft(buff.seconds) .. ' ' .. tr('left')
     end
   end
   return ''
@@ -294,7 +295,7 @@ local function setBuffs(list)
     local seconds = tonumber(buff.seconds)
     if type(buff.key) == 'string' and seconds and seconds > 0 then
       table.insert(buffs, {key = buff.key, name = tostring(buff.name or buff.key), text = tostring(buff.text or ''),
-        quality = tostring(buff.quality or ''), color = type(buff.color) == 'string' and buff.color or '#b06ee6',
+        quality = tostring(buff.quality or ''), source = type(buff.source) == 'string' and buff.source or nil, color = type(buff.color) == 'string' and buff.color or '#b06ee6',
         itemId = tonumber(buff.itemId) or 0, endsAt = now + seconds * 1000})
       soonest = math.min(soonest or seconds, seconds)
     end
