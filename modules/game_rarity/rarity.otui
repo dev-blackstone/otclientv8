@@ -1,0 +1,180 @@
+// The absorption crystal (server: data/lib/custom/functions/rarity_crystal.lua, opcode 24). The glow behind the item is
+// the one of the reward cards (game_bounty), tinted in rarity.lua.
+
+RarityMaterial < UIWidget
+  size: 50 22
+  phantom: false
+
+  UIItem
+    id: item
+    size: 22 22
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    virtual: true
+    phantom: true
+
+  Label
+    id: count
+    anchors.left: item.right
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 3
+    phantom: true
+
+// one thing that can be done, with its price on the right
+RarityRow < UIButton
+  height: 26
+  focusable: false
+  background-color: #302f2f
+  border-width: 1
+  border-color: #57514a
+
+  $hover !disabled:
+    background-color: #3a3836
+
+  $checked:
+    background-color: #424040
+    border-color: #e6c36a
+
+  Label
+    id: text
+    anchors.left: parent.left
+    anchors.right: price.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    phantom: true
+
+  Panel
+    id: price
+    anchors.right: parent.right
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    margin-right: 8
+    width: 90
+    phantom: true
+
+    UIItem
+      id: gem
+      size: 20 20
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      virtual: true
+      phantom: true
+
+    UIItem
+      id: shard
+      size: 20 20
+      anchors.right: gem.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 4
+      virtual: true
+      phantom: true
+
+    Label
+      id: amount
+      anchors.left: parent.left
+      anchors.right: shard.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 3
+      text-align: right
+      phantom: true
+
+MainWindow
+  id: rarityWindow
+  !text: tr('Absorption crystal')
+  size: 412 360
+  @onEscape: modules.game_rarity.hide()
+
+  UIButton
+    id: slot
+    size: 76 76
+    anchors.top: parent.top
+    anchors.left: parent.left
+    focusable: false
+    image-source: /modules/game_bounty/images/card
+    image-border: 2
+    border-width: 1
+    border-color: #57514a
+    !tooltip: tr('Drag an item from your bags here, or click and pick one')
+    @onClick: modules.game_rarity.pickItem()
+
+    UIWidget
+      id: glow
+      size: 72 72
+      anchors.centerIn: parent
+      image-source: /modules/game_bounty/images/glow
+      phantom: true
+
+    UIItem
+      id: item
+      size: 64 64
+      anchors.centerIn: parent
+      virtual: true
+      phantom: true
+
+  Label
+    id: name
+    anchors.top: slot.top
+    anchors.left: slot.right
+    anchors.right: parent.right
+    margin-left: 10
+    margin-top: 4
+    font: verdana-11px-rounded
+    color: #f0e6d2
+
+  Label
+    id: tier
+    anchors.top: name.bottom
+    anchors.left: name.left
+    anchors.right: parent.right
+    margin-top: 4
+    font: verdana-11px-rounded
+
+  Panel
+    id: materials
+    anchors.bottom: slot.bottom
+    anchors.left: name.left
+    anchors.right: parent.right
+    height: 22
+    layout:
+      type: horizontalBox
+      spacing: 6
+
+  Panel
+    id: rows
+    anchors.top: slot.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 10
+    height: 0
+    layout:
+      type: verticalBox
+      spacing: 4
+
+  Label
+    id: preview
+    anchors.top: rows.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 8
+    height: 58
+    text-align: topLeft
+    text-wrap: true
+    color: #a39c91
+
+  Button
+    id: closeButton
+    !text: tr('Close')
+    width: 80
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    @onClick: modules.game_rarity.hide()
+
+  PrimaryButton
+    id: applyButton
+    width: 100
+    anchors.right: closeButton.left
+    anchors.bottom: parent.bottom
+    margin-right: 6
+    enabled: false
+    @onClick: modules.game_rarity.apply()
