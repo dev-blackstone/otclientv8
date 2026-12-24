@@ -382,6 +382,7 @@ local function fillSlots(panel, entries, minimum)
     if type(entry) == 'table' and entry.clientId then
       slot:setItemId(entry.clientId)
       slot:setItemCount(entry.count or 1)
+      slot:setShowCountAlways((entry.count or 1) > 1)  -- also for materials that do not stack
       slot:setTooltip(entry.name)
     end
   end
