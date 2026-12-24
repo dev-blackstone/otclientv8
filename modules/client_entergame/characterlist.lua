@@ -106,11 +106,19 @@ end
 function onGameLoginError(message)
   CharacterList.destroyLoadBox()
   errorBox = displayErrorBox(tr("Login Error"), message)
+  -- the server no longer knows this login (it lasts 24 hours): another try cannot work, only the account window helps
+  local expired = message:lower():find('log in again', 1, true) ~= nil
   errorBox.onOk = function()
     errorBox = nil
-    CharacterList.showAgain()
+    if expired then
+      CharacterList.hide(true)
+    else
+      CharacterList.showAgain()
+    end
   end
-  scheduleAutoReconnect()
+  if not expired then
+    scheduleAutoReconnect()
+  end
 end
 
 function onGameLoginToken(unknown)
