@@ -10,6 +10,8 @@
 -- the client knows the rack by it and by the container name the server sends.
 RACK_CLIENT_ID = 36562
 RACK_NAME = 'bag rack'
+-- not bags, although the item files call them containers: using them opens their rewards (bounty, pirate chest)
+local USABLE_CONTAINERS = { [6104] = true, [35644] = true }
 RACK_SLOTS = 5               -- 2 profession bags, 3 backpacks
 
 bagsWindow = nil
@@ -718,7 +720,7 @@ function refresh()
       if item then
         itemWidget.position = container:getSlotPosition(where.slot)
         newLayout[cell] = { bag = where.bag, id = item:getId() }
-        if item:isContainer() then
+        if item:isContainer() and not USABLE_CONTAINERS[item:getId()] then
           -- a bag inside a bag stays closed (the server refuses too): opening it would take over this bag's place
           itemWidget.onMouseRelease = function(self, mousePos, button)
             if button == MouseRightButton and self:containsPoint(mousePos) then

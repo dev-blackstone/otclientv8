@@ -486,8 +486,8 @@ int LuaInterface::safeCall(int numArgs, int numRets, const std::shared_ptr<std::
      // if there was an error throw an exception
     if (ret != 0) {
         if (error) {
+            // the function and its arguments are gone, what the caller pushed before them stays
             error->assign(popString());
-            clearStack();
             return 0;
         } else {
             std::string errorMsg = popString();
@@ -523,10 +523,8 @@ int LuaInterface::signalCall(int numArgs, int numRets)
             if (!error->empty()) {
                 g_logger.error(stdext::format("protected lua call failed: %s", *error));
                 error->clear();
-                return rets;
-            }
-
-            if(numRets != -1) {
+                rets = 0; // the missing results are filled with nil below
+            } else if(numRets != -1) {
                 if(rets != numRets)
                     throw LuaException("function call didn't return the expected number of results", 0);
             }
@@ -545,9 +543,10 @@ int LuaInterface::signalCall(int numArgs, int numRets)
                     static std::shared_ptr<std::string> error = std::make_shared<std::string>();
                     int rets = safeCall(numArgs, -1, error);
                     if (!error->empty()) {
+                        // one broken callback never keeps the event from the others
                         g_logger.error(stdext::format("protected lua call failed: %s", *error));
                         error->clear();
-                        return rets;
+                        continue;
                     }
                     if(rets == 1) {
                         done = popBoolean();
