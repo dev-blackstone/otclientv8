@@ -66,7 +66,7 @@ local function refreshImport()
   rowsShown = now
 
   local keep = selectedKey
-  shareWindow:getChildById('list'):destroyChildren()
+  local restoreScroll = shareWindow:getChildById('list'):rebuildChildren()
   local state = decodeState(clipboard)
   addRow('clipboard', tr('Clipboard'), state and tr('A copied layout, ready to import') or tr('No layout in it: copy one first'),
     state, tr('HUD layout pasted from the clipboard.'))
@@ -89,6 +89,7 @@ local function refreshImport()
   for _, row in ipairs(shareWindow:getChildById('list'):getChildren()) do
     if row.key == keep and row.state then found = keep end
   end
+  restoreScroll()
   selectRow(found)
 end
 

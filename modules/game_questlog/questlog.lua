@@ -182,26 +182,32 @@ function onGameQuestLog(quests)
 end
 
 function onGameQuestLine(questId, questMissions)
-  if questId == window.missionlog.currentQuest then
+  -- the tracker asks for its quests too: such an answer leaves the shown quest alone, and one for the shown quest keeps
+  -- the picked mission and the scroll position
+  local shown = questId == window.missionlog.currentQuest
+  local missionList = window.missionlog.missionList
+  local focused = missionList:getFocusedChild()
+  local focusedId = shown and focused and focused.trackData
+  local restoreScroll
+  if shown then
+    restoreScroll = missionList:rebuildChildren(not (focused and focused.questId == questId))
     show(false)
   end
-  
-  local missionList = window.missionlog.missionList
-  missionList:destroyChildren()
   for i,questMission in pairs(questMissions) do
     local name, description = unpack(questMission)
 
     --questlog
-    local missionLabel = g_ui.createWidget('QuestLabel', missionList)
     local widgetId = questId..'.'..i
-    missionLabel:setChecked(i % 2 == 0)
-    missionLabel:setId(widgetId)
-    missionLabel.questId = questId
-    missionLabel.trackData = widgetId
-    missionLabel:setText(name)
-    missionLabel:setColor(getStateColor(name))
-    missionLabel.description = description
-    missionLabel:setVisible(questId == window.missionlog.currentQuest)
+    if shown then
+      local missionLabel = g_ui.createWidget('QuestLabel', missionList)
+      missionLabel:setChecked(i % 2 == 0)
+      missionLabel:setId(widgetId)
+      missionLabel.questId = questId
+      missionLabel.trackData = widgetId
+      missionLabel:setText(name)
+      missionLabel:setColor(getStateColor(name))
+      missionLabel.description = description
+    end
 
     --tracker
     local trackerLabel = trackerWindow.contentsPanel.list[widgetId]
@@ -212,9 +218,12 @@ function onGameQuestLine(questId, questMissions)
     local data = settings[g_game.getCharacterName()]
     trackerLabel:setVisible(description:len() > 0 and data[widgetId])
   end
-  local focusTarget = missionList:getFirstChild()
-  if focusTarget and focusTarget:isVisible() then
-    missionList:focusChild(focusTarget)
+  if shown then
+    local focusTarget = focusedId and missionList:getChildById(focusedId) or missionList:getFirstChild()
+    if focusTarget then
+      missionList:focusChild(focusTarget)
+    end
+    restoreScroll()
   end
 end
 

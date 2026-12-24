@@ -71,6 +71,22 @@ function UIScrollArea:updateScrollBars()
   self.lastScrollHeight = scrollHeight
 end
 
+-- Empties a list that is about to be filled again. Call the returned function once it is filled: the list then stands
+-- where the player had scrolled it (an emptied list starts at the top). fromTop: start at the top on purpose, e.g.
+-- for another filter or search.
+function UIScrollArea:rebuildChildren(fromTop)
+  local scrollbar = self.verticalScrollBar
+  local position = scrollbar and not fromTop and scrollbar:getValue() or 0
+  self:destroyChildren()
+  return function()
+    if scrollbar and not self:isDestroyed() then
+      self:getLayout():update()
+      self:updateScrollBars()
+      scrollbar:setValue(position)
+    end
+  end
+end
+
 function UIScrollArea:setVerticalScrollBar(scrollbar)
   self.verticalScrollBar = scrollbar
   connect(self.verticalScrollBar, 'onValueChange', function(scrollbar, value)

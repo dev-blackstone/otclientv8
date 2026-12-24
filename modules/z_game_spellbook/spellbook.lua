@@ -357,13 +357,17 @@ local function drawDetail()
   detail:getChildById('quest'):setVisible(entry.quest == true)
 end
 
+local listView = nil
+
 function refreshList()
   if not window then
     return
   end
   local list = window:recursiveGetChildById('list')
-  list:destroyChildren()
   local query = window:recursiveGetChildById('search'):getText():lower():trim()
+  local view = tostring(group) .. '/' .. tostring(filter) .. '/' .. query  -- another choice or search starts at the top
+  local restoreScroll = list:rebuildChildren(view ~= listView)
+  listView = view
   local visible = {}
   for _, entry in ipairs(book or {}) do
     if matches(entry, query) then
@@ -399,6 +403,7 @@ function refreshList()
   local empty = window:recursiveGetChildById('empty')
   empty:setText(#(book or {}) == 0 and tr('Choose a class first: the spell book shows the spells of your class.') or tr('No spell matches.'))
   empty:setVisible(shown == 0)
+  restoreScroll()
   drawDetail()
 end
 

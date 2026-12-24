@@ -262,9 +262,12 @@ local function drawDetail()
   end
 end
 
+local listGroup = nil
+
 local function drawList()
   local list = shopWindow:recursiveGetChildById('list')
-  list:destroyChildren()
+  local restoreScroll = list:rebuildChildren(group ~= listGroup)  -- another category starts at the top
+  listGroup = group
   local shown = 0
   for _, offer in ipairs(offers or {}) do
     if group == 'all' or offer.category == group then
@@ -300,6 +303,7 @@ local function drawList()
   local empty = shopWindow:recursiveGetChildById('empty')
   empty:setText(offers and tr('No offers here.') or tr('Loading the offers...'))
   empty:setVisible(shown == 0)
+  restoreScroll()
 end
 
 function refresh()

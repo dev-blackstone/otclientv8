@@ -218,7 +218,7 @@ function refreshProfessions()
   professionsWindow:recursiveGetChildById('count'):setText('Your professions: ' .. (info.mainCount or 0) .. ' of ' .. (info.maxMain or 2)
     .. '  \183  Tokens: ' .. (tonumber(info.tokens) or 0))
   local cards = professionsWindow:recursiveGetChildById('cards')
-  cards:destroyChildren()
+  local restoreScroll = cards:rebuildChildren()
   local sections = {
     { title = 'Your professions', test = function(e) return e.known and e.kind ~= 'everyone' end },
     { title = 'For everyone', test = function(e) return e.kind == 'everyone' end },
@@ -255,6 +255,7 @@ function refreshProfessions()
         bar:getChildById('fill'):setWidth(math.floor(math.max(0, bar:getWidth() - 2) * card.percent / 100))
       end
     end
+    restoreScroll()
   end, 50)
 end
 
@@ -301,7 +302,7 @@ function refreshOrders()
     or 'Stand at a notice board to fill orders.') .. ' New orders in ' .. waitText(orders.reset) .. '. Tamsin teaches rare recipes for tokens.')
   refreshWeekly()
   local rows = ordersWindow:recursiveGetChildById('rows')
-  rows:destroyChildren()
+  local restoreScroll = rows:rebuildChildren()
   local list = type(orders.orders) == 'table' and orders.orders or {}
   ordersWindow:recursiveGetChildById('empty'):setVisible(#list == 0)
   for _, order in ipairs(list) do
@@ -326,6 +327,7 @@ function refreshOrders()
       end
     end
   end
+  restoreScroll()
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -480,6 +482,14 @@ local function fillFilters()
   end
 end
 
+local listView = nil
+
+local function markRow(row)
+  local on = row.recipeName == selected
+  row:setOn(on)
+  row:getChildById('mark'):setBackgroundColor(on and COLOR.gold or 'alpha')
+end
+
 function refreshCrafting()
   if not recipes or not craftingWindow then
     return
@@ -487,7 +497,9 @@ function refreshCrafting()
   fillFilters()
   local search = craftingWindow:recursiveGetChildById('search'):getText():lower():trim()
   local list = craftingWindow:recursiveGetChildById('list')
-  list:destroyChildren()
+  local view = filter .. '/' .. search  -- another filter or search starts at the top
+  local restoreScroll = list:rebuildChildren(view ~= listView)
+  listView = view
   -- group the learned recipes by profession, in the order the professions appear
   local groups, order, unknown = {}, {}, 0
   for _, recipe in ipairs(recipes) do
@@ -538,9 +550,6 @@ function refreshCrafting()
     end
     for _, recipe in ipairs(folded and {} or group.recipes) do
       local row = g_ui.createWidget('CraftRow', list)
-      local on = recipe.name == selected
-      row:setOn(on)
-      row:getChildById('mark'):setBackgroundColor(on and COLOR.gold or 'alpha')
       local item = row:getChildById('item')
       item:setItemId(recipe.clientId)
       item:setItemCount(recipe.count or 1)
@@ -564,10 +573,17 @@ function refreshCrafting()
       end
       row:getChildById('dot'):setBackgroundColor(recipe.color and SKILLUP_COLOR[recipe.color] or 'alpha')
       row:getChildById('dot'):setTooltip(recipe.color and ('Skill-up: ' .. recipe.color) or nil)
+      row.recipeName = recipe.name
       row.onClick = function()
         selected = recipe.name
-        refreshCrafting()
+        for _, other in ipairs(list:getChildren()) do
+          if other.recipeName then
+            markRow(other)
+          end
+        end
+        drawDetail()
       end
+      markRow(row)
     end
   end
   if #order == 0 then
@@ -580,6 +596,7 @@ function refreshCrafting()
     header:setText(unknown .. ' recipe' .. (unknown == 1 and '' or 's') .. ' not learned yet')
     header:setColor(COLOR.dim)
   end
+  restoreScroll()
   drawDetail()
 end
 
