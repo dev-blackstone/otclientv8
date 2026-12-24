@@ -8,6 +8,16 @@ local callDelay = 1000 -- each call delay is also increased by random values (0-
 local dispatcher = {}
 local refreshEvent = nil
 
+-- the server writes the state into the name: "Rat plague (completed)", "(Recurring) Kill giant spiders"
+local STATE_COLORS = { open = '#a39c91', completed = '#8fc07a', recurring = '#e39a4c' }
+
+local function getStateColor(name, completed)
+  if name:lower():find('^%(recurring%)') then
+    return STATE_COLORS.recurring
+  end
+  return (completed or name:find(' %(completed%)$')) and STATE_COLORS.completed or STATE_COLORS.open
+end
+
 function init()
   g_ui.importStyle('questlogwindow')
 
@@ -161,6 +171,7 @@ function onGameQuestLog(quests)
     questLabel.questName = name
     name = completed and name.." (completed)" or name
     questLabel:setText(name)
+    questLabel:setColor(getStateColor(name, completed))
     questLabel.onDoubleClick = function()
       window.missionlog.currentQuest = id
       g_game.requestQuestLine(id)
@@ -188,6 +199,7 @@ function onGameQuestLine(questId, questMissions)
     missionLabel.questId = questId
     missionLabel.trackData = widgetId
     missionLabel:setText(name)
+    missionLabel:setColor(getStateColor(name))
     missionLabel.description = description
     missionLabel:setVisible(questId == window.missionlog.currentQuest)
 
@@ -196,6 +208,7 @@ function onGameQuestLine(questId, questMissions)
     trackerLabel = trackerLabel or g_ui.createWidget('QuestTrackerLabel', trackerWindow.contentsPanel.list)
     trackerLabel:setId(widgetId)
     trackerLabel.description:setText(description)
+    trackerLabel.description:setColor(getStateColor(name))
     local data = settings[g_game.getCharacterName()]
     trackerLabel:setVisible(description:len() > 0 and data[widgetId])
   end
