@@ -32,7 +32,7 @@ local FILTERS = {
   { id = 'craftable', text = 'Can craft', tooltip = 'Your profession and character level are high enough' },
   { id = 'materials', text = 'Materials', tooltip = 'You can craft it and carry all the materials' },
 }
-local DIFFICULTY = { basic = { 'Basic', '#a39c91' }, normal = { 'Normal', '#dfdfdf' }, hard = { 'Hard', '#f0a040' }, masterpiece = { 'Masterpiece', '#b07ad8' } }
+local DIFFICULTY = { safe = { 'Safe', '#a39c91' }, basic = { 'Basic', '#a39c91' }, normal = { 'Normal', '#dfdfdf' }, hard = { 'Hard', '#f0a040' }, masterpiece = { 'Masterpiece', '#b07ad8' } }
 local pickedStats = {}   -- recipe name -> the stat picked for gear (nil: the server picks one at random)
 
 ----------------------------------------------------------------------------------------------------
