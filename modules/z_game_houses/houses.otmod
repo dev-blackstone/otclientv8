@@ -1,0 +1,11 @@
+Module
+  name: z_game_houses
+  description: House auctions: every house with size, beds, place and bids (opcode 27)
+  author: Blackstone
+  autoload: true
+  sandboxed: true
+  scripts: [ houses ]
+  @onLoad: init()
+  @onUnload: terminate()
+  dependencies:
+  - game_interface

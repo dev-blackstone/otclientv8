@@ -1,0 +1,350 @@
+// House auctions, built like the spell book: rules and gold, towns, state filters and search, the
+// list, and the selected house with its bid.
+
+HouseInset < Panel
+  background-color: #171513
+  border-width: 1
+  border-color: #070605
+
+HouseDim < Label
+  font: verdana-11px-rounded
+  color: #a39c91
+  text-auto-resize: true
+  phantom: true
+
+HouseTown < UIButton
+  height: 28
+  margin-right: 4
+  background-color: #2c2926
+  border-width: 1
+  border-color: #070605
+  $hover !on:
+    background-color: #353029
+  $on:
+    background-color: #3a3125
+    border-color: #8f6d24
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    font: verdana-11px-rounded
+    color: #dfdfdf
+    text-auto-resize: true
+    phantom: true
+
+  HouseDim
+    id: count
+    anchors.left: name.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 5
+
+HouseFilter < UIButton
+  height: 24
+  width: 74
+  margin-right: 4
+  font: verdana-11px-rounded
+  color: #dfdfdf
+  border-width: 1
+  border-color: #57514a
+  $hover !on:
+    background-color: #2c2926
+  $on:
+    background-color: #3a3125
+    border-color: #e6c36a
+    color: #e6c36a
+
+HouseCell < Label
+  anchors.left: prev.right
+  anchors.verticalCenter: parent.verticalCenter
+  margin-left: 6
+  font: verdana-11px-rounded
+  color: #dfdfdf
+  text-wrap: false
+  phantom: true
+
+HouseColumns < Panel
+  height: 24
+
+  HouseCell
+    id: name
+    anchors.left: parent.left
+    margin-left: 10
+    width: 164
+
+  HouseCell
+    id: town
+    width: 104
+    color: #a39c91
+
+  HouseCell
+    id: sqm
+    width: 30
+    text-align: right
+
+  HouseCell
+    id: beds
+    width: 32
+    text-align: right
+
+  HouseCell
+    id: price
+    width: 66
+    color: #e6c36a
+    text-align: right
+
+  HouseCell
+    id: state
+    anchors.right: parent.right
+    margin-left: 12
+
+HouseRow < UIButton
+  height: 26
+  background-color: alpha
+  border-width-bottom: 1
+  border-color-bottom: #24211e
+  focusable: false
+  $hover !on:
+    background-color: #24211e
+  $on:
+    background-color: #3a3125
+
+  UIWidget
+    id: mark
+    width: 2
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    phantom: true
+
+  HouseColumns
+    id: columns
+    anchors.fill: parent
+    phantom: true
+
+HouseDetailRow < Panel
+  height: 16
+  margin-top: 2
+  anchors.top: prev.bottom
+  anchors.left: parent.left
+  anchors.right: parent.right
+
+  HouseDim
+    id: key
+    anchors.left: parent.left
+    anchors.top: parent.top
+
+  Label
+    id: value
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-left: 80
+    font: verdana-11px-rounded
+    color: #dfdfdf
+    text-wrap: false
+
+MainWindow
+  id: housesWindow
+  !text: tr('House auctions')
+  size: 820 560
+  @onEscape: modules.z_game_houses.hide()
+
+  HouseInset
+    id: summary
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 34
+
+    HouseDim
+      id: rules
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-left: 10
+
+    Label
+      id: gold
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 10
+      font: verdana-11px-rounded
+      color: #e6c36a
+      text-auto-resize: true
+
+  Panel
+    id: towns
+    anchors.top: summary.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 8
+    height: 28
+    layout:
+      type: horizontalBox
+
+  Panel
+    id: filters
+    anchors.top: towns.bottom
+    anchors.left: parent.left
+    anchors.right: searchCaption.left
+    margin-top: 6
+    height: 24
+    layout:
+      type: horizontalBox
+
+  TextEdit
+    id: search
+    anchors.top: towns.bottom
+    anchors.right: parent.right
+    margin-top: 6
+    size: 200 24
+    placeholder: House or player
+    @onTextChange: modules.z_game_houses.refreshList()
+
+  HouseDim
+    id: searchCaption
+    anchors.right: search.left
+    anchors.verticalCenter: search.verticalCenter
+    margin-right: 6
+    !text: tr('Find')
+
+  HouseInset
+    id: listPanel
+    anchors.top: filters.bottom
+    anchors.left: parent.left
+    anchors.right: detail.left
+    anchors.bottom: parent.bottom
+    margin-top: 8
+    margin-right: 10
+
+    HouseColumns
+      id: listHeader
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      border-width-bottom: 1
+      border-color-bottom: #8f6d24
+
+    ScrollablePanel
+      id: list
+      anchors.top: listHeader.bottom
+      anchors.left: parent.left
+      anchors.right: listScroll.left
+      anchors.bottom: parent.bottom
+      vertical-scrollbar: listScroll
+      layout:
+        type: verticalBox
+
+    VerticalScrollBar
+      id: listScroll
+      anchors.top: listHeader.bottom
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      step: 26
+      pixels-scroll: true
+
+    Label
+      id: empty
+      anchors.top: listHeader.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 24
+      font: verdana-11px-rounded
+      color: #a39c91
+      text-align: center
+      visible: false
+      !text: tr('No house matches.')
+
+  HouseInset
+    id: detail
+    anchors.top: filters.bottom
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-top: 8
+    width: 250
+    padding: 10
+
+    Label
+      id: name
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      font: sans-bold-16px
+      color: #e6c36a
+      text-wrap: true
+      text-auto-resize: true
+
+    Label
+      id: place
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 4
+      font: verdana-11px-rounded
+      color: #a39c91
+      text-wrap: true
+      text-auto-resize: true
+
+    HouseDetailRow
+      id: rowSize
+      margin-top: 10
+    HouseDetailRow
+      id: rowFloors
+    HouseDetailRow
+      id: rowBeds
+    HouseDetailRow
+      id: rowRent
+    HouseDetailRow
+      id: rowBase
+      margin-top: 10
+    HouseDetailRow
+      id: rowBid
+    HouseDetailRow
+      id: rowBidder
+    HouseDetailRow
+      id: rowEnds
+
+    Button
+      id: mapButton
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      height: 24
+      !text: tr('Show on minimap')
+      @onClick: modules.z_game_houses.showOnMap()
+
+    PrimaryButton
+      id: bidButton
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: mapButton.top
+      margin-bottom: 6
+      height: 24
+      @onClick: modules.z_game_houses.bid()
+
+    TextEdit
+      id: amount
+      anchors.right: parent.right
+      anchors.bottom: bidButton.top
+      margin-bottom: 6
+      size: 120 24
+      max-length: 10
+      @onTextChange: modules.z_game_houses.refreshBid()
+
+    HouseDim
+      id: amountCaption
+      anchors.left: parent.left
+      anchors.verticalCenter: amount.verticalCenter
+      !text: tr('Your bid')
+
+    Label
+      id: note
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: amount.top
+      margin-bottom: 8
+      font: verdana-11px-rounded
+      color: #a39c91
+      text-wrap: true
+      text-auto-resize: true

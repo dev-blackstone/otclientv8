@@ -138,6 +138,23 @@ const GLYPHS = {
     '##############',
     '..............',
   ],
+  // a house with a door
+  houses: [
+    '......##......',
+    '.....####.....',
+    '....##..##....',
+    '...##....##...',
+    '..##......##..',
+    '.##........##.',
+    '##..........##',
+    '.#..........#.',
+    '.#...####...#.',
+    '.#...#..#...#.',
+    '.#...#..#...#.',
+    '.#...#..#...#.',
+    '.#####..#####.',
+    '..............',
+  ],
   // the HUD layout editor: a screen split into panes
   hudlayout: [
     '##############',
@@ -166,6 +183,7 @@ const TARGETS = {
   bags: ['modules/game_bags/bags.png'],
   passives: ['modules/z_game_paths/paths.png'],  // the Paths window
   quickloot: [`${TOP}/quickloot.png`, 'data/images/topbuttons/quickloot.png'],
+  houses: ['modules/z_game_houses/houses.png'],
   hudlayout: [`${TOP}/hudlayout.png`, 'data/images/topbuttons/hudlayout.png'],
 };
 
