@@ -5,6 +5,7 @@ Draws the Rising Continents look into the `retro` layout images from the design 
 
     node tools/rc-skin/build.mjs                  # rewrite layouts/retro/images/{ui,options} + data/images/ui/button_gold.png
     node tools/rc-skin/marks-font.mjs             # the ! and ? above NPCs (data/fonts/rc-marks-18px)
+    # data/fonts/terminus-15px-bold (gold amount while hovered) = terminus-14px-bold with column 2 and row 9 of every glyph doubled
     node tools/rc-skin/title-font.mjs             # the title of the banner (data/fonts/rc-title-32px)
     node tools/rc-skin/banner.mjs                 # the band behind it (data/images/ui/banner.png)
     node tools/rc-skin/battle.mjs                 # the "hide summons" filter icon (data/images/game/battle)

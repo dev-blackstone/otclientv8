@@ -143,7 +143,8 @@ MiniWindow
       height: 22
       margin-top: 4
 
-      // only as wide as the amount and the coin (showBalance sets the width); a click drops gold
+      // only as wide as the amount and the coin (showBalance sets the width); a click drops gold. Hovering makes both
+      // a little bigger and brighter, as the rack picture (setGoldHovered)
       UIButton
         id: dropGold
         height: 22
@@ -166,10 +167,13 @@ MiniWindow
           id: coin
           virtual: true
           phantom: true
-          size: 28 28
+          size: 32 32
+          padding: 2
+          item-color: #dcdcdc
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
           margin-bottom: 3
+          margin-right: -2
 
     // the bag bar, as WoW's: the bags, then the rack as the big button at the right end
     Panel

@@ -1,0 +1,8 @@
+Font
+  name: terminus-15px-bold
+  texture: terminus-15px-bold
+  height: 17
+  y-offset: 2
+  glyph-size: 16 16
+  fixed-glyph-width: 9
+  space-width: 9

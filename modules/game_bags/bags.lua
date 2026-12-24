@@ -363,13 +363,24 @@ local function formatGold(amount)
   return (result:gsub('^,', ''))
 end
 
+-- the amount and the coins get a little bigger and brighter together, as the rack picture does. The coins grow into
+-- their padding and the text to the left, so nothing else moves.
+local function setGoldHovered(gold, hovered)
+  local amount, coin = gold:getChildById('amount'), gold:getChildById('coin')
+  amount:setFont(hovered and 'terminus-15px-bold' or 'terminus-14px-bold')
+  amount:setColor(hovered and '#ffe070' or '#f0d070')
+  amount:resizeToText()
+  coin:setPadding(hovered and 0 or 2)
+  coin:setItemColor(hovered and '#ffffff' or '#dcdcdc')
+end
+
 local function showBalance()
   if not bagsWindow then return end
   local gold = bagsWindow:recursiveGetChildById('dropGold')
   local amount = gold:getChildById('amount')
   amount:setText(balance and formatGold(balance) or '...')
   amount:resizeToText()
-  gold:setWidth(amount:getWidth() + amount:getMarginRight() + gold:getChildById('coin'):getWidth() + 2)   -- the button is only as wide as the number
+  gold:setWidth(amount:getWidth() + amount:getMarginRight() + gold:getChildById('coin'):getWidth())   -- the button is only as wide as the number
   -- a small pile of coins looks like money; one coin is a dot
   local coin = gold:getChildById('coin')
   coin:setItem(Item.create(3031, 5))
@@ -991,6 +1002,8 @@ function init()
   bagsButton.tooltipKey = 'Windows|Toggle bags'
   bagsButton:setOn(true)
   bagsWindow = g_ui.loadUI('bags', modules.game_interface.getRightPanel())
+  -- connect, not assign: an assigned onHoverChange replaces the one that shows the tooltip
+  connect(bagsWindow:recursiveGetChildById('dropGold'), { onHoverChange = setGoldHovered })
   bagsWindow:setup()
   connect(bagsWindow:getChildById('contentsPanel'), { onGeometryChange = onContentsResize })
   -- moved (a link, a smaller screen): show more or fewer rows if the room above it changed
