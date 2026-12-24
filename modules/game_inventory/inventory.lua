@@ -513,9 +513,10 @@ local bagSlots = nil
 function setBagSlots(free, total)
   bagSlots = free and { free = free, total = total } or nil
   if not capLabel then return end
+  capLabel:setPhantom(not bagSlots)  -- labels ignore the mouse by default, the tooltip needs it
   if bagSlots then
-    capLabel:setText(tr('Bags') .. ':\n' .. bagSlots.free .. '/' .. bagSlots.total)
-    capLabel:setTooltip(tr('Free bag slots'))
+    capLabel:setText(tr('Free') .. ':\n' .. bagSlots.free)
+    capLabel:setTooltip(tr('Free bag slots: %d of %d', bagSlots.free, bagSlots.total))
   else
     local player = g_game.getLocalPlayer()
     capLabel:setTooltip('')
