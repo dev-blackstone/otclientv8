@@ -72,8 +72,25 @@ function determineKeyComboDesc(keyCode, keyboardModifiers)
   return translateKeyCombo(keyCombo)
 end
 
+-- A key that writes something: letters, digits, signs, space (also with AltGr = Ctrl+Alt).
+local function writesText(keyCode, keyboardModifiers)
+  local ctrl = bit32.band(keyboardModifiers, KeyboardCtrlModifier) ~= 0
+  local alt = bit32.band(keyboardModifiers, KeyboardAltModifier) ~= 0
+  if ctrl ~= alt then return false end
+  return keyCode >= KeySpace and keyCode <= KeyTilde or keyCode >= KeyNumpad0 and keyCode <= KeyNumpad9
+end
+
+-- Game hotkeys (bound to the root or the game panel) stay quiet for keys that write into a text field.
+-- The numpad keeps working next to the chat line: many players walk with it while the chat is on.
+local function isWritten(widget, keyCode, keyboardModifiers)
+  if widget ~= rootWidget and widget:getId() ~= 'gameRootPanel' then return false end
+  if not writesText(keyCode, keyboardModifiers) then return false end
+  local field = g_keyboard.getTextField()
+  return field ~= nil and (keyCode < KeyNumpad0 or field:getId() ~= 'consoleTextEdit')
+end
+
 local function onWidgetKeyDown(widget, keyCode, keyboardModifiers)
-  if keyCode == KeyUnknown then return false end
+  if keyCode == KeyUnknown or isWritten(widget, keyCode, keyboardModifiers) then return false end
   local callback = widget.boundAloneKeyDownCombos[determineKeyComboDesc(keyCode, KeyboardNoModifier)]
   signalcall(callback, widget, keyCode)
   callback = widget.boundKeyDownCombos[determineKeyComboDesc(keyCode, keyboardModifiers)]
@@ -89,7 +106,7 @@ local function onWidgetKeyUp(widget, keyCode, keyboardModifiers)
 end
 
 local function onWidgetKeyPress(widget, keyCode, keyboardModifiers, autoRepeatTicks)
-  if keyCode == KeyUnknown then return false end
+  if keyCode == KeyUnknown or isWritten(widget, keyCode, keyboardModifiers) then return false end
   local callback = widget.boundKeyPressCombos[determineKeyComboDesc(keyCode, keyboardModifiers)]
   return signalcall(callback, widget, keyCode, autoRepeatTicks)
 end
@@ -115,6 +132,18 @@ local function connectKeyPressEvent(widget)
 end
 
 -- public functions
+
+-- The text field that gets the typed keys now, or nil.
+function g_keyboard.getTextField()
+  local widget = rootWidget
+  while widget:getFocusedChild() do
+    widget = widget:getFocusedChild()
+    if not widget:isExplicitlyVisible() or not widget:isExplicitlyEnabled() then return nil end
+  end
+  if widget:getClassName() == 'UITextEdit' and widget:isEditable() then return widget end
+  return nil
+end
+
 function g_keyboard.bindKeyDown(keyComboDesc, callback, widget, alone)
   widget = widget or rootWidget
   connectKeyDownEvent(widget)

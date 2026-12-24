@@ -16,11 +16,13 @@ local ageNumber = 1
 local ages = {}
 
 function stopBattleAttack()
+    if Keybind.areActionsBlocked() then return end
     g_game.attack(nil)
     g_game.cancelAttack()
 end
 
 function targetNext()
+  if Keybind.areActionsBlocked() then return end
   local battlePanel = battlePanel
   local children = battlePanel:getChildren()
   local attackedCreature = g_game.getAttackingCreature()

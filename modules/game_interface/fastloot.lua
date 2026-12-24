@@ -42,7 +42,7 @@ function quickLootAt(position)
 end
 
 function quickLootAround()
-  if g_game.isOnline() then
+  if g_game.isOnline() and not Keybind.areActionsBlocked() then
     send({action = 'loot'})
   end
 end

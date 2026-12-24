@@ -812,7 +812,18 @@ function Keybind.getHotkeyKeys(hotkeyId, preset, chatMode)
   return config[tostring(hotkeyId)] or keys
 end
 
+-- Attack, action slot, custom hotkey and quick loot keys do nothing while the player arranges the
+-- interface: HUD layout editor, quick hotkey mode, an assign window or the options window.
+function Keybind.areActionsBlocked()
+  local hud, bars, options = modules.game_hudlayout, modules.game_actionbar, modules.client_options
+  return hud and hud.isEditing() or bars and (bars.isQuickHotkeys() or bars.isAssigning())
+    or options and options.isOpen() or false
+end
+
 function Keybind.hotkeyCallback(hotkeyId, chatMode)
+  if Keybind.areActionsBlocked() then
+    return
+  end
   if not chatMode then
     chatMode = Keybind.chatMode
   end
