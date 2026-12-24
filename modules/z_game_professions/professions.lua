@@ -25,6 +25,14 @@ recipes = nil    -- getRecipes answer (learned recipes; empty tables stand for u
 orders = nil     -- getOrders answer: {tokens, reset, near, orders = {...}}
 local selected = nil
 local cooldownUntil = 0
+local filter = 'all'
+local collapsed = {}     -- profession key -> true: its recipes are folded away
+local FILTERS = {
+  { id = 'all', text = 'All' },
+  { id = 'craftable', text = 'Can craft', tooltip = 'Your profession and character level are high enough' },
+  { id = 'materials', text = 'Materials', tooltip = 'You can craft it and carry all the materials' },
+}
+local DIFFICULTY = { basic = { 'Basic', '#a39c91' }, normal = { 'Normal', '#dfdfdf' }, hard = { 'Hard', '#f0a040' }, masterpiece = { 'Masterpiece', '#b07ad8' } }
 local pickedStats = {}   -- recipe name -> the stat picked for gear (nil: the server picks one at random)
 
 ----------------------------------------------------------------------------------------------------
@@ -327,10 +335,6 @@ local function recipeTitle(recipe)
   return (recipe.name or ''):gsub('^%l', string.upper)
 end
 
-local function statTitle(stat)
-  return tostring(stat):lower():gsub('^%l', string.upper)
-end
-
 local function setResult(text, color)
   local result = craftingWindow:recursiveGetChildById('result')
   result:setText(text or '')
@@ -349,14 +353,23 @@ local function fillStats(detail, recipe)
   end
   local options = { false }
   for _, stat in ipairs(stats) do options[#options + 1] = stat end
+  local row, used = nil, 0
   for _, stat in ipairs(options) do
-    local button = g_ui.createWidget('CraftStat', panel)
-    button:setText(stat and statTitle(stat) or tr('Random'))
+    row = row or g_ui.createWidget('CraftStatRow', panel)
+    local button = g_ui.createWidget('CraftStat', row)
+    button:setText(stat and g_tooltip.getStatName(stat) or tr('Random'))
     button:setOn((pickedStats[recipe.name] or false) == stat)
     button.onClick = function()
       pickedStats[recipe.name] = stat or nil
       drawDetail()
     end
+    -- too many stats for one line go on in the next one
+    local width = button:getWidth() + button:getMarginRight()
+    if used > 0 and used + button:getWidth() > panel:getWidth() then
+      row, used = g_ui.createWidget('CraftStatRow', panel), 0
+      button:setParent(row)
+    end
+    used = used + width
   end
 end
 
@@ -398,9 +411,15 @@ function drawDetail()
   local professionLabel = detail:getChildById('profession')
   professionLabel:setText(professionLine)
   professionLabel:setColor(recipe.color and SKILLUP_COLOR[recipe.color] or COLOR.dim)
-  local description = 'Craft a ' .. (recipe.name or '') .. (recipe.fromGround and ' on the ground' or '') .. '.'
-  if recipe.description then
-    description = description .. '\n' .. recipe.description
+  local difficulty = DIFFICULTY[recipe.difficulty]
+  local difficultyLabel = detail:getChildById('difficulty')
+  local character = tonumber(recipe.characterLevel)
+  difficultyLabel:setText((difficulty and difficulty[1] .. ' recipe' or '') ..
+    (character and (difficulty and ' \183 ' or '') .. 'character level ' .. character or ''))
+  difficultyLabel:setColor(difficulty and difficulty[2] or COLOR.dim)
+  local description = recipe.description or ''
+  if recipe.fromGround then
+    description = 'Made on the ground.' .. (description ~= '' and '\n' or '') .. description
   end
   detail:getChildById('description'):setText(description)
   local chance = detail:getChildById('chance')
@@ -430,10 +449,42 @@ function drawDetail()
   craftButton:setEnabled(not recipe.blocked and os.time() >= cooldownUntil)
 end
 
+local function matchesFilter(recipe, search)
+  if filter ~= 'all' and recipe.blocked or filter == 'materials' and not recipe.enough then
+    return false
+  end
+  if search == '' or recipe.name:lower():find(search, 1, true) then
+    return true
+  end
+  for _, resource in ipairs(type(recipe.resources) == 'table' and recipe.resources or {}) do
+    if type(resource) == 'table' and type(resource.name) == 'string' and resource.name:lower():find(search, 1, true) then
+      return true
+    end
+  end
+  return false
+end
+
+local function fillFilters()
+  local panel = craftingWindow:recursiveGetChildById('filters')
+  panel:destroyChildren()
+  for _, entry in ipairs(FILTERS) do
+    local button = g_ui.createWidget('CraftStat', panel)
+    button:setText(tr(entry.text))
+    button:setTooltip(entry.tooltip)
+    button:setOn(filter == entry.id)
+    button.onClick = function()
+      filter = entry.id
+      refreshCrafting()
+    end
+  end
+end
+
 function refreshCrafting()
   if not recipes or not craftingWindow then
     return
   end
+  fillFilters()
+  local search = craftingWindow:recursiveGetChildById('search'):getText():lower():trim()
   local list = craftingWindow:recursiveGetChildById('list')
   list:destroyChildren()
   -- group the learned recipes by profession, in the order the professions appear
@@ -441,26 +492,50 @@ function refreshCrafting()
   for _, recipe in ipairs(recipes) do
     if type(recipe) == 'table' and recipe.name then
       local key = recipe.profession or 'other'
-      if not groups[key] then
+      if not matchesFilter(recipe, search) then
+        key = nil
+      elseif not groups[key] then
         groups[key] = { name = recipe.professionName or 'Other', skill = recipe.skill, recipes = {} }
         order[#order + 1] = key
       end
-      table.insert(groups[key].recipes, recipe)
+      if key then
+        table.insert(groups[key].recipes, recipe)
+      end
     else
       unknown = unknown + 1
     end
   end
   table.sort(order, function(a, b) return (groups[a].skill and 0 or 1) < (groups[b].skill and 0 or 1) or
     ((groups[a].skill and 0 or 1) == (groups[b].skill and 0 or 1) and groups[a].name < groups[b].name) end)
-  if not selected and order[1] then
-    selected = groups[order[1]].recipes[1].name
+  for _, group in pairs(groups) do
+    table.sort(group.recipes, function(a, b)
+      local x, y = tonumber(a.level) or 1, tonumber(b.level) or 1
+      return x < y or x == y and a.name < b.name
+    end)
+  end
+  -- a filter that hides the selected recipe selects the first one it shows
+  local found = false
+  for _, key in ipairs(order) do
+    for _, recipe in ipairs(groups[key].recipes) do
+      found = found or recipe.name == selected
+    end
+  end
+  if not found then
+    selected = order[1] and groups[order[1]].recipes[1].name or nil
   end
   for _, key in ipairs(order) do
     local group = groups[key]
     local header = g_ui.createWidget('CraftGroup', list)
     header:setText(group.name .. (group.skill and (' \183 level ' .. group.skill) or ''))
     header:setColor(professionColor(key))
-    for _, recipe in ipairs(group.recipes) do
+    local folded = collapsed[key] and search == ''
+    header:setText(header:getText() .. (folded and ' (' .. #group.recipes .. ')' or ''))
+    header:setTooltip(folded and tr('Click to show the recipes') or tr('Click to fold the recipes away'))
+    header.onClick = function()
+      collapsed[key] = not collapsed[key] or nil
+      refreshCrafting()
+    end
+    for _, recipe in ipairs(folded and {} or group.recipes) do
       local row = g_ui.createWidget('CraftRow', list)
       local on = recipe.name == selected
       row:setOn(on)
@@ -471,7 +546,13 @@ function refreshCrafting()
       row:getChildById('name'):setText(recipeTitle(recipe))
       local infoLabel = row:getChildById('info')
       if recipe.blocked then
-        infoLabel:setText(recipe.skill and ('needs level ' .. (recipe.level or 1)) or ('needs ' .. (recipe.professionName or '')))
+        if not recipe.skill then
+          infoLabel:setText('needs ' .. (recipe.professionName or ''))
+        elseif recipe.skill < (recipe.level or 1) then
+          infoLabel:setText('needs level ' .. recipe.level)
+        else
+          infoLabel:setText('needs character level ' .. (recipe.characterLevel or 1))
+        end
         infoLabel:setColor(COLOR.bad)
       elseif recipe.success and recipe.success < 100 then
         infoLabel:setText(recipe.success .. '% success')
@@ -488,7 +569,12 @@ function refreshCrafting()
       end
     end
   end
-  if unknown > 0 then
+  if #order == 0 then
+    local header = g_ui.createWidget('CraftGroup', list)
+    header:setText(tr('No recipe fits'))
+    header:setColor(COLOR.dim)
+  end
+  if unknown > 0 and filter == 'all' and search == '' then
     local header = g_ui.createWidget('CraftGroup', list)
     header:setText(unknown .. ' recipe' .. (unknown == 1 and '' or 's') .. ' not learned yet')
     header:setColor(COLOR.dim)
@@ -540,7 +626,7 @@ function onExtendedOpcode(protocol, code, data)
       elseif type(data.quality) == 'string' then
         local quality = QUALITY_COLOR[data.quality] and data.quality or 'normal'
         setResult('Made a ' .. quality .. ' item' ..
-          (data.stat and (' with ' .. statTitle(data.stat)) or '') .. '.', QUALITY_COLOR[quality])
+          (data.stat and (' with ' .. g_tooltip.getStatName(data.stat)) or '') .. '.', QUALITY_COLOR[quality])
       else
         setResult(tr('Crafted.'), COLOR.good)
       end

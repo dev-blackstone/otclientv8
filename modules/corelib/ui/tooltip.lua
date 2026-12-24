@@ -15,6 +15,12 @@ local RARITIES = {
 local FACT_NAMES = {Atk = 'Attack', Def = 'Defence', Arm = 'Armor', Vol = 'Slots', ['Atk Spd'] = 'Attack speed'}
 local STAT_NAMES = {EXTRADEFENSE = 'Extra defence', LIFELEECH = 'Life leech', MANALEECH = 'Mana leech', CRIT = 'Critical hit'}
 
+-- the readable name of a rarity stat as the server sends it ("EXTRADEFENSE" -> "Extra defence")
+function g_tooltip.getStatName(stat)
+  stat = tostring(stat)
+  return STAT_NAMES[stat:upper()] or (stat:sub(1, 1):upper() .. stat:sub(2):lower())
+end
+
 local function capital(text)
   return text:sub(1, 1):upper() .. text:sub(2)
 end
@@ -66,7 +72,7 @@ local function parseItem(text)
   for _, line in ipairs(lines) do
     local stat, value = line:match('^%[(.+) (%S+)%]$')
     if stat then
-      table.insert(item.stats, (STAT_NAMES[stat] or capital(stat:lower())) .. ' ' .. value)
+      table.insert(item.stats, g_tooltip.getStatName(stat) .. ' ' .. value)
     elseif line ~= '' and not line:find('^%a+ weighs? [%d%.]+ oz%.$') then  -- weight plays no role in this game
       table.insert(item.body, line)
     end
