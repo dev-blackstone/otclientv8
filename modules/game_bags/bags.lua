@@ -119,24 +119,40 @@ local function titleOf(container)
   return name:sub(1, 1):upper() .. name:sub(2)
 end
 
--- bags in rack order (each rack item matched to one open bag of the same id)
+-- what an item's text says about it, without its weight (that changes with what is inside)
+local function textWithoutWeight(item)
+  return (item:getTooltip():gsub('It weighs[^\n]*', ''))
+end
+
+-- the item's own text for the item tooltip (rarity colours and stats), with the used slots instead of only the size
+local function bagTooltip(item, container)
+  local slots = string.format('Slots:%d/%d', container:getItemsCount(), container:getCapacity())
+  local text, found = item:getTooltip():gsub('Vol:%d+', slots, 1)
+  return found > 0 and text or (titleOf(container) .. ' (' .. slots .. ').')
+end
+
+-- bags in rack order: each rack item matched to one open bag of the same id, and of the same rarity where two bags
+-- share an id
 local function orderedBags()
   local result, used = {}, {}
   if not rack then return result end
   local cids = {}
   for cid in pairs(bags) do cids[#cids + 1] = cid end
   table.sort(cids)   -- equal bags always pair the same way
-  for _, item in ipairs(rack:getItems()) do
-    for _, cid in ipairs(cids) do
-      local container = bags[cid]
-      local bagItem = container:getContainerItem()
-      if not used[cid] and bagItem and bagItem:getId() == item:getId() then
-        used[cid] = true
-        result[#result + 1] = container
-        break
+  local items, match = rack:getItems(), {}
+  for _, exact in ipairs({true, false}) do
+    for index, item in ipairs(items) do
+      for _, cid in ipairs(cids) do
+        local bagItem = bags[cid]:getContainerItem()
+        if not match[index] and not used[cid] and bagItem and bagItem:getId() == item:getId()
+          and (not exact or textWithoutWeight(bagItem) == textWithoutWeight(item)) then
+          used[cid] = true
+          match[index] = bags[cid]
+        end
       end
     end
   end
+  for index = 1, #items do result[#result + 1] = match[index] end
   return result
 end
 
@@ -558,6 +574,7 @@ function refresh()
     local item = slot and rackItems[slot] or nil
     widget:setItem(item)
     widget:setOn(item ~= nil)
+    if item then setRarityFrame(item, widget) end
     widget.barPosition = position
     newBar[position] = item and item:getId() or nil
     if not item then
@@ -575,7 +592,8 @@ function refresh()
     local index = slot and slotBag[slot]
     local container = index and ordered[index]
     if container then
-      widget:setTooltip(string.format('%s  %d/%d', titleOf(container), container:getItemsCount(), container:getCapacity()))
+      widget:setTooltip(bagTooltip(item, container))
+      widget.itemTooltip = true
       -- connect, not assign: an assigned onHoverChange replaces the one that shows the tooltip
       connect(widget, { onHoverChange = function(self, hovered) highlightBag(index, hovered) end })
     end
@@ -585,6 +603,7 @@ function refresh()
   rackButton:setItem(worn)
   rackButton:setVirtual(true)   -- the rack stays in its slot: it cannot be dragged anywhere (the server refuses too)
   rackButton:setTooltip(tr('Bag rack: holds 2 profession bags and 3 backpacks') .. '\n'
+    .. tr('The stats of all worn bags add up') .. '\n'
     .. (collapsed and tr('Click or right-click to show the bag slots') or tr('Click or right-click to hide the bag slots (the bag bar stays)')))
   -- a left or right click folds the bag slots away; a right click must never "use" the rack (that closes it)
   rackButton.onMouseRelease = function(self, mousePos, button)
