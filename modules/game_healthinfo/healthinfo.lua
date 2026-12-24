@@ -301,6 +301,29 @@ function setExperienceTooltip(tooltip)
   end
 end
 
+-- The large bars over the map and the small window in the side panel. Classic view: only without the status bar at the
+-- top, which shows the same.
+local windowHidden = false
+function updateTopBarsVisible()
+  if g_app.isMobile() then return end
+  local hud = modules.game_hudlayout and modules.game_hudlayout.isActive and modules.game_hudlayout.isActive()
+  local shown = g_settings.getBoolean('topHealtManaBar', true)
+  local statusBar = not hud and g_settings.getBoolean('classicView') and g_settings.getBoolean('topBar')
+  if statusBar then shown = false end
+  if statusBar and healthInfoWindow:isExplicitlyVisible() then
+    windowHidden = true
+    healthInfoWindow:hide()
+  elseif not statusBar and windowHidden then
+    windowHidden = false
+    healthInfoWindow:show()
+    local panel = healthInfoWindow:getParent()
+    if not hud and panel and panel.fitAll then panel:fitAll(healthInfoWindow, true) end
+  end
+  topHealthBar:setVisible(shown)
+  topManaBar:setVisible(shown)
+  topExpBar:setVisible(shown and hud or false)
+end
+
 -- classic view: the bars at the top of the map (the HUD layout moves them freely otherwise)
 function restoreTopBars()
   topExpBar:hide()
@@ -313,6 +336,7 @@ function restoreTopBars()
   topManaBar:addAnchor(AnchorRight, 'parent', AnchorRight)
   topManaBar:addAnchor(AnchorLeft, 'parent', AnchorHorizontalCenter)
   onOverlayGeometryChange()
+  updateTopBarsVisible()
 end
 
 function onOverlayGeometryChange() 
@@ -331,6 +355,7 @@ function onOverlayGeometryChange()
   if classic then
     topHealthBar:setMarginTop(15)
     topManaBar:setMarginTop(15)
+    minMargin = 90  -- clear of the FPS and ping box
   else
     topHealthBar:setMarginTop(45 - overlay:getParent():getMarginTop())
     topManaBar:setMarginTop(45 - overlay:getParent():getMarginTop())  

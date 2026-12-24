@@ -253,20 +253,6 @@ function onHealthChange(localPlayer, health, maxHealth)
     healthBar:setText(comma_value(health) .. ' / ' .. comma_value(maxHealth))
     healthBar:setValue(health, 0, maxHealth)
     healthBar:setPercent(healthPercent)
-
-    if healthPercent > 92 then
-        healthBar:setBackgroundColor("#00BC00FF")
-    elseif healthPercent > 60 then
-        healthBar:setBackgroundColor("#50A150FF")
-    elseif healthPercent > 30 then
-        healthBar:setBackgroundColor("#A1A100FF")
-    elseif healthPercent > 8 then
-        healthBar:setBackgroundColor("#BF0A0AFF")
-    elseif healthPercent > 3 then
-        healthBar:setBackgroundColor("#910F0FFF")
-    else
-        healthBar:setBackgroundColor("#850C0CFF")
-    end
 end
 
 function onManaChange(localPlayer, mana, maxMana)

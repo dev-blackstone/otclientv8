@@ -369,6 +369,10 @@ function slotRowsShown(rows)
     end
     local room = bottom - top - others
     shown = math.min(shown, math.max(1, math.floor(room / CELL)))
+  elseif parent then  -- classic view: what the side panel has left
+    local frame = bagsWindow:recursiveGetChildById('slotFrame')
+    local others = bagsWindow:getHeight() - frame:getHeight()
+    shown = math.min(shown, math.max(2, math.floor((parent:getFreeHeight(bagsWindow) - others) / CELL)))
   end
   return shown
 end

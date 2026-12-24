@@ -148,8 +148,7 @@ UIWidget
     height: 5
     relative-margin: bottom
     margin-bottom: 150
-    @canUpdateMargin: function(self, newMargin) if modules.client_options.getOption('dontStretchShrink') then return self:getMarginBottom() end return math.max(math.min(newMargin, self:getParent():getHeight() - 150), 80) end
-    @onGeometryChange: function(self) self:setMarginBottom(math.min(math.max(self:getParent():getHeight() - 150, 80), self:getMarginBottom())) end
+    @canUpdateMargin: function(self, newMargin) if modules.client_options.getOption('dontStretchShrink') then return self:getMarginBottom() end return modules.game_interface.onSplitterDragged(newMargin) end
     
     $mobile:
       visible: false
@@ -158,6 +157,7 @@ UIWidget
     id: gameBottomActionPanel
     phantom: true
     focusable: false
+    @onGeometryChange: addEvent(modules.game_interface.updateSplitter)
 
     $!mobile:
       anchors.left: bottomSplitter.left

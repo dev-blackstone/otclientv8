@@ -3,6 +3,7 @@ StatsPanel < Panel
 
   ProgressBar
     id: health
+    background-color: #c23b34
     anchors.left: parent.left
     anchors.right: states.left
     anchors.top: states.top
@@ -16,7 +17,7 @@ StatsPanel < Panel
     anchors.top: states.top
     anchors.bottom: states.bottom
     margin-left: 7
-    background-color: #5470ff
+    background-color: #4460d6
 
   FlatPanel
     id: states
@@ -60,7 +61,7 @@ SkillPanel < Panel
     anchors.right: next.left
     margin-right: 7
     anchors.verticalCenter: parent.verticalCenter
-    background-color: #c00000
+    background-color: #c9962f
     height: 6
     border: 1 black
 

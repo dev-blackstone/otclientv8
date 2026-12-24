@@ -218,9 +218,31 @@ function hide()
   modules.client_background.show()
 end
 
+-- Classic view: the chat keeps at least CHAT_MIN_HEIGHT under the bottom action bars, however many there are, and
+-- the map its room above. `splitterWanted` is where the player dragged the edge; it counts again when bars go.
+local CHAT_MIN_HEIGHT = 110
+local splitterWanted = nil
+
+function limitSplitterMargin(margin)
+  local lowest = gameBottomActionPanel:getHeight() + CHAT_MIN_HEIGHT
+  return math.max(math.min(margin, gameRootPanel:getHeight() - 250), lowest)
+end
+
+function onSplitterDragged(margin)
+  splitterWanted = margin
+  return limitSplitterMargin(margin)
+end
+
+function updateSplitter()
+  if g_app.isMobile() or not g_settings.getBoolean("classicView") then return end
+  if modules.client_options.getOption('dontStretchShrink') then return end
+  splitterWanted = splitterWanted or bottomSplitter:getMarginBottom()
+  bottomSplitter:setMarginBottom(limitSplitterMargin(splitterWanted))
+end
+
 function save()
   local settings = {}
-  settings.splitterMarginBottom = bottomSplitter:getMarginBottom()
+  settings.splitterMarginBottom = splitterWanted or bottomSplitter:getMarginBottom()
   g_settings.setNode('game_interface', settings)
 end
 
@@ -228,6 +250,7 @@ function load()
   local settings = g_settings.getNode('game_interface')
   if settings then
     if settings.splitterMarginBottom then
+      splitterWanted = tonumber(settings.splitterMarginBottom)
       bottomSplitter:setMarginBottom(settings.splitterMarginBottom)
     end
   end
@@ -914,6 +937,15 @@ function getLeftPanel()
   return getRightPanel()
 end
 
+-- all side panels, the right ones first (classic view)
+function getSidePanels()
+  local panels = {}
+  for _, holder in ipairs({ gameRightPanels, gameLeftPanels }) do
+    for _, panel in ipairs(holder:getChildren()) do table.insert(panels, panel) end
+  end
+  return panels
+end
+
 function getContainerPanel()
   local containerPanel = g_settings.getNumber("containerPanel")
   if containerPanel >= 5 then
@@ -1107,8 +1139,29 @@ function refreshViewMode()
   if modules.game_hudlayout then
     if classic or g_app.isMobile() then
       modules.game_hudlayout.restore()
+      if classic then
+        updateSplitter()
+        scheduleEvent(openClassicWindows, 800)  -- after the modules have placed their windows
+      end
     else
       modules.game_hudlayout.scheduleApply()
+    end
+  end
+end
+
+-- The first time in the classic view: the windows a new player needs are open, as in the HUD view, as far as the side
+-- panels have room for them.
+local CLASSIC_WINDOWS = { { 'battleWindow', 'game_battle' }, { 'skillWindow', 'game_skills' }, { 'bagsWindow', 'game_bags' }, { 'vipWindow', 'game_viplist' } }
+function openClassicWindows()
+  if not g_game.isOnline() or g_app.isMobile() or not g_settings.getBoolean("classicView") then return end
+  if g_settings.getBoolean('rcClassicWindows', false) then return end
+  g_settings.set('rcClassicWindows', true)
+  for _, entry in ipairs(CLASSIC_WINDOWS) do
+    local window = rootWidget:recursiveGetChildById(entry[1])
+    if window and not window:isVisible() then
+      local room = 0
+      for _, panel in ipairs(getSidePanels()) do room = math.max(room, panel:getFreeHeight()) end
+      if room >= math.min(window:getHeight(), 250) then modules[entry[2]].toggle() end
     end
   end
 end

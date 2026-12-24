@@ -758,12 +758,7 @@ function updateValues(key, value)
   elseif key == "showPlayerBars" then
     gameMapPanel:setDrawPlayerBars(value)
   elseif key == "topHealtManaBar" then
-    modules.game_healthinfo.topHealthBar:setVisible(value)
-    modules.game_healthinfo.topManaBar:setVisible(value)
-    if modules.game_healthinfo.topExpBar then
-      local hud = modules.game_hudlayout and modules.game_hudlayout.isActive and modules.game_hudlayout.isActive()
-      modules.game_healthinfo.topExpBar:setVisible(value and hud)
-    end
+    addEvent(function() modules.game_healthinfo.updateTopBarsVisible() end)  -- the value is stored after this
   elseif key == "displayText" then
     gameMapPanel:setDrawTexts(value)
   elseif key == "dontStretchShrink" then
@@ -877,6 +872,7 @@ function setOption(key, value, force)
 
   if key == "topBar" then
     modules.game_topbar.show()
+    modules.game_healthinfo.updateTopBarsVisible()
   end
 end
 

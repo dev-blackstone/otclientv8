@@ -1672,6 +1672,7 @@ function apply()
   if not active then
     active = true
     connect(root(), { onGeometryChange = onRootResize })
+    modules.game_healthinfo.updateTopBarsVisible()  -- the classic view may have hidden them
   end
   adoptAllWindows()
   for _, window in ipairs(freeWindows()) do
@@ -1738,6 +1739,8 @@ function restore()
   end
   local splitter = panel:getChildById('bottomSplitter')
   if splitter then splitter:show() end
+  local topBar = panel:getChildById('gameTopBar')
+  if topBar then topBar:show() end
   for _, element in ipairs(allElements()) do
     if element.restore and getWidget(element) then element.restore() end
   end

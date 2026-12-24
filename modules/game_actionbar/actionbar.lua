@@ -176,6 +176,7 @@ local function createBar(n)
     bar:setRect(rect)
   end
   actionBars[n] = bar
+  bar.onGeometryChange = function() addEvent(function() if actionBars[n] == bar then fitClassicBar(bar) end end) end
   registerHudBar(bar)
   return bar
 end
@@ -665,6 +666,28 @@ function isQuickHotkeys()
   return quickBind ~= nil
 end
 
+-- Classic view: whole buttons only. What is left over goes evenly to both ends of the bar.
+local CLASSIC_STEP = 37
+function fitClassicBar(bar)
+  if isHudView() or g_app.isMobile() or not bar:isOn() then return end
+  local length
+  if bar.vertical then
+    length = bar.nextPanel:getY() - bar.prevPanel:getY() - bar.prevPanel:getHeight() - 6
+  else
+    length = bar.nextPanel:getX() - bar.prevPanel:getX() - bar.prevPanel:getWidth() - 8
+  end
+  if length < CLASSIC_STEP then return end
+  local rest = length % CLASSIC_STEP
+  local before = math.floor(rest / 2)
+  if bar.vertical then
+    bar.tabBar:setMarginTop(2 + before)
+    bar.tabBar:setMarginBottom(4 + rest - before)
+  else
+    bar.tabBar:setMarginLeft(4 + before)
+    bar.tabBar:setMarginRight(4 + rest - before)
+  end
+end
+
 function setupActionBar(n)
   local actionbar = actionBars[n]
   local visible = actionbar:isVisible()
@@ -685,6 +708,7 @@ function setupActionBar(n)
     addEvent(function()
       if actionBars[n] ~= actionbar or not actionbar:isOn() then return end
       if actionbar.vertical then actionbar:setWidth(size + 1) else actionbar:setHeight(size + 4) end
+      fitClassicBar(actionbar)
       if size ~= 36 and modules.game_hudlayout then modules.game_hudlayout.scheduleApply() end
     end)
     for i=1,50 do

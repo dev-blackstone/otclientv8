@@ -9,13 +9,39 @@ function UIMiniWindowContainer.create()
   return container
 end
 
+-- free height of the panel, without `ignored`
+function UIMiniWindowContainer:getFreeHeight(ignored)
+  local free = self:getHeight() - self:getPaddingTop() - self:getPaddingBottom()
+  for _, child in ipairs(self:getChildren()) do
+    if child ~= ignored and child:isVisible() then
+      free = free - child:getHeight()
+    end
+  end
+  return free
+end
+
+-- moves a window to the first other side panel it fits in (instead of closing it); false when there is none
+function UIMiniWindowContainer:moveToPanelWithRoom(window)
+  if not window.miniLoaded or window.containerWindow or not modules.game_interface or not g_game.isOnline() then return false end
+  for _, panel in ipairs(modules.game_interface.getSidePanels()) do
+    if panel ~= self and panel:isVisible() and panel:getFreeHeight() >= window:getHeight() then
+      self:removeChild(window)
+      panel:addChild(window)
+      panel:saveChildren()
+      self:saveChildren()
+      return true
+    end
+  end
+  return false
+end
+
 -- TODO: connect to window onResize event
--- TODO: try to resize another widget?
--- TODO: try to find another panel?
-function UIMiniWindowContainer:fitAll(noRemoveChild)
+-- keepHere: the window was dropped into this panel, so the others make room
+function UIMiniWindowContainer:fitAll(noRemoveChild, keepHere)
   if not self:isVisible() then
     return
   end
+  local opened = noRemoveChild and not keepHere
 
   if not noRemoveChild then
     local children = self:getChildren()
@@ -36,6 +62,11 @@ function UIMiniWindowContainer:fitAll(noRemoveChild)
 
   local selfHeight = self:getHeight() - (self:getPaddingTop() + self:getPaddingBottom())
   if sumHeight <= selfHeight then
+    return
+  end
+
+  -- a window opened in a full panel goes to one with room
+  if opened and noRemoveChild:isVisible() and self:moveToPanelWithRoom(noRemoveChild) then
     return
   end
 
@@ -94,7 +125,7 @@ function UIMiniWindowContainer:fitAll(noRemoveChild)
   for i=1,#removeChildren do
     if removeChildren[i].forceOpen then
       removeChildren[i]:minimize(true)
-    else
+    elseif not self:moveToPanelWithRoom(removeChildren[i]) then
       removeChildren[i]:close()
     end
   end
@@ -118,7 +149,7 @@ function UIMiniWindowContainer:onDrop(widget, mousePos)
       self:addChild(widget)
     end
 
-    self:fitAll(widget)
+    self:fitAll(widget, true)
     return true
   end
 end
