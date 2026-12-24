@@ -24,36 +24,48 @@ local ACTION = {
   USE_CROSS = 5
 }
 
--- servers may have different id's, change if not working properly (only for protocols 910+)
-local function translateVocation(id) 
-  return VocationClientToServer[id]
+-- What a slot stores for a spell (a copy: the shared SpellInfo entry is never changed).
+local function makeSpellData(profile, spellName, param)
+  local spell = modules.gamelib.SpellInfo[profile][spellName]
+  local groups = {}
+  for groupId in pairs(spell.group) do
+    table.insert(groups, groupId)
+  end
+  local icon = type(spell.icon) == "number" and spell.icon or modules.gamelib.SpellIcons[spell.icon][1]
+  return {
+    words = spell.words,
+    cd = spell.exhaustion / 1000,
+    mana = spell.mana,
+    source = SpelllistSettings[profile].iconFile,
+    clip = Spells.getImageClip(icon, profile),
+    name = spellName,
+    param = spell.parameter and param or "",
+    group = groups,
+    id = spell.id
+  }
 end
 
-local function isSpell(text) -- returns bool or table (spelldata, param text)
-  text = text:lower():trim()
+-- The spell a text casts, as slot data: the words alone, or the words of a spell with a parameter
+-- followed by it (exura sio "Name). nil: the text is no spell.
+local function spellFromText(text)
+  text = text:trim()
+  local lower = text:lower()
+  local found, foundProfile, foundName
   for _, profile in ipairs(modules.game_spelllist.SpelllistProfiles) do
-      for spellName, spellData in pairs(modules.gamelib.SpellInfo[profile]) do
-        local words = spellData.words
-        local param = spellData.parameter
-        local data = spellData
-        data.spellName = spellName
-        data.profile = profile
-
-        if not param then
-          if words == text then
-            return {data=data}
-          end
-        else
-          if text:find(words) then
-            text = text:gsub(words, ""):trim()
-            text = text:gsub('"', "")
-            text = text:gsub("'", "")
-            return {data=data, param=text}
-          end
-        end
+    for spellName, spell in pairs(modules.gamelib.SpellInfo[profile]) do
+      local words = spell.words:lower()
+      local match = lower == words
+      if not match and spell.parameter and lower:sub(1, #words) == words then
+        match = lower:sub(#words + 1, #words + 1):find('[%s"\']') ~= nil
       end
+      if match and (not found or #words > #found) then
+        found, foundProfile, foundName = words, profile, spellName
+      end
+    end
   end
-  return false
+  if found then
+    return makeSpellData(foundProfile, foundName, (text:sub(#found + 1):gsub('["\']', ''):trim()))
+  end
 end
 
 function init()
@@ -410,8 +422,7 @@ local grabbing = false
 
 local function slotOf(widget)
   while widget do
-    local style = widget:getStyleName()
-    if style and style:find('ActionButton') and widget.hotkeyLabel then
+    if widget.hotkeyLabel and widget:getId():find('^%d+%.%d+$') then
       return widget
     end
     widget = widget:getParent()
@@ -687,8 +698,26 @@ function setupActionBar(n)
   end
 end
 
+-- A spell slot saved without its spell (by an old version) becomes the text it says, or loses its action.
+local function repairSlot(id)
+  local config = settings[id]
+  if type(config) ~= 'table' or config.type ~= TYPE.SPELL then return end
+  local spell = config.spellData
+  if type(spell) == 'table' and spell.words and spell.name and spell.cd and spell.mana and spell.source and spell.clip then return end
+  local text = type(config.sayText) == 'string' and config.sayText or ''
+  config.spellData = spellFromText(text)
+  if config.spellData then
+    config.sayText, config.autoSay = nil, nil
+  elseif text:trim():len() > 0 then
+    config.type = TYPE.TEXT
+  else
+    settings[id] = config.hotkey and config.hotkey:len() > 0 and { hotkey = config.hotkey } or nil
+  end
+end
+
 function setupButton(widget)
   local id = widget:getId()
+  repairSlot(id)
   local config = settings[id]
   local actionbar = widget:getParent():getParent()
 
@@ -775,10 +804,10 @@ function setupButton(widget)
 
       local menu = g_ui.createWidget('PopupMenu')
       menu:setGameMenu(true)
-      menu:addOption(widget.spellId and tr('Edit Spell') or tr('Assign Spell'), function() assignSpell(widget) end)
+      menu:addOption(widget.type == TYPE.SPELL and tr('Edit Spell') or tr('Assign Spell'), function() assignSpell(widget) end)
       menu:addOption(widget.item:getItemId() > 100 and tr('Edit Object') or tr('Assign Object'), function() assignItem(widget) end)
-      menu:addOption(widget.text:getText():len() > 0 and tr('Edit Text') or tr('Assign Text'), function() assignText(widget) end)
-      menu:addOption(widget.hotkey and tr('Edit Hotkey') or tr('Assign Hotkey'), function() assignHotkey(widget) end)
+      menu:addOption(widget.type == TYPE.TEXT and tr('Edit Text') or tr('Assign Text'), function() assignText(widget) end)
+      menu:addOption(widget.hotkey:len() > 0 and tr('Edit Hotkey') or tr('Assign Hotkey'), function() assignHotkey(widget) end)
       local quickKey = Keybind.getKeybindKeys("Misc.", "Quick hotkey mode").primary
       menu:addOption(tr('Quick hotkey mode') .. ((quickKey and quickKey ~= '') and (' (' .. quickKey .. ')') or ''), startQuickHotkeys)
 
@@ -1010,233 +1039,163 @@ end
 
 function assignText(widget)
   destroyAssignWindows()
+  if isLocked(widget) then return end
 
-  -- create window
   window = g_ui.loadUI('text', g_ui.getRootWidget())
   window:show()
   window:raise()
   window:focus()
 
   window.text.onTextChange = function(self, text)
-    window.buttonOk:setEnabled(text:len() > 0)
-    window.buttonApply:setEnabled(text:len() > 0)
+    local filled = text:trim():len() > 0
+    window.buttonOk:setEnabled(filled)
+    window.buttonApply:setEnabled(filled)
   end
 
-  -- copy settings from current widget
-  window.text:setText(widget.text:getText())
-  if widget.type > 0 then
+  -- start with what the slot does now
+  local text = ""
+  if widget.type == TYPE.TEXT then
+    text = widget.sayText or ""
     window.checkPanel.tick:setChecked(widget.autoSay)
+  elseif widget.type == TYPE.SPELL then
+    local param = widget.spellData.param
+    text = widget.spellData.words .. (param and param:len() > 0 and (' "' .. param .. '"') or "")
   end
+  window.text:setText(text)
+  window.text:setCursorPos(-1)
+  window.text:onTextChange(text)
+  window.text:focus()
 
-  -- functions
-  local okFunc = function(destroy) 
+  local okFunc = function(destroy)
+    local text = window.text:getText():trim()
+    if text:len() == 0 then return end
     local autoSay = window.checkPanel.tick:isChecked()
-    local text = window.text:getText()
-
-    local hotkey = settings[widget:getId()] and settings[widget:getId()].hotkey
-    if hotkey and hotkey:len() > 0 and widget.callback then
-      local gameRootPanel = modules.game_interface.getRootPanel()
-      g_keyboard.unbindKeyPress(hotkey, widget.callback, gameRootPanel)
-    end
-
-    settings[widget:getId()] = {hotkey=hotkey}
-
-    local spell = isSpell(text)
-    if spell then -- entered text is spell
-      local paramText = spell.param
-      local spellData = spell.data
-      local newGroup = {}
-      for groupId, duration in pairs(spellData.group) do
-        table.insert(newGroup, groupId)
-      end
-      spellData.group = newGroup
-
-  
-      settings[widget:getId()].type = TYPE.SPELL
-      settings[widget:getId()].spellData = {
-        words = spellData.words,
-        cd = spellData.exhaustion/1000,
-        mana = spellData.mana,
-        source = SpelllistSettings[spell.profile].iconFile,
-        clip = Spells.getImageClip(type(spellData.icon) == "number" and spellData.icon or modules.gamelib.SpellIcons[spellData.icon][1], spell.profile),
-        name = spellData.spellName,
-        param = paramText,
-        group = spellData.group,
-        id = spellData.id
-      }
-    else -- is just text
-      settings[widget:getId()].sayText = text
-      settings[widget:getId()].type = TYPE.TEXT
-      settings[widget:getId()].autoSay = autoSay
-    end
-  
+    -- spell words that are sent at once become a spell slot (icon, cooldown); everything else is said
+    local spellData = autoSay and spellFromText(text)
     if destroy then
       window:destroy()
     end
-    setupButton(widget)
+    if spellData then
+      setSlotAction(widget, { type = TYPE.SPELL, spellData = spellData })
+    else
+      setSlotAction(widget, { type = TYPE.TEXT, sayText = text, autoSay = autoSay })
+    end
   end
   local cancelFunc = function()
     window:destroy()
-    setupButton(widget)
   end
 
-  -- buttons
   window.buttonOk.onClick = function() okFunc(true) end
   window.buttonApply.onClick = function() okFunc(false) end
   window.buttonClose.onClick = cancelFunc
   window.onEscape = cancelFunc
   window.onEnter = function() okFunc(true) end
-
-  local actionbar = widget:getParent():getParent()
-  if actionbar.locked then
-    cancelFunc()
-  end
 end
 
 function assignSpell(widget)
   destroyAssignWindows()
+  if isLocked(widget) then return end
   local radio = UIRadioGroup.create()
+  local current = widget.type == TYPE.SPELL and widget.spellData or nil
 
-  -- create window
   window = g_ui.loadUI('spell', g_ui.getRootWidget())
   window:show()
   window:raise()
   window:focus()
+  window:setText(tr("Assign Spell to Action Button %s", widget:getId()))
 
-  window:setText("Assign Spell to Action Button "..widget:getId())
-
-  -- old tibia does not send vocation
-  if g_game.getClientVersion() < 910 then
-    window.checkPanel:setVisible(false)
-  end
-
+  local spells = {}
   for _, profile in ipairs(modules.game_spelllist.SpelllistProfiles) do
-      local spellSettings = SpelllistSettings[profile]
-      for spellName, spellData in pairs(modules.gamelib.SpellInfo[profile]) do
-        local widget = g_ui.createWidget('SpellPreview', window.spellList)
-        -- radio
-        radio:addWidget(widget)
-        local newGroup = {}
-        for groupId, duration in pairs(spellData.group) do
-          table.insert(newGroup, groupId)
-        end
-        --spellData.group = newGroup -- BUG: Does overwrite original values
-
-
-        widget:setId(spellData.id)
-        widget:setText(spellName.."\n"..spellData.words)
-        widget.voc = spellData.vocations
-        widget.param = spellData.parameter
-        widget.source = spellSettings.iconFile
-        widget.clip = Spells.getImageClip(type(spellData.icon) == "number" and spellData.icon or modules.gamelib.SpellIcons[spellData.icon][1], profile)
-        widget.image:setImageSource(widget.source)
-        widget.image:setImageClip(widget.clip)
-
-        widget.spellData = {
-          words = spellData.words,
-          cd = spellData.exhaustion/1000,
-          mana = spellData.mana,
-          source = widget.source,
-          clip = widget.clip,
-          name = spellName,
-          param = spellData.parameter,
-          group = newGroup,
-          id = spellData.id
-        }
-      end
-  end
-
-  -- sort alphabetically
-  local widgets = window.spellList:getChildren()
-  table.sort(widgets, function(a, b) return a.spellData.name < b.spellData.name end)
-  for i, widget in ipairs(widgets) do
-    window.spellList:moveChildToIndex(widget, i)
-  end
-
-  local function filterByVocation(a, filter)
-     -- disable callback
-    window.spellList.onChildFocusChange = nil
-
-    local widgets = window.spellList:getChildren()
-    local vocation = translateVocation(g_game.getLocalPlayer():getVocation())
-
-    -- visible
-    local searchText = (window.searchText:getText() or ""):lower()
-    local fistVisible = nil
-    for i, widget in ipairs(widgets) do
-      local viable = (not filter or table.find(widget.voc, vocation) and true or false) and (string.find(widget.spellData.words:lower(), searchText) or string.find(widget.spellData.name:lower(), searchText))
-      widget:setVisible(viable)
-      if viable and not fistVisible then
-        fistVisible = widget
-        radio:selectWidget(fistVisible)
-      end
+    for spellName, spell in pairs(modules.gamelib.SpellInfo[profile]) do
+      table.insert(spells, { profile = profile, name = spellName, spell = spell })
     end
+  end
+  table.sort(spells, function(a, b) return a.name < b.name end)
 
-    -- select current one if exist
-    local currentSpell = widget.spellData and widget.spellData.id or 0
-    if currentSpell > 0 then
-      for i, child in ipairs(radio.widgets) do
-        local childId = child.spellData.id
-
-        if childId == currentSpell then
-          child:setVisible(true)
-          window.spellList:ensureChildVisible(child)
-          radio:selectWidget(child)
-          break
-        end
-      end
+  for _, entry in ipairs(spells) do
+    local row = g_ui.createWidget('SpellPreview', window.spellList)
+    radio:addWidget(row)
+    row.entry = entry
+    row.spellData = makeSpellData(entry.profile, entry.name)
+    row:setText(entry.name .. "\n" .. entry.spell.words)
+    row.image:setImageSource(row.spellData.source)
+    row.image:setImageClip(row.spellData.clip)
+    if current and current.words == entry.spell.words then
+      radio.current = row
     end
   end
 
-  -- callback
-  radio.onSelectionChange = function(widget, selected)
+  radio.onSelectionChange = function(group, selected)
+    window.buttonOk:setEnabled(selected ~= nil)
+    window.buttonApply:setEnabled(selected ~= nil)
+    window.preview:setText(selected and selected:getText() or "")
+    window.preview.image:setVisible(selected ~= nil)
+    local param = selected and selected.entry.spell.parameter and true or false
+    window.paramLabel:setOn(param)
+    window.paramText:setEnabled(param)
+    if not param then
+      window.paramText:setText("")
+    end
     if selected then
-      local name = selected:getText()
-      local source = selected.source
-      local clip = selected.clip
-      local param = selected.param
-
-      -- preview
-      window.preview:setText(name)
-      window.preview.image:setImageSource(source)
-      window.preview.image:setImageClip(clip)
-
-      -- param
-      window.paramLabel:setOn(param)
-      window.paramText:setEnabled(param)
-      window.spellList:ensureChildVisible(widget)
+      window.preview.image:setImageSource(selected.spellData.source)
+      window.preview.image:setImageClip(selected.spellData.clip)
     end
   end
 
-  window.searchText.onTextChange = filterByVocation
-  window.checkPanel.tick.onCheckChange = filterByVocation
-  filterByVocation(nil, true)
-
-  local okFunc = function(destroy) 
-    local selected = radio:getSelectedWidget()
-    local paramWidgetText = window.paramText:getText()
-    if not selected then return end
-
-    selected.spellData.param = paramWidgetText
-
-    local hotkey = settings[widget:getId()] and settings[widget:getId()].hotkey   
-    if hotkey and hotkey:len() > 0 and widget.callback then
-      local gameRootPanel = modules.game_interface.getRootPanel()
-      g_keyboard.unbindKeyPress(widget.hotkey, widget.callback, gameRootPanel)
+  -- Ticked: spells the character knows. Unticked: every spell of its class. Gamemasters see all.
+  local function filter()
+    local learnedOnly = window.checkPanel.tick:isChecked()
+    local search = window.searchText:getText():lower():trim()
+    local first
+    for _, row in ipairs(window.spellList:getChildren()) do
+      local spell = row.entry.spell
+      local visible
+      if search:len() > 0 then
+        visible = spell.words:lower():find(search, 1, true) or row.entry.name:lower():find(search, 1, true)
+      else
+        visible = true
+      end
+      visible = visible and (modules.z_game_spellbook.isMySpell(spell, learnedOnly) or row == radio.current and search:len() == 0)
+      row:setVisible(visible and true or false)
+      first = first or visible and row
     end
+    local selected = radio:getSelectedWidget()
+    if not selected or not selected:isVisible() then
+      selected = first
+      radio:selectWidget(first or nil)
+    end
+    if not selected then
+      radio:onSelectionChange(nil)
+    end
+    addEvent(function()
+      if window and not window:isDestroyed() and selected and not selected:isDestroyed() then
+        window.spellList:ensureChildVisible(selected)
+      end
+    end)
+  end
+  window.filter = filter
 
-    settings[widget:getId()] = {hotkey=hotkey}
-    settings[widget:getId()].spellData = selected.spellData
-    settings[widget:getId()].type = TYPE.SPELL
- 
+  window.searchText.onTextChange = filter
+  window.checkPanel.tick.onCheckChange = filter
+  if radio.current then
+    radio:selectWidget(radio.current)
+    window.paramText:setText(current.param or "")
+  end
+  filter()
+  modules.z_game_spellbook.request()  -- the answer filters again (onKnownSpells)
+
+  local okFunc = function(destroy)
+    local selected = radio:getSelectedWidget()
+    if not selected then return end
+    local entry = selected.entry
+    local spellData = makeSpellData(entry.profile, entry.name, (window.paramText:getText():gsub('"', ''):trim()))
     if destroy then
       window:destroy()
     end
-    setupButton(widget)
+    setSlotAction(widget, { type = TYPE.SPELL, spellData = spellData })
   end
-  local cancelFunc = function() 
+  local cancelFunc = function()
     window:destroy()
-    setupButton(widget)
   end
 
   window.buttonOk.onClick = function() okFunc(true) end
@@ -1244,15 +1203,18 @@ function assignSpell(widget)
   window.buttonClose.onClick = cancelFunc
   window.onEscape = cancelFunc
   window.onEnter = function() okFunc(true) end
+end
 
-  local actionbar = widget:getParent():getParent()
-  if actionbar.locked then
-    cancelFunc()
+-- The spell book got the list of known spells from the server.
+function onKnownSpells()
+  if window and not window:isDestroyed() and window.filter then
+    window.filter()
   end
 end
 
 function assignHotkey(widget)
   destroyAssignWindows()
+  if isLocked(widget) then return end
 
   -- create window
   window = g_ui.loadUI('hotkey', g_ui.getRootWidget())
@@ -1287,46 +1249,18 @@ function assignHotkey(widget)
     return true
   end
 
-  local okFunc = function() 
-    local hotkey = window.display:getText()
-
-    if settings[widget:getId()].hotkey and settings[widget:getId()].hotkey:len() > 0 and widget.callback then
-      local gameRootPanel = modules.game_interface.getRootPanel()
-      g_keyboard.unbindKeyPress(widget.hotkey, widget.callback, gameRootPanel)
-    end
-    settings[widget:getId()] = settings[widget:getId()] or {}
-    settings[widget:getId()].hotkey = hotkey
-  
+  local setKey = function(hotkey)
     window:destroy()
-    setupButton(widget)
-  end
-  local clearFunc = function() 
-    window.display:setText('')
-    local hotkey = window.display:getText()
-
-    if settings[widget:getId()].hotkey and settings[widget:getId()].hotkey:len() > 0 and widget.callback then
-      local gameRootPanel = modules.game_interface.getRootPanel()
-      g_keyboard.unbindKeyPress(widget.hotkey, widget.callback, gameRootPanel)
-    end
-    settings[widget:getId()] = settings[widget:getId()] or {}
-    settings[widget:getId()].hotkey = hotkey
-  
-    window:destroy()
-    setupButton(widget)
-  end
-  local closeFunc = function() 
-    window:destroy()
-    setupButton(widget)
+    setSlotHotkey(widget, hotkey)
   end
 
-  window.buttonOk.onClick = okFunc
-  window.buttonClear.onClick = clearFunc
-  window.buttonClose.onClick = closeFunc
+  window.buttonOk.onClick = function() setKey(window.display:getText()) end
+  window.buttonClear.onClick = function() setKey('') end
+  window.buttonClose.onClick = function() window:destroy() end
+end
 
-  local actionbar = widget:getParent():getParent()
-  if actionbar.locked then
-    cancelFunc()
-  end
+function isAssigning()
+  return window ~= nil and not window:isDestroyed()
 end
 
 function checkLastExecution(widget)
@@ -1335,6 +1269,7 @@ function checkLastExecution(widget)
 end
 
 function shouldBlockHotkeys()
+  if Keybind.areActionsBlocked() then return true end
   return modules.client_options.getOption('actionbarLock') and modules.game_console.isChatEnabled()
 end
 

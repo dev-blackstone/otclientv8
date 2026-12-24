@@ -88,7 +88,7 @@ MainWindow
       anchors.verticalCenter: parent.verticalCenter
       anchors.right: parent.right
       margin-left: 5
-      text: Only show vocation spells
+      !text: tr('Only spells I have learned')
       checked: true
 
   Label

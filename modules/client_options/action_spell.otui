@@ -72,7 +72,7 @@ MainWindow
       id: checkBox
       anchors.left: parent.left
       anchors.verticalCenter: parent.verticalCenter
-      !text: tr('Only show available spells')
+      !text: tr('Only spells I have learned')
       text-horizontal-auto-resize: true
       color: #a39c91
       @onCheckChange: self:getParent():setChecked(self:isChecked())

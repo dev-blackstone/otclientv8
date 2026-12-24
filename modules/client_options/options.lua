@@ -463,6 +463,10 @@ function setup()
   end
 end
 
+function isOpen()
+  return optionsWindow ~= nil and optionsWindow:isVisible()
+end
+
 function toggle()
   if keyEditWindow:isVisible() or presetWindow:isVisible() then
     return
@@ -1520,12 +1524,14 @@ function assignSpell(ok)
 end
 
 function assingSpellFocusChange(widget, focusedChild)
+  if not focusedChild then return end
   local spellWidget = assignSpellWindow.selectedSpell
   spellWidget.spellName = focusedChild.spellName
   spellWidget.words = focusedChild.words
   spellWidget.parameter = focusedChild.parameter
   spellWidget.profile = focusedChild.profile
-  spellWidget:setImageClip(Spells.getImageClip(modules.gamelib.SpellIcons[SpellInfo[focusedChild.profile or "Default"][focusedChild.spellName].icon][1], focusedChild.profile or "Default"))
+  spellWidget:setImageSource(focusedChild:getImageSource())
+  spellWidget:setImageClip(focusedChild:getImageClip())
   spellWidget:setText(focusedChild:getText())
 
   assignSpellWindow.parameter.label:setEnabled(focusedChild.parameter)
@@ -1536,12 +1542,17 @@ end
 
 function openAssignSpell(position, actionEdit, row)
   if actionEdit and actionEdit == ActionEdit.EDIT then
-    local selectedSpell = assignSpellWindow.spells.list[row.actionData.words]
-    if not selectedSpell:isVisible() then
-      assignSpellWindow.availableSpellsOnly.checkBox:setChecked(false)
+    local selectedSpell = assignSpellWindow.spells.list:getChildById(row.actionData.words)
+    if selectedSpell then
+      selectedSpell:setVisible(true)
+      assignSpellWindow.spells.list:focusChild(selectedSpell)
     end
-    assignSpellWindow.spells.list:focusChild(selectedSpell)
+    assignSpellWindow.parameter.field:setText(row.actionData.parameter or "")
+  else
+    assignSpellWindow.parameter.field:clearText()
+    filterAssignSpell()
   end
+  modules.z_game_spellbook.request()  -- the answer filters again (onKnownSpells)
 
   assignSpellWindow.actionEdit = actionEdit
   assignSpellWindow.row = row
@@ -2362,68 +2373,31 @@ function getChatMode()
   return CHAT_MODE.OFF
 end
 
+-- Ticked: spells the character knows. Unticked: every spell of its class. Gamemasters see all.
 function filterAssignSpell()
-  local availableOnly = assignSpellWindow.availableSpellsOnly:isChecked()
+  local list = assignSpellWindow.spells.list
+  local learnedOnly = assignSpellWindow.availableSpellsOnly:isChecked()
   local searchText = assignSpellWindow.search.field:getText():trim():lower()
-  local filterByText = searchText:len() > 0
 
-  local player = g_game.getLocalPlayer()
-  local isPremium = false
-  local level = 0
-  local vocation = 0
-  local focusedSpell = assignSpellWindow.spells.list:getFocusedChild()
-  local spells = assignSpellWindow.spells.list:getChildren()
-
-  if player then
-    isPremium = player:isPremium()
-    level = player:getLevel()
-    vocation = VocationClientToServer[player:getVocation()]
-  end
-
-  for _, spellWidget in ipairs(spells) do
+  for _, spellWidget in ipairs(list:getChildren()) do
     local spell = SpellInfo[spellWidget.profile][spellWidget.spellName]
-    local enabled = true
-    local filtered = false
-
-    if spell.premium then
-      enabled = isPremium
-    end
-
-    --if enabled then
-    --  enabled = spell.level <= level
-    --end
-
-    if enabled then
-      if table.contains(spell.vocations, vocation) then
-        enabled = true
-      end
-    end
-
-    if filterByText then
-      filtered = spellWidget:getText():lower():find(searchText)
-    end
-
-    if availableOnly then
-      if filterByText then
-        spellWidget:setVisible(filtered and enabled)
-      else
-        spellWidget:setVisible(enabled)
-      end
-      spellWidget:setOn(true)
-    else
-      if filterByText then
-        spellWidget:setVisible(filtered)
-      else
-        spellWidget:setVisible(true)
-      end
-      spellWidget:setOn(enabled)
-    end
+    local found = searchText:len() == 0 or spellWidget:getText():lower():find(searchText, 1, true) ~= nil
+    spellWidget:setVisible(found and modules.z_game_spellbook.isMySpell(spell, learnedOnly))
+    spellWidget:setOn(modules.z_game_spellbook.isMySpell(spell, true))
   end
 
-  if focusedSpell:isVisible() then
-    assignSpellWindow.spells.list:ensureChildVisible(focusedSpell)
+  local focusedSpell = list:getFocusedChild()
+  if focusedSpell and focusedSpell:isVisible() then
+    list:ensureChildVisible(focusedSpell)
   else
-    assignSpellWindow.spells.list:focusNextChild(MouseFocusReason, true)
+    list:focusNextChild(MouseFocusReason, true)
+  end
+end
+
+-- The spell book got the list of known spells from the server.
+function onKnownSpells()
+  if assignSpellWindow and assignSpellWindow:isVisible() then
+    filterAssignSpell()
   end
 end
 

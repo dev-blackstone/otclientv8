@@ -19,6 +19,7 @@ window = nil
 topButton = nil
 
 book = nil        -- list of {name, words, level, price, path, tier, state, quest}
+known = nil       -- words -> true: the spells the character can cast, from the server (gamemasters: all)
 teacher = nil     -- the spell teacher of the class, from the answer (nil on servers that don't send it)
 local group = 'All'
 local filter = 'all'
@@ -56,8 +57,26 @@ end
 
 function offline()
   ProtocolGame.unregisterExtendedJSONOpcode(SPELLBOOK_OPCODE, onExtendedOpcode)
-  book, selectedName, group, filter = nil, nil, 'All', 'all'
+  book, known, selectedName, group, filter = nil, nil, nil, 'All', 'all'
   hide()
+end
+
+-- Is this spell (a SpellInfo entry) one of the character's? learnedOnly: it can cast it now, otherwise
+-- every spell of its class counts. Servers that don't send the lists: the vocations of the entry.
+function isMySpell(spell, learnedOnly)
+  if known then
+    local words = spell.words:lower()
+    if known[words] or learnedOnly then
+      return known[words] == true
+    end
+    for _, entry in ipairs(book or {}) do
+      if entry.words:lower() == words then return true end
+    end
+    return false
+  end
+  local player = g_game.getLocalPlayer()
+  local vocation = player and VocationClientToServer[player:getVocation()] or 0
+  return vocation == 0 or table.contains(spell.vocations, vocation)
 end
 
 function request()
@@ -425,6 +444,12 @@ function onExtendedOpcode(protocol, code, data)
   if type(data.teacher) == 'string' then
     teacher = data.teacher
   end
+  if type(data.known_spells) == 'table' then
+    known = {}
+    for _, words in ipairs(data.known_spells) do
+      if type(words) == 'string' then known[words:lower()] = true end
+    end
+  end
   if type(data.spell_book) == 'table' then
     book = {}
     for _, entry in ipairs(data.spell_book) do
@@ -441,4 +466,6 @@ function onExtendedOpcode(protocol, code, data)
       refresh()
     end
   end
+  modules.game_actionbar.onKnownSpells()
+  modules.client_options.onKnownSpells()
 end
