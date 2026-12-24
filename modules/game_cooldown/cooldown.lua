@@ -248,7 +248,7 @@ local function passiveKey(name)
 end
 
 local function passiveClip(icon)
-  icon = math.max(1, math.min(144, math.floor(tonumber(icon) or 1)))
+  icon = math.max(1, math.floor(tonumber(icon) or 1))
   return (((icon - 1) % 12) * 32) .. ' ' .. ((math.ceil(icon / 12) - 1) * 32) .. ' 32 32'
 end
 
