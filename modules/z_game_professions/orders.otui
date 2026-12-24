@@ -85,9 +85,46 @@ MainWindow
       text-wrap: true
       height: 30
 
+  // the weekly reward: a number of filled orders gives one of three rewards
+  ProfInset
+    id: weekly
+    anchors.top: summary.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+    height: 44
+
+    Label
+      id: weeklyTitle
+      anchors.left: parent.left
+      anchors.top: parent.top
+      margin-left: 10
+      margin-top: 6
+      font: verdana-11px-rounded
+      color: #dfdfdf
+      text-auto-resize: true
+
+    ProfDim
+      id: weeklyHint
+      anchors.left: weeklyTitle.left
+      anchors.right: rewardButton.left
+      anchors.top: weeklyTitle.bottom
+      margin-top: 4
+      margin-right: 6
+      text-auto-resize: false
+
+    PrimaryButton
+      id: rewardButton
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 8
+      width: 120
+      !text: tr('Choose reward')
+      @onClick: modules.z_game_professions.openOrderReward()
+
   ScrollablePanel
     id: rows
-    anchors.top: summary.bottom
+    anchors.top: weekly.bottom
     anchors.left: parent.left
     anchors.right: rowsScroll.left
     anchors.bottom: closeButton.top
@@ -100,7 +137,7 @@ MainWindow
 
   VerticalScrollBar
     id: rowsScroll
-    anchors.top: summary.bottom
+    anchors.top: weekly.bottom
     anchors.right: parent.right
     anchors.bottom: closeButton.top
     margin-top: 6
@@ -112,7 +149,7 @@ MainWindow
     id: empty
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.top: summary.bottom
+    anchors.top: weekly.bottom
     margin-top: 20
     text-align: center
     color: #a39c91

@@ -263,9 +263,32 @@ end
 local function waitText(seconds)
   seconds = tonumber(seconds) or 0
   if seconds >= 3600 then
+    if seconds >= 86400 then
+      return math.floor(seconds / 86400) .. 'd ' .. math.floor(seconds % 86400 / 3600) .. 'h'
+    end
     return math.floor(seconds / 3600) .. 'h ' .. math.floor((seconds % 3600) / 60) .. 'min'
   end
   return math.ceil(seconds / 60) .. 'min'
+end
+
+-- asks for the three weekly rewards; the server opens them as cards (game_bounty)
+function openOrderReward()
+  send({ action = 'orderReward' })
+end
+
+-- orders.weekly: {filled, needed, rewards = waiting to be chosen, reset}
+local function refreshWeekly()
+  local weekly = type(orders.weekly) == 'table' and orders.weekly or {}
+  local filled, needed, rewards = tonumber(weekly.filled) or 0, tonumber(weekly.needed) or 0, tonumber(weekly.rewards) or 0
+  local hint = 'Fill ' .. needed .. ' orders in a week to choose one of three rewards.'
+  if rewards > 0 then
+    hint = orders.near and 'Your reward is ready.' or 'Your reward is ready. Choose it at a notice board.'
+  elseif filled >= needed then
+    hint = 'Taken. The next one starts in ' .. waitText(weekly.reset) .. '.'
+  end
+  ordersWindow:recursiveGetChildById('weeklyTitle'):setText('Weekly reward: ' .. filled .. ' of ' .. needed .. ' orders filled')
+  ordersWindow:recursiveGetChildById('weeklyHint'):setText(hint)
+  ordersWindow:recursiveGetChildById('rewardButton'):setEnabled(rewards > 0 and orders.near == true)
 end
 
 function refreshOrders()
@@ -275,6 +298,7 @@ function refreshOrders()
   ordersWindow:recursiveGetChildById('tokens'):setText('Profession tokens: ' .. (tonumber(orders.tokens) or 0))
   ordersWindow:recursiveGetChildById('hint'):setText((orders.near and 'Fill orders with the items in your backpack and bags.'
     or 'Stand at a notice board to fill orders.') .. ' New orders in ' .. waitText(orders.reset) .. '. Tamsin teaches rare recipes for tokens.')
+  refreshWeekly()
   local rows = ordersWindow:recursiveGetChildById('rows')
   rows:destroyChildren()
   local list = type(orders.orders) == 'table' and orders.orders or {}
