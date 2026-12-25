@@ -134,6 +134,14 @@ BountyBuffIcon < UIWidget
     virtual: true
     phantom: true
 
+  UIWidget
+    id: spell
+    anchors.fill: parent
+    margin: 1
+    image-source: /images/game/spells/defaultspells
+    phantom: true
+    visible: false
+
   Label
     id: time
     anchors.right: parent.right

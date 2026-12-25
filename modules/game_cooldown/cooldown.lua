@@ -331,6 +331,11 @@ function refreshBountyBuffs()
       icon:setId(id)
     end
     icon:getChildById('item'):setItemId(buff.itemId)
+    local spell = icon:getChildById('spell')
+    spell:setVisible(buff.icon ~= nil)  -- a buff spell shows the spell's icon instead of an item
+    if buff.icon then
+      spell:setImageClip(passiveClip(buff.icon))
+    end
     icon:setBorderColor(buff.color)  -- the tier's colour
     icon:getChildById('time'):setText(shortTime(buff.seconds))
     icon:setTooltip(bounty.buffTooltip(buff.key))

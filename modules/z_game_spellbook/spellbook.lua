@@ -1,6 +1,7 @@
 -- Spell book (opcode 12): every gold spell of the player's class (class spells and the spells of its
--- three paths) with its price and state, as the server decides it. Nothing is bought here: the class's
--- spell teacher (`teacher` in the answer: Eryn, Soya or Tyoric) teaches spells for gold, signature spells are learned in the Paths window. Stock clients use !spells instead.
+-- three paths) with its price and state, and the free buff spells of the paths, as the server decides it.
+-- Nothing is bought here: the class's spell teacher (`teacher` in the answer: Eryn, Soya or Tyoric) teaches
+-- spells for gold, signature spells are learned in the Paths window. Stock clients use !spells instead.
 
 SPELLBOOK_OPCODE = 12
 
@@ -18,7 +19,7 @@ local FILTERS = { { id = 'all', text = 'All' }, { id = 'known', text = 'Known' }
 window = nil
 topButton = nil
 
-book = nil        -- list of {name, words, level, price, path, tier, state, quest}
+book = nil        -- list of {name, words, level, price, path, tier, state, quest, text, free, how}
 known = nil       -- words -> true: the spells the character can cast, from the server (gamemasters: all)
 teacher = nil     -- the spell teacher of the class, from the answer (nil on servers that don't send it)
 local group = 'All'
@@ -153,6 +154,8 @@ local function stateText(entry)
     return 'Can buy'
   elseif entry.state == 'level' then
     return 'Needs level ' .. entry.level
+  elseif entry.free then
+    return 'Needs ' .. (entry.path or 'path')
   elseif entry.state == 'path' then
     return 'Needs ' .. (entry.path or '') .. ' ' .. (TIER_NAMES[entry.tier] or '')
   end
@@ -162,6 +165,8 @@ end
 local function howText(entry)
   if entry.state == 'known' then
     return 'You know this spell.'
+  elseif entry.free then
+    return entry.how or ''
   elseif entry.state == 'buyable' then
     return 'Ask ' .. (teacher or 'your spell teacher') .. ' to teach it to you for ' .. entry.price .. ' gold.'
   elseif entry.state == 'level' then
@@ -215,6 +220,10 @@ local function setIcon(widget, words, color)
   end
 end
 
+local function priceText(entry)
+  return entry.free and 'Free' or formatGold(entry.price)
+end
+
 local function groupOf(entry)
   return entry.path or 'Class'
 end
@@ -243,9 +252,10 @@ local function fillColumns(columns, entry)
   name:setColor(entryColor(entry))
   columns:getChildById('words'):setText(entry.words or '')
   columns:getChildById('level'):setText(entry.level)
-  columns:getChildById('gold'):setText(formatGold(entry.price))
+  columns:getChildById('gold'):setText(priceText(entry))
   local state = columns:getChildById('state')
-  state:setText(stateText(entry) .. ((entry.quest and entry.state ~= 'known') and ' \183 quest' or ''))
+  -- the column is narrow: "Guardian Tier II" there, "Needs Guardian Tier II" in the details
+  state:setText(stateText(entry):gsub('^Needs (%u)', '%1') .. ((entry.quest and entry.state ~= 'known') and ' \183 quest' or ''))
   state:setColor(STATE_COLOR[entry.state] or COLOR.dim)
 end
 
@@ -351,9 +361,9 @@ local function drawDetail()
     widget:getChildById('value'):setColor(valueColor or COLOR.ink)
   end
   row('rowLevel', 'Level', tostring(entry.level))
-  row('rowPrice', 'Price', formatGold(entry.price) .. ' gold', COLOR.gold)
+  row('rowPrice', 'Price', priceText(entry) .. (entry.free and '' or ' gold'), COLOR.gold)
   row('rowState', 'State', stateText(entry), STATE_COLOR[entry.state])
-  detail:getChildById('how'):setText(howText(entry))
+  detail:getChildById('how'):setText((entry.text and entry.text:gsub('^%l', string.upper) .. '.\n\n' or '') .. howText(entry))
   detail:getChildById('quest'):setVisible(entry.quest == true)
 end
 
@@ -413,7 +423,7 @@ function refresh()
   end
   local footnote = window:recursiveGetChildById('footnote')
   if footnote and teacher then
-    footnote:setText(tr('Spells are taught for gold by %s, not here. Signature spells are learned in the Paths window.', teacher))
+    footnote:setText(tr('Spells are taught for gold by %s, not here. Signature spells are learned in the Paths window; your path teaches its buff spells for free.', teacher))
   end
   if not selectedName and book[1] then
     selectedName = book[1].name
@@ -437,6 +447,7 @@ end
 local function validEntry(entry)
   return type(entry) == 'table' and type(entry.name) == 'string' and type(entry.level) == 'number'
     and type(entry.price) == 'number' and type(entry.state) == 'string'
+    and (entry.text == nil or type(entry.text) == 'string') and (entry.how == nil or type(entry.how) == 'string')
 end
 
 function onExtendedOpcode(protocol, code, data)
