@@ -38,7 +38,7 @@ local function parseItem(text)
     local at = name:find(' that ', 1, true)
     name, rest = name:sub(1, at - 1), name:sub(at) .. rest
   end
-  name = name:gsub('%.$', ''):gsub('^an? ', '')
+  name = name:gsub('%.$', ''):gsub('^[Aa]n? ', '')
   if name == '' or #name > 60 then
     return nil
   end
