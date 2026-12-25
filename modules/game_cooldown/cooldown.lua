@@ -252,8 +252,13 @@ local function passiveClip(icon)
   return (((icon - 1) % 12) * 32) .. ' ' .. ((math.ceil(icon / 12) - 1) * 32) .. ' 32 32'
 end
 
+-- name and what it does, the first lines of every tooltip of a passive
+local function passiveTitle(widget)
+  return widget.passiveName .. ' (' .. tr('passive') .. ')' .. (widget.passiveText and '\n' .. widget.passiveText or '')
+end
+
 local function readyTooltip(widget)
-  local text = widget.passiveName .. ' (' .. tr('passive') .. ')'
+  local text = passiveTitle(widget)
   if widget.passiveCooldown then
     text = text .. '\n' .. tr('Ready') .. ' \183 ' .. tr('cooldown %d s', widget.passiveCooldown)
   else
@@ -280,7 +285,7 @@ local function countPassives()
   return n
 end
 
--- list: { {name =, icon =, cooldown = seconds or nil}, ... } of the learned passives
+-- list: { {name =, icon =, text = what it does, cooldown = seconds or nil}, ... } of the learned passives
 function setPassives(list)
   if type(list) ~= 'table' or not cooldownPanel then return end
   local keep = {}
@@ -290,6 +295,7 @@ function setPassives(list)
       local name = passive.name:sub(1, 64)
       local widget, key = getPassiveIcon(name, passive.icon)
       local seconds = tonumber(passive.cooldown)
+      widget.passiveText = type(passive.text) == 'string' and passive.text ~= '' and passive.text or nil
       widget.passiveCooldown = seconds and seconds > 0 and math.floor(seconds) or nil
       cooldownPanel:moveChildToIndex(widget, i)
       keep[key] = true
@@ -388,7 +394,7 @@ function onPassiveCooldown(data)
   local updateFunc = function()
     -- the time left first: the update may end the cooldown and destroy the overlay
     local left = math.ceil(seconds * (100 - progressRect:getPercent()) / 100 - 0.05)
-    progressRect:setTooltip(name .. ' (' .. tr('passive') .. ')\n' .. tr('On cooldown') .. ' \183 ' .. formatTimeLeft(left))
+    progressRect:setTooltip(passiveTitle(widget) .. '\n' .. tr('On cooldown') .. ' \183 ' .. formatTimeLeft(left))
     updateCooldown(progressRect, duration)
   end
   local finishFunc = function()

@@ -860,6 +860,16 @@ end
 ----------------------------------------------------------------------------------------------------
 -- Answers
 
+-- What a passive does at the player's rank: the first number of its description counts per rank (server: path_abilities.lua)
+local function effectText(entry, rank)
+  local text = (entry.description or ''):gsub('%d+%.?%d*', function(number) return string.format('%g', tonumber(number) * rank) end, 1)
+  local ranks = tonumber(entry.passiveLevels) or 1
+  if ranks > 1 then
+    text = text .. '\n' .. tr('Rank %d of %d', rank, ranks)
+  end
+  return text
+end
+
 -- every learned passive shows in the cooldown row (game_cooldown), whether it is on cooldown or not
 function showPassivesWithCooldowns()
   if not (modules.game_cooldown and modules.game_cooldown.setPassives) or type(passives) ~= 'table' then
@@ -871,8 +881,9 @@ function showPassivesWithCooldowns()
       for _, entry in ipairs(type(details) == 'table' and type(details.abilities) == 'table' and details.abilities or {}) do
         -- passives and masteries; mastery spells (entry.spell) show with the spell cooldowns instead
         local isPassive = type(entry) == 'table' and (entry.kind == 'passive' or (entry.kind == 'mastery' and not entry.spell))
-        if isPassive and (tonumber(entry.playerPoints) or 0) > 0 then
-          table.insert(list, { name = entry.name, icon = entry.icon, cooldown = entry.cooldown })
+        local rank = tonumber(entry.playerPoints) or 0
+        if isPassive and rank > 0 then
+          table.insert(list, { name = entry.name, icon = entry.icon, cooldown = entry.cooldown, text = effectText(entry, rank) })
         end
       end
     end
