@@ -331,15 +331,6 @@ end
 
 -- Buffs ----------------------------------------------------------------------------------------------------------
 
-local function formatLeft(seconds)
-  if seconds >= 3600 then
-    return string.format('%dh %02dm', math.floor(seconds / 3600), math.floor(seconds % 3600 / 60))
-  elseif seconds >= 60 then
-    return string.format('%dm %02ds', math.floor(seconds / 60), seconds % 60)
-  end
-  return seconds .. 's'
-end
-
 -- running buffs with their seconds left now
 function getBuffs()
   local now = g_clock.millis()
@@ -358,7 +349,7 @@ function buffTooltip(key)
   for _, buff in ipairs(getBuffs()) do
     if buff.key == key then
       local kind = buff.source or (buff.quality .. ' ' .. tr('Bounty buff'))  -- source: "Boss buff"
-      return buff.name .. ' (' .. kind .. ')\n' .. buff.text .. '\n' .. formatLeft(buff.seconds) .. ' ' .. tr('left')
+      return buff.name .. ' (' .. kind .. ')\n' .. buff.text .. ' (' .. ConditionTimes.format(buff.seconds) .. ' ' .. tr('left') .. ')'
     end
   end
   return ''
