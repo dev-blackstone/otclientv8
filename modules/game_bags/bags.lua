@@ -772,12 +772,27 @@ function refresh()
   -- never narrower than its whole bag bar (the HUD layout's links and fitting keep this room for it)
   local barNeeds = 0
   for _, slot in ipairs(bar:getChildren()) do barNeeds = barNeeds + slot:getWidth() + slot:getMarginLeft() + slot:getMarginRight() end
+  -- a side panel is narrower than five bags and the rack: the bags get smaller there instead of being cut off
+  local room = contentsPanel:getWidth() - contentsPanel:getPaddingLeft() - contentsPanel:getPaddingRight()
+  local bagCount = bar:getChildCount() - 1
+  if not isFree and bagCount > 0 and barNeeds > room then
+    local size = math.max(20, 34 - math.ceil((barNeeds - room) / bagCount))
+    for i = 1, bagCount do
+      local slot = bar:getChildByIndex(i)
+      slot:setSize({ width = size, height = size })
+      -- (the bar stretches its slots to its height: the margins keep them square)
+      local above = 3 + math.floor((34 - size) / 2)
+      slot:setMarginTop(above)
+      slot:setMarginBottom(bar:getHeight() - size - above)
+    end
+  end
   -- (from fixed sizes only: the widths of the window and its panels may not have caught up yet)
   bagsWindow.hudMinWidth = barNeeds + contentsPanel:getMarginLeft() + contentsPanel:getMarginRight()
     + contentsPanel:getPaddingLeft() + contentsPanel:getPaddingRight()
     + bagsWindow:getPaddingLeft() + bagsWindow:getPaddingRight()
   bagsWindow:recursiveGetChildById('rightResizeBorder'):setMinimum(bagsWindow.hudMinWidth)
-  if bagsWindow:getWidth() < bagsWindow.hudMinWidth then bagsWindow:setWidth(bagsWindow.hudMinWidth) end
+  -- (a side panel sets the width itself: widening it for a moment there made the slots too wide for the last column)
+  if isFree and bagsWindow:getWidth() < bagsWindow.hudMinWidth then bagsWindow:setWidth(bagsWindow.hudMinWidth) end
 
   -- a window wider than its columns (its minimum for the bag bar, a link, a side panel) shows the slots in
   -- the middle; the scrollbar's room, when it shows, is left out

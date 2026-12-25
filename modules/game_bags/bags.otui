@@ -15,9 +15,11 @@ BagBarSlot < Item
 
 // only the picture, no slot behind it (user, 2026-12-23): hovering makes it a little bigger and brighter. The padding
 // is the room it grows into, so nothing moves. A picture can't get brighter than it is, so it rests slightly dimmed.
+// Its picture has an empty edge on the right: the negative margin puts it under the coins' right edge (user, 2026-12-25).
 BagBarRack < Item
   size: 40 40
-  margin-left: 4
+  margin-left: 1
+  margin-right: -5
   image-source:
   padding: 2
   item-color: #dcdcdc
