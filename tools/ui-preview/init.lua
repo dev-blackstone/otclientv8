@@ -25,6 +25,10 @@ g_modules.autoLoadModules(999)
 g_modules.ensureModuleLoaded("game_interface")
 g_modules.autoLoadModules(9999)
 
+-- silent, unless a check is about sound (user, 2026-12-25): then RC_SOUND = true above, or
+-- modules.client_options.setOption("enableAudio", true)
+modules.client_options.setOption("enableAudio", RC_SOUND == true, true)
+
 -- ---------------------------------------------------------------------------
 P = {}
 local BRIDGE = "/bridge"
