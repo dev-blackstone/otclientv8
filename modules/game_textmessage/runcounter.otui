@@ -1,0 +1,35 @@
+// What is still alive in a dungeon run (runcounter.lua): text only, a HUD part players can move
+RunCounterBox < UIWidget
+  id: runCounterBox
+  size: 200 44
+  phantom: true
+  focusable: false
+  visible: false
+
+  UILabel
+    id: title
+    phantom: true
+    font: verdana-11px-rounded
+    color: #e6c36a
+    height: 15
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+
+  UILabel
+    id: bosses
+    phantom: true
+    font: verdana-11px-rounded
+    height: 14
+    anchors.top: title.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+
+  UILabel
+    id: monsters
+    phantom: true
+    font: verdana-11px-rounded
+    height: 14
+    anchors.top: bosses.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right

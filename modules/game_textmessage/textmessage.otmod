@@ -4,6 +4,6 @@ Module
   author: edubart
   website: https://github.com/edubart/otclient
   sandboxed: true
-  scripts: [ textmessage, lootcolors, banner ]
+  scripts: [ textmessage, lootcolors, runcounter, banner ]
   @onLoad: init()
   @onUnload: terminate()
