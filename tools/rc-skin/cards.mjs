@@ -24,34 +24,34 @@ fs.mkdirSync(out, { recursive: true });
 
 // Body: stone that darkens downwards, with the bevel of the client's windows.
 const top = rgb(T['stone-700']), bottom = rgb(T['stone-900']);
-const W = 172, H = 236;
-image('card', W, H, (x, y) => {
+const W = 148;  // the tall card: when a set has two rows of items
+for (const [name, H] of [['card', 204], ['card_tall', 228]]) image(name, W, H, (x, y) => {
   if (x === 0 || y === 0 || x === W - 1 || y === H - 1) return [...rgb(T.edge), 255];
   if (x === 1 || y === 1) return [...rgb(T['stone-500']), 255];
   if (x === W - 2 || y === H - 2) return [12, 11, 10, 255];
   return [...mix(top, bottom, y / (H - 1)), 255];
 });
 // Light from above in the colour of the reward.
-image('shine', W - 4, 150, (x, y) => white((1 - y / 150) ** 1.3 * 70));
+image('shine', W - 4, 130, (x, y) => white((1 - y / 130) ** 1.3 * 70));
 // Band behind the name of the quality.
-image('band', W - 4, 22, (x, y) => white(y === 0 ? 150 : y === 21 ? 120 : 85 - y * 3));
+image('band', W - 4, 18, (x, y) => white(y === 0 ? 150 : y === 17 ? 120 : 85 - y * 3));
 // Glow behind the item, in soft rings.
-image('glow', 112, 112, (x, y) => {
-  const d = Math.hypot(x - 55.5, y - 55.5) / 56;
+image('glow', 96, 96, (x, y) => {
+  const d = Math.hypot(x - 47.5, y - 47.5) / 48;
   return white(d >= 1 ? 0 : Math.floor((1 - d) ** 1.6 * 16) / 16 * 150);
 });
 // Rays for the rare qualities; they turn slowly.
-image('rays', 128, 128, (x, y) => {
-  const dx = x - 63.5, dy = y - 63.5, d = Math.hypot(dx, dy) / 64;
+image('rays', 108, 108, (x, y) => {
+  const dx = x - 53.5, dy = y - 53.5, d = Math.hypot(dx, dy) / 54;
   if (d >= 1 || d < 0.12) return white(0);
   const wave = Math.cos(Math.atan2(dy, dx) * 10);
   return white(Math.max(0, wave - 0.25) / 0.75 * (1 - d) * 105);
 });
 // Divider: a line that fades to both sides with a small diamond in the middle.
-image('divider', 120, 7, (x, y) => {
-  const dx = Math.abs(x - 59.5), dy = Math.abs(y - 3);
+image('divider', 108, 7, (x, y) => {
+  const dx = Math.abs(x - 53.5), dy = Math.abs(y - 3);
   if (dx + dy <= 3.5) return white(230);
-  return white(y === 3 && dx > 6 ? (1 - dx / 60) * 190 : 0);
+  return white(y === 3 && dx > 6 ? (1 - dx / 54) * 190 : 0);
 });
 // The back of a card: a lattice of diamonds in worn gold.
 image('back', 32, 32, (x, y) => {

@@ -1,18 +1,26 @@
 -- Bounty: the server sends three choices when a bounty is used ({action = "open", choices = [...]}); the window
 -- only shows them and sends the picked index ({action = "pick", index = 1-3}); the server grants it. A chosen card
 -- can be replaced ({action = "reroll", index}, answer "rerolled"): it turns over and shows the new reward. Also keeps
--- the rewards of a quest to choose from ("reward", answered with "pickReward": no reroll) and
+-- the rewards of a quest to choose from ("reward", answered with "pickReward": no reroll; a card can hold a set of items,
+-- and with `pick` the player takes several cards) and
 -- the running Bounty buffs ({action = "buffs"}) for the cooldown window of game_cooldown (next to the passives). Stock clients: modal window.
 local OPCODE_BOUNTY = 19
-local CARD_WIDTH, CARD_GAP = 172, 8
+local CARD_WIDTH, CARD_HEIGHT, CARD_GAP = 148, 204, 6
+local WINDOW_MIN = 420    -- room for the hint and the buttons
+local MAX_CARDS = 5
+local SET_ITEM, SET_GAP, SET_ROW = 36, 2, 3  -- items of a set on a card: size, gap and how many side by side
+local TALL = 24          -- how much taller cards and window are when a set has two rows
+local CHOSEN_COLOR = '#e6c36a'
 local CARD_LIFT = 6      -- how far the chosen card rises (its margin-top in bounty.otui)
 local RAY_QUALITIES = {Epic = true, Legendary = true}  -- slowly turning rays behind the item
 local STAT_LINE = 14     -- height of a line of rolled stats
 local TURN_TIME = 320  -- ms for one turn (front to back, or back to front)
 
 window = nil
-local selected = nil
+local picks = {}        -- the numbers of the chosen cards, oldest first
+local pickCount = 1     -- how many cards the player takes
 local revealEvents = {}
+local windowHeight = nil  -- as in bounty.otui
 local rerolls = 0       -- left for the open bounty
 local isReward = false  -- the cards are the rewards of a quest, not of a bounty
 local turning = nil     -- the card being replaced: {card, index, answer, waiting, timeout}
@@ -47,7 +55,7 @@ function hide()
   if window then
     window:hide()
   end
-  selected = nil
+  picks = {}
 end
 
 local function send(message)
@@ -58,45 +66,93 @@ local function send(message)
 end
 
 local function updateButtons()
-  local ready = selected ~= nil and not turning
+  local ready = #picks == pickCount and not turning
   local rerollButton = window:getChildById('rerollButton')
   rerollButton:setText(tr('Reroll') .. ' (' .. rerolls .. ')')
   rerollButton:setEnabled(ready and rerolls > 0)
   window:getChildById('takeButton'):setEnabled(ready)
+  window:getChildById('counter'):setText(tr('%d of %d chosen', #picks, pickCount))
 end
 
+-- clicking one card too many lets go of the oldest one; with several to take, a second click lets go of a card
 local function select(index)
   if turning then return end
-  selected = index
+  local old = table.find(picks, index)
+  if old then
+    if pickCount == 1 then return end
+    table.remove(picks, old)
+  else
+    table.insert(picks, index)
+    if #picks > pickCount then
+      table.remove(picks, 1)
+    end
+  end
   for i, card in ipairs(window:getChildById('cards'):getChildren()) do
-    local chosen = i == index
+    local chosen = table.find(picks, i) ~= nil
     card:setBorderWidth(chosen and 2 or 1)
+    card:setBorderColor(chosen and CHOSEN_COLOR or card.color)
+    card:getChildById('face'):setBorderWidth(chosen and 1 or 0)  -- the colour of the rarity stays, inside the gold
     card:setMarginTop(chosen and 0 or CARD_LIFT)
     card:getChildById('face'):getChildById('glow'):setOpacity(chosen and 1 or 0.6)
     g_effects.cancelFade(card)
-    card:setOpacity(chosen and 1 or 0.7)
+    card:setOpacity((chosen or #picks < pickCount) and 1 or 0.7)
   end
   updateButtons()
 end
 
 function take()
-  if not selected or turning then return end
-  send({action = isReward and 'pickReward' or 'pick', index = selected})
+  if #picks ~= pickCount or turning then return end
+  if pickCount > 1 then
+    send({action = isReward and 'pickReward' or 'pick', indexes = picks})
+  else
+    send({action = isReward and 'pickReward' or 'pick', index = picks[1]})
+  end
   window:getChildById('takeButton'):setEnabled(false)
   window:getChildById('rerollButton'):setEnabled(false)
+end
+
+-- the items of a set as small pictures, each with its own tooltip
+local function fillSet(card, items)
+  local panel = card:getChildById('face'):getChildById('items')
+  panel:destroyChildren()
+  local rows = math.ceil(#items / SET_ROW)
+  local top = math.floor((panel:getHeight() - rows * (SET_ITEM + SET_GAP) + SET_GAP) / 2)
+  for i, entry in ipairs(items) do
+    local row = math.floor((i - 1) / SET_ROW)
+    local inRow = math.min(SET_ROW, #items - row * SET_ROW)
+    local left = math.floor((panel:getWidth() - inRow * (SET_ITEM + SET_GAP) + SET_GAP) / 2)
+    local slot = g_ui.createWidget('BountySetItem', panel)
+    slot:setMarginLeft(left + (i - 1) % SET_ROW * (SET_ITEM + SET_GAP))
+    slot:setMarginTop(top + row * (SET_ITEM + SET_GAP))
+    if type(entry.color) == 'string' then
+      slot:setBorderColor(entry.color)
+    end
+    local item = slot:getChildById('item')
+    item:setItemId(tonumber(entry.itemId) or 0)
+    item:setItemCount(tonumber(entry.count) or 1)
+    slot.itemTooltip = true
+    slot:setTooltip(type(entry.tooltip) == 'string' and entry.tooltip or nil)
+    slot.onClick = function() card.onClick() end
+  end
 end
 
 local function fillCard(card, choice)
   local color = type(choice.color) == 'string' and choice.color or '#d8d8d8'
   local face = card:getChildById('face')
   local item = face:getChildById('item')
-  card:setBorderColor(color)
+  face:setBorderColor(color)
+  card.color = color
+  card:setBorderColor(table.find(picks, card.index) and CHOSEN_COLOR or color)
   for _, layer in ipairs({'shine', 'band', 'glow', 'rays', 'divider'}) do
     face:getChildById(layer):setImageColor(color)
   end
   face:getChildById('rays'):setVisible(RAY_QUALITIES[choice.quality] == true and not choice.amountOnly)
   face:getChildById('quality'):setText(tostring(choice.quality or '') .. (choice.amountOnly and ' ' .. tr('amount') or ''))
   face:getChildById('quality'):setColor(color)
+  local set = type(choice.items) == 'table' and #choice.items > 1 and choice.items or {}
+  fillSet(card, set)
+  face:getChildById('items'):setVisible(#set > 0)
+  item:setVisible(#set == 0)
   item:setItemId(tonumber(choice.itemId) or 0)
   if tonumber(choice.count) then
     item:setItemCount(tonumber(choice.count))  -- the picture of a pile, without the number
@@ -193,13 +249,13 @@ local function answerReroll(answer)
 end
 
 function reroll()
-  if not selected or turning or rerolls <= 0 then return end
-  local card = window:getChildById('cards'):getChildByIndex(selected)
+  if #picks == 0 or turning or rerolls <= 0 then return end
+  local card = window:getChildById('cards'):getChildByIndex(picks[1])
   g_effects.cancelFade(card)
   card:setOpacity(1)
-  turning = {card = card, index = selected}
+  turning = {card = card, index = picks[1]}
   updateButtons()
-  send({action = 'reroll', index = selected})
+  send({action = 'reroll', index = picks[1]})
   play('bountyCard')
   turnCard(card, function() showBack(card, true) end, function()
     turning.waiting = true
@@ -211,25 +267,52 @@ function reroll()
   end)
 end
 
--- title: of the window; reward: the cards are the rewards of a quest or chest, not of a bounty
-local function open(choices, left, title, reward)
+-- title: of the window; reward: the cards are the rewards of a quest or chest, not of a bounty; pick: how many
+-- of them the player takes
+local function open(choices, left, title, reward, pick)
   cancelReveal()
   isReward = reward == true
+  while #choices > MAX_CARDS do
+    table.remove(choices)
+  end
+  pickCount = math.max(1, math.min(#choices, math.floor(tonumber(pick) or 1)))
   window:setText(title or tr('Bounty'))
   window:getChildById('rerollButton'):setVisible(not isReward)
-  window:getChildById('cards'):setWidth(#choices * (CARD_WIDTH + CARD_GAP) - CARD_GAP)
+  local tall = false
+  for _, choice in ipairs(choices) do
+    tall = tall or type(choice.items) == 'table' and #choice.items > SET_ROW
+  end
+  if not windowHeight then
+    windowHeight = window:getHeight()
+  end
+  window:setHeight(windowHeight + (tall and TALL or 0))
+  window:getChildById('cards'):setHeight(CARD_HEIGHT + CARD_LIFT + (tall and TALL or 0))
+  local width = #choices * (CARD_WIDTH + CARD_GAP) - CARD_GAP
+  window:getChildById('cards'):setWidth(width)
+  window:setWidth(math.max(WINDOW_MIN, width + window:getPaddingLeft() + window:getPaddingRight()))
+  window:getChildById('counter'):setVisible(pickCount > 1)
+  window:getChildById('hint'):setText(pickCount > 1 and tr('Choose %d of %d rewards. The others are gone once you take them.', pickCount, #choices)
+    or tr('Choose one reward. The others are gone once you take one.'))
   window:getChildById('cards'):destroyChildren()
-  selected = nil
+  picks = {}
   rerolls = math.max(0, math.floor(tonumber(left) or 0))
   updateButtons()
   local best = 1
   for i, choice in ipairs(choices) do
     local card = g_ui.createWidget('BountyCard', window:getChildById('cards'))
     card.index = i
+    if tall then
+      card:setImageSource('/modules/game_bounty/images/card_tall')
+      card:setHeight(CARD_HEIGHT + TALL)
+      card:getChildById('face'):getChildById('item'):setMarginTop(6 + TALL / 2)
+      card:getChildById('face'):getChildById('title'):setMarginTop(5 + TALL / 2)
+    end
     setCardWidth(card, 1)
     fillCard(card, choice)
     card.onClick = function() select(i) end
-    card.onDoubleClick = function() select(i) take() end
+    if pickCount == 1 then
+      card.onDoubleClick = function() select(i) take() end
+    end
     if choice.quality == 'Legendary' then best = math.max(best, 3)
     elseif choice.quality == 'Epic' then best = math.max(best, 2) end
     -- the cards turn up one after another
@@ -314,9 +397,9 @@ end
 local function onOpcode(protocol, opcode, data)
   if type(data) ~= 'table' then return end
   if data.action == 'open' and type(data.choices) == 'table' then
-    open(data.choices, data.rerolls, type(data.title) == 'string' and data.title or nil)
+    open(data.choices, data.rerolls, type(data.title) == 'string' and data.title or nil, false, data.pick)
   elseif data.action == 'reward' and type(data.choices) == 'table' then
-    open(data.choices, 0, tostring(data.title or ''), true)
+    open(data.choices, 0, tostring(data.title or ''), true, data.pick)
   elseif data.action == 'rewardPicked' then
     if isReward and window:isVisible() and not data.ok and data.open then  -- no room: free some and take it again
       updateButtons()
