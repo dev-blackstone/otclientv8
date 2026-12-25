@@ -85,6 +85,17 @@ PurseButton < UIButton
   $pressed:
     icon-clip: 0 12 34 12
 
+// 100%, 50% or 0% of the volume set in the options (the picture is set in inventory.lua)
+VolumeButton < UIButton
+  id: volumeButton
+  size: 16 14
+  image-source: /images/game/slots/volume
+  image-clip: 0 0 16 14
+  $hover:
+    image-color: #ffffff
+  $!hover:
+    image-color: #d8d8d8
+
 CombatBox < UICheckBox
   size: 20 20
   image-clip: 0 0 20 20
@@ -240,6 +251,11 @@ InventoryWindow < HeadlessMiniWindow
         anchors.left: slot3.left
         anchors.bottom: slot3.top        
         margin-bottom: 3
+
+      VolumeButton
+        anchors.right: slot3.right
+        anchors.bottom: slot3.top
+        margin-bottom: 2
   
       Panel
         id: conditionPanel

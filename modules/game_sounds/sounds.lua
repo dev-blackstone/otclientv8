@@ -88,7 +88,7 @@ end
 
 -- used until client_options has loaded its values
 local DEFAULTS = {
-  enableAudio = true, masterVolume = 100,
+  enableAudio = true, masterVolume = 100, volumeStep = 100,
   enableAreaMusic = true, musicVolume = 60,
   enableAmbientSound = true, ambientSoundVolume = 60,
   enableCombatSound = true, combatSoundVolume = 80, combatSoundOthers = true,
@@ -130,7 +130,7 @@ local function categoryGain(category)
   if not cat or not opt(cat.enable) then
     return 0
   end
-  return (opt("masterVolume") / 100) * (opt(cat.volume) / 100) * cat.base
+  return (opt("masterVolume") / 100) * (opt("volumeStep") / 100) * (opt(cat.volume) / 100) * cat.base
 end
 
 -- "file" | ["file", ...] | { files = [...], gain, pitch, throttle, category }
@@ -641,6 +641,9 @@ end
 
 -- called by client_options for every sound option
 function onOptionChange(key, value)
+  if modules.game_inventory and modules.game_inventory.updateVolumeButton then
+    modules.game_inventory.updateVolumeButton()
+  end
   if key == "enableAudio" and value then
     -- setAudioEnabled(false) stopped every source: start the tracks again
     for _, track in pairs(tracks) do

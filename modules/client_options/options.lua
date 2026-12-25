@@ -25,6 +25,7 @@ local defaultOptions = {
   backgroundFrameRate = 60,
   enableAudio = true,
   masterVolume = 100,
+  volumeStep = 100,   -- the inventory's volume button: 100, 50 or 0 % of the master volume
   enableAreaMusic = true,
   musicVolume = 60,
   enableAmbientSound = true,
@@ -633,6 +634,7 @@ end
 -- sound options: volume sliders name their label text, switches are false
 SOUND_OPTIONS = {
   masterVolume = "Master volume: %d",
+  volumeStep = false,
   musicVolume = "Music volume: %d",
   ambientSoundVolume = "Ambient volume: %d",
   combatSoundVolume = "Attack and spell volume: %d",

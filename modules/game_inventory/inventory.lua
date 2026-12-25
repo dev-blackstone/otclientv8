@@ -34,6 +34,7 @@ inventoryWindow = nil
 inventoryPanel = nil
 inventoryButton = nil
 purseButton = nil
+volumeButton = nil
 
 combatControlsWindow = nil
 fightOffensiveBox = nil
@@ -76,6 +77,10 @@ function init()
     end
   end
   
+  volumeButton = inventoryWindow:recursiveGetChildById('volumeButton')
+  if volumeButton then volumeButton.onClick = nextVolumeStep end   -- (not in the mobile layout)
+  updateVolumeButton()
+
   -- controls
   fightOffensiveBox = inventoryWindow:recursiveGetChildById('fightOffensiveBox')
   fightBalancedBox = inventoryWindow:recursiveGetChildById('fightBalancedBox')
@@ -204,6 +209,34 @@ function refresh()
   end
 
   purseButton:setVisible(false) -- no purse (store inbox) on this server
+end
+
+-- volume button: 100%, 50% or 0% of the volume set in the options
+local VOLUME_STEPS = { [100] = { frame = 0, next = 50 }, [50] = { frame = 1, next = 0 }, [0] = { frame = 2, next = 100 } }
+
+local function volumeStep()
+  local options = modules.client_options
+  if not options.getOption('enableAudio') then return 0 end
+  local step = tonumber(options.getOption('volumeStep'))
+  return VOLUME_STEPS[step] and step or 100
+end
+
+function nextVolumeStep()
+  local nextStep = VOLUME_STEPS[volumeStep()].next
+  modules.client_options.setOption('volumeStep', nextStep)
+  if nextStep > 0 then modules.client_options.setOption('enableAudio', true) end   -- also when it was off in the options
+  updateVolumeButton()
+end
+
+function updateVolumeButton()
+  if not volumeButton then return end
+  local step = volumeStep()
+  volumeButton:setImageClip({ x = 0, y = VOLUME_STEPS[step].frame * 14, width = 16, height = 14 })
+  local nextStep = VOLUME_STEPS[step].next
+  volumeButton:setTooltip((step == 0 and tr('Sound: muted') or tr('Sound: %d%% of your volume', step)) .. '\n'
+    .. (nextStep == 0 and tr('Click to mute') or tr('Click for %d%%', nextStep)) .. '\n'
+    .. tr('Your volume is set in Options > Audio'))
+  g_tooltip.refresh(volumeButton)
 end
 
 function toggle()
