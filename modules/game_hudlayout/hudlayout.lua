@@ -225,6 +225,7 @@ function onOptionChange(key, value)
   local n = tonumber(key:match('^actionbar(%d+)$'))
   if n then
     setBarData(n, 'on', value == true)
+    if active then addEvent(function() if active then apply() end end) end  -- health, mana and experience move along
   elseif PROFILE_OPTIONS[key] ~= nil then
     local saved = getProfileData('options')
     if type(saved) ~= 'table' then saved = {} end
@@ -979,6 +980,48 @@ local function sideColumns()
   return list
 end
 
+-- Health, mana and experience at their default place belong to the action bars 1-3: right on top of the highest one
+-- that is still in the bottom middle, and exactly as wide (it may have been narrowed, moved up by larger buttons or
+-- turned off). A bar the player placed or linked stays where it was put.
+local RESOURCE_BARS = { topHealthBar = true, topManaBar = true, topExpBar = true }
+local BAR_STACK_HEIGHT = 170   -- three bars with the largest buttons
+local function attachResourceBars(saved, obstacles)
+  local links = getProfileData('links') or {}
+  local g = defaultGeometry()
+  local top = nil
+  local parts = {}
+  for _, element in ipairs(allElements()) do
+    local widget = getWidget(element)
+    if RESOURCE_BARS[element.id] then
+      if saved[element.id] or links[element.id] or not isUsable(widget) then return end
+      parts[element.id] = { element = element, widget = widget }
+    elseif element.bar and element.bar <= 3 and isUsable(widget) and not widget.vertical then
+      local rect = widget:getRect()
+      if rect.y >= g.bottom - BAR_STACK_HEIGHT and (links[element.id] or (rect.x < g.barsX + BAR_LENGTH and g.barsX < rect.x + rect.width))
+          and (not top or rect.y < top.y) then
+        top = rect
+      end
+    end
+  end
+  local health, mana, exp = parts.topHealthBar, parts.topManaBar, parts.topExpBar
+  if not top or not health or not mana or not exp then return end
+  local expHeight, height = exp.widget:getHeight(), health.widget:getHeight()
+  local expY = top.y - 3 - expHeight
+  local area = { x = top.x, y = expY - 3 - height, width = top.width, height = top.y - expY + 3 + height }
+  for _, o in ipairs(obstacles) do
+    if rectsOverlap(area, o) then return end
+  end
+  local half = math.floor((top.width - 4) / 2)
+  health.rect = { x = top.x, y = area.y, width = half, height = height }
+  mana.rect = { x = top.x + half + 4, y = area.y, width = top.width - half - 4, height = height }
+  exp.rect = { x = top.x, y = expY, width = top.width, height = expHeight }
+  for _, part in pairs(parts) do
+    local w, rect = part.widget, part.rect
+    if rect.x ~= w:getX() or rect.y ~= w:getY() or rect.width ~= w:getWidth() then placeWidget(w, part.element, rect) end
+    w.hudFitWidth = nil
+  end
+end
+
 function fitPartsToSpace()
   if not active or not profile then return end
   local r = root():getRect()
@@ -991,7 +1034,7 @@ function fitPartsToSpace()
       local spanned = type(l) == 'table' and type(l.left) == 'table' and type(l.right) == 'table'
       if canShrink(element, widget) and not spanned then   -- linked on both sides: its links set its width
         local place = saved[element.id] or defaults[element.id]
-        if place then table.insert(shrinkable, { element = element, widget = widget, place = place }) end
+        if place then table.insert(shrinkable, { element = element, widget = widget, place = place, links = l }) end
       elseif not (spanned and canShrink(element, widget)) and element.id ~= 'fpsBox' and isUsable(widget) then
         table.insert(obstacles, widget:getRect())
       end
@@ -1016,6 +1059,23 @@ function fitPartsToSpace()
     if part.element.bar then
       part.rect.width = fitBarLength(part.widget, getBarSize(part.element.bar), part.rect.width)
     end
+    -- linked up or down: applyLinks set that
+    if type(part.links) == 'table' and (part.links.top or part.links.bottom) then part.rect.y = part.widget:getY() end
+  end
+  -- linked at its left or right edge: that edge follows its link, and the part narrows for the room it has there
+  for i = #shrinkable, 1, -1 do
+    local part = shrinkable[i]
+    local edge = type(part.links) == 'table' and (part.links.left and 'left' or part.links.right and 'right')
+    local pos = edge and not linkInCircle(part.element.id, 'x') and linkedEdge(edge, part.links[edge])
+    if pos then
+      local room = linkRoom(part.element.id, part.widget, part.rect, edge, pos)
+      if room < part.rect.width and room >= 30 then
+        part.rect.width = part.element.bar and barLength(part, room) or room
+      end
+      local shift = gapShift(part.links[edge], linkRoom(part.element.id, part.widget, part.rect, edge, pos, true), part.rect.width)
+      part.rect.x = edge == 'left' and pos + shift or pos - shift - part.rect.width
+      part.linked = true
+    end
   end
   -- parts side by side on one row (health and mana) narrow together, each by the same share
   table.sort(shrinkable, function(a, b)
@@ -1026,19 +1086,23 @@ function fitPartsToSpace()
   for _, part in ipairs(shrinkable) do
     local row = rows[#rows]
     local last = row and row[#row]
-    if last and last.rect.y == part.rect.y and last.rect.height == part.rect.height
+    if last and not part.linked and not last.linked and last.rect.y == part.rect.y and last.rect.height == part.rect.height
         and math.abs(part.rect.x - (last.rect.x + last.rect.width)) <= 8 then
       table.insert(row, part)
     else
       table.insert(rows, { part })
     end
   end
+  local others = {}
+  for _, o in ipairs(obstacles) do table.insert(others, o) end
   for _, row in ipairs(rows) do
     local first, last = row[1].rect, row[#row].rect
     local span = { x = first.x, y = first.y, width = last.x + last.width - first.x, height = first.height }
     local minWidth = 0
     for _, part in ipairs(row) do minWidth = minWidth + (part.element.minW or 80) end
-    do
+    if row[1].linked then
+      table.insert(obstacles, first)
+    else
       local center = span.x + span.width / 2
       local left, right = r.x, r.x + r.width
       local members = {}
@@ -1085,6 +1149,7 @@ function fitPartsToSpace()
       w.hudFitWidth = (w:getWidth() < full) and w:getWidth() or nil
     end
   end
+  attachResourceBars(saved, others)
 end
 
 -- Edge links ------------------------------------------------------------------
@@ -1178,6 +1243,89 @@ function canResizeAxis(widget, element, axis)
   return widget:isResizeable() and widget:getId() ~= 'bagsWindow'
 end
 
+-- do the links of this part lead back to it along this axis?
+function linkInCircle(key, axis)
+  local links, seen = getLinks(), {}
+  local function leadsBack(id)
+    for edge, link in pairs(type(links[id]) == 'table' and links[id] or {}) do
+      if LINK_EDGES[edge] == axis and type(link) == 'table' and link.to then
+        if link.to == key then return true end
+        if not seen[link.to] then
+          seen[link.to] = true
+          if leadsBack(link.to) then return true end
+        end
+      end
+    end
+    return false
+  end
+  return leadsBack(key)
+end
+
+-- where a link puts an edge (nil: what it is linked to is not there)
+function linkedEdge(edge, link)
+  if type(link) ~= 'table' or LINK_EDGES[link.edge] ~= LINK_EDGES[edge] then return nil end
+  local other = linkTarget(link.to)
+  if not other then return nil end
+  local p = edgePos(other:getRect(), link.edge)
+  local gap = 0
+  if link.to == 'screen' then
+    gap = tonumber(link.gap) or 0   -- a set gap to the screen's edge: that far inside
+  elseif LINK_FACING[edge] == link.edge then
+    gap = tonumber(link.gap) or LINK_GAP   -- a link may keep its own gap
+  end
+  return p + ((edge == 'left' or edge == 'top') and gap or -gap)
+end
+
+-- A gap in percent (link.pct) is a share of the free space: from the linked edge to the next part or window on the
+-- other side, or the screen's edge. 50 centres the part in there at any window size.
+-- wished: up to where a window linked in between ends at its max size (Bags), not at its minimum
+function linkRoom(key, widget, rect, edge, pos, wished)
+  local sr = root():getRect()
+  local onX = LINK_EDGES[edge] == 'x'
+  local axis, size, cross, crossSize = 'x', 'width', 'y', 'height'
+  if not onX then axis, size, cross, crossSize = 'y', 'height', 'x', 'width' end
+  local forward = edge == 'left' or edge == 'top'
+  local limit = forward and sr[axis] + sr[size] or sr[axis]
+  local links = getLinks()
+  local function add(o)
+    if o[cross] >= rect[cross] + rect[crossSize] or rect[cross] >= o[cross] + o[crossSize] then return end
+    local middle = o[axis] + o[size] / 2
+    if forward and middle > pos then limit = math.min(limit, o[axis] - LINK_GAP)
+    elseif not forward and middle < pos then limit = math.max(limit, o[axis] + o[size] + LINK_GAP) end
+  end
+  -- what is linked to this part moves along with it
+  local function follows(id)
+    for _, link in pairs(type(links[id]) == 'table' and links[id] or {}) do
+      if type(link) == 'table' and link.to == key then return true end
+    end
+    return false
+  end
+  for _, element in ipairs(allElements()) do
+    local w = getWidget(element)
+    if w ~= widget and element.id ~= 'fpsBox' and not RESOURCE_BARS[element.id] and isUsable(w) and not follows(element.id) then
+      add(w:getRect())
+    end
+  end
+  local stack = {}
+  if widget:getParent() == root() then
+    for _, w in ipairs(chainOf(widget)) do stack[w] = true end
+  end
+  for _, w in ipairs(freeWindows()) do
+    if w ~= widget and not stack[w] and not follows(windowKey(w)) then add(w:getRect()) end
+  end
+  if onX then
+    for _, o in ipairs(linkedRooms(wished)) do
+      if not o.linkedTo[key] then add(o) end
+    end
+  end
+  return math.max(0, forward and limit - pos or pos - limit)
+end
+
+function gapShift(link, room, length)
+  local pct = tonumber(link.pct)
+  return pct and math.floor(math.max(0, room - length) * pct / 100 + 0.5) or 0
+end
+
 function applyLinks()
   if not active or not profile then return end
   local links = getLinks()
@@ -1189,17 +1337,7 @@ function applyLinks()
       if busy[link.to] then return nil end -- a circle
       applyOne(link.to)
     end
-    local other = linkTarget(link.to)
-    if not other then return nil end
-    local p = edgePos(other:getRect(), link.edge)
-    if LINK_FACING[edge] == link.edge and link.to ~= 'screen' then
-      local gap = tonumber(link.gap) or LINK_GAP   -- a link may keep its own gap
-      p = p + ((edge == 'left' or edge == 'top') and gap or -gap)
-    elseif link.to == 'screen' and tonumber(link.gap) then
-      -- a set gap to the screen's edge: that far inside
-      p = p + ((edge == 'left' or edge == 'top') and link.gap or -link.gap)
-    end
-    return p
+    return linkedEdge(edge, link)
   end
   applyOne = function(key)
     if done[key] or busy[key] then return end
@@ -1261,10 +1399,12 @@ function applyLinks()
         else
           rect[axis] = math.floor((a + b - rect[size]) / 2)
         end
+      elseif axis == 'x' and element and canShrink(element, widget) then
+        a, b = nil, nil   -- fitPartsToSpace places these along their link
       elseif a then
-        rect[axis] = a
+        rect[axis] = a + (l[lo].pct and gapShift(l[lo], linkRoom(key, widget, rect, lo, a, true), rect[size]) or 0)
       elseif b then
-        rect[axis] = b - rect[size]
+        rect[axis] = b - rect[size] - (l[hi].pct and gapShift(l[hi], linkRoom(key, widget, rect, hi, b, true), rect[size]) or 0)
       end
       -- never off the screen: a part that can change this size gets shorter, any other is pushed back in
       if a or b then
@@ -1328,7 +1468,7 @@ end
 
 -- the space a part or window linked between two horizontal edges needs at least (it stretches, but not below
 -- its minimum): next to the edge that does not narrow, as wide as that minimum
-function linkedRooms()
+function linkedRooms(wished)
   local list = {}
   for key, l in pairs(getLinks()) do
     -- only something linked in between two others (left edge to a right edge, right edge to a left edge), like
@@ -1341,7 +1481,7 @@ function linkedRooms()
       if widget and widget ~= root() and left and right then
         -- its minimum (the Bags window: its whole bag bar): the bars give up exactly that much
         local min = (element and element.minW) or widget.hudMinWidth or 180
-        local rect = widget:getRect()
+        if wished then min = math.max(min, getMaxSize(key).w or 0) end
         local r = right:getRect()
         local re = l.right.to == 'screen' and edgePos(r, l.right.edge) or edgePos(r, l.right.edge) - LINK_GAP
         local sr = root():getRect()   -- its whole column, as in linkedWindowRects
@@ -1644,7 +1784,7 @@ function apply()
       widget:setMarginLeft(0)
       if saved[element.id] then
         rect = fromSaved(saved[element.id], widget, element)
-      elseif defaults[element.id] then
+      elseif defaults[element.id] and not RESOURCE_BARS[element.id] then
         rect = fromSaved(defaults[element.id], widget, element)
       else
         if element.defaultRect then
@@ -1914,8 +2054,9 @@ local function cleanLinks(t)
         local link = l[edge]
         if type(link) == 'table' and LINK_EDGES[link.edge] == axis and link.to ~= id
             and (link.to == 'screen' or cleanId(link.to)) then
-          local gap = cleanNumber(link.gap)
-          edges[edge] = { to = link.to, edge = link.edge, gap = gap and math.max(0, math.min(100, gap)) or nil }
+          local gap, pct = cleanNumber(link.gap), cleanNumber(link.pct)
+          edges[edge] = { to = link.to, edge = link.edge, gap = gap and math.max(0, math.min(100, gap)) or nil,
+                          pct = pct and math.max(0, math.min(100, pct)) or nil }
         end
       end
       if next(edges) then
@@ -2372,9 +2513,20 @@ function showGapMenu(key, edge, link, mousePos)
   menu:setGameMenu(true)
   local current = tonumber(link.gap) or LINK_GAP
   for _, gap in ipairs({ 0, 2, 6, 10, 16, 24, 32 }) do
-    menu:addOption(menuCheck(current == gap, tr('Gap: %d px', gap)), function()
+    menu:addOption(menuCheck(not link.pct and current == gap, tr('Gap: %d px', gap)), function()
       setLink(key, edge, { to = link.to, edge = link.edge, gap = gap ~= LINK_GAP and gap or nil })
     end)
+  end
+  -- a share of the free space; not with both opposite edges linked (it stretches) or edges that line up
+  local other = (getLinks()[key] or {})[LINK_FACING[edge]]
+  if not other and link.to ~= 'screen' and LINK_FACING[edge] == link.edge then
+    menu:addSeparator()
+    for pct = 10, 90, 10 do
+      local text = pct == 50 and tr('Gap: 50%% of the free space (centred)') or tr('Gap: %d%% of the free space', pct)
+      menu:addOption(menuCheck(link.pct == pct, text), function()
+        setLink(key, edge, { to = link.to, edge = link.edge, pct = pct })
+      end)
+    end
   end
   menu:addSeparator()
   menu:addOption(tr('Remove the link'), function() setLink(key, edge, nil) end)
@@ -2430,8 +2582,9 @@ local function addLinkHandles(frame, key)
       elseif isSource then
         handle:setTooltip(tr('Click again to cancel'))
       elseif link then
-        handle:setTooltip(tr('Linked to %s (gap %d px).\nClick to remove the link, right-click to set the gap.',
-          edgeText(link.to, link.edge), tonumber(link.gap) or LINK_GAP))
+        local gap = link.pct and tr('%d%% of the free space', link.pct) or tr('%d px', tonumber(link.gap) or LINK_GAP)
+        handle:setTooltip(tr('Linked to %s (gap %s).\nClick to remove the link, right-click to set the gap.',
+          edgeText(link.to, link.edge), gap))
       else
         handle:setTooltip(tr('Link this edge: click here, then click the edge it should stick to.\nBoth opposite edges linked: it stretches between them.'))
       end

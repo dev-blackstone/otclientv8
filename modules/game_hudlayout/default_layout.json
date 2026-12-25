@@ -168,6 +168,25 @@
     }
   },
   "links": {
+    "actionbar.1": {
+      "left": {
+        "to": "gameBottomPanel",
+        "edge": "right",
+        "pct": 50
+      }
+    },
+    "actionbar.2": {
+      "left": {
+        "to": "actionbar.1",
+        "edge": "left"
+      }
+    },
+    "actionbar.3": {
+      "left": {
+        "to": "actionbar.1",
+        "edge": "left"
+      }
+    },
     "bagsWindow": {
       "left": {
         "to": "actionbar.1",
