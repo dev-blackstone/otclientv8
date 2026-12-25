@@ -4,6 +4,7 @@ g_tooltip = {}
 -- private variables
 local toolTipLabel  -- the panel of tooltip.otui
 local currentHoveredWidget
+local onTopEvent
 
 local PADDING = 9
 local MAX_WIDTH, MAX_ITEM_WIDTH = 440, 270
@@ -170,6 +171,8 @@ function g_tooltip.terminate()
   disconnect(UIWidget, { onStyleApply = onWidgetStyleApply,
                          onHoverChange = onWidgetHoverChange })
 
+  removeEvent(onTopEvent)
+  onTopEvent = nil
   currentHoveredWidget = nil
   toolTipLabel:destroy()
   toolTipLabel = nil
@@ -212,6 +215,22 @@ local function fill(parts, maxWidth)
   toolTipLabel:resize(width + 2 * PADDING, y + PADDING - 1)
 end
 
+-- help texts are above everything (user, 2026-12-25): a click raises the window under the mouse, so this keeps the
+-- panel in front for as long as it shows
+local function keepOnTop()
+  removeEvent(onTopEvent)
+  onTopEvent = cycleEvent(function()
+    if toolTipLabel and rootWidget:getLastChild() ~= toolTipLabel then toolTipLabel:raise() end
+  end, 30)
+end
+
+-- a widget got another text while the mouse is on it: show it right away
+function g_tooltip.refresh(widget)
+  if widget == currentHoveredWidget and widget.tooltip then
+    g_tooltip.display(textOf(widget), describesItem(widget))
+  end
+end
+
 -- isItem: the text is the server's description of an item
 function g_tooltip.display(text, isItem)
   if text == nil or text:len() == 0 then return end
@@ -240,6 +259,7 @@ function g_tooltip.display(text, isItem)
   end
   toolTipLabel:show()
   toolTipLabel:raise()
+  keepOnTop()
   toolTipLabel:enable()
   g_effects.fadeIn(toolTipLabel, 100)
   moveToolTip(true)
@@ -250,6 +270,8 @@ function g_tooltip.display(text, isItem)
 end
 
 function g_tooltip.hide()
+  removeEvent(onTopEvent)
+  onTopEvent = nil
   g_effects.fadeOut(toolTipLabel, 100)
   
   disconnect(rootWidget, {
