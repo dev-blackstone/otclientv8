@@ -1,27 +1,21 @@
+-- The skull of the player and how many unjustified kills are left until the next one. The server counts all kills in one
+-- row, so the day, week and month numbers of the packet are the same (ProtocolGame::sendUnjustifiedPoints).
 unjustifiedPointsWindow = nil
 unjustifiedPointsButton = nil
-contentsPanel = nil
 
-openPvpSituationsLabel = nil
-currentSkullWidget = nil
-skullTimeLabel = nil
+local contents = nil
 
-dayProgressBar = nil
-weekProgressBar = nil
-monthProgressBar = nil
-
-daySkullWidget = nil
-weekSkullWidget = nil
-monthSkullWidget = nil
+local RULES = 'With a red or black skull the Curse of Death lasts longer and no amulet of loss helps, every unjustified '
+  .. 'kill costs you gold (without it you deal less damage), only public dungeon runs are open to you, and bounties and work orders are paused.\n\n'
+  .. 'Say !frag for the exact numbers.'
 
 function init()
   connect(g_game, { onGameStart = online,
-                    onUnjustifiedPointsChange = onUnjustifiedPointsChange,
-                    onOpenPvpSituationsChange = onOpenPvpSituationsChange })
+                    onUnjustifiedPointsChange = refresh })
   connect(LocalPlayer, { onSkullChange = onSkullChange } )
 
   unjustifiedPointsButton = modules.client_topmenu.addRightGameToggleButton('unjustifiedPointsButton',
-    tr('Unjustified Points'), '/images/topbuttons/unjustifiedpoints', toggle)
+    tr('Unjustified Kills'), '/images/topbuttons/unjustifiedpoints', toggle)
   unjustifiedPointsButton:setOn(true)
   unjustifiedPointsButton:hide()
 
@@ -29,18 +23,8 @@ function init()
   unjustifiedPointsWindow:disableResize()
   unjustifiedPointsWindow:setup()
 
-  contentsPanel = unjustifiedPointsWindow:getChildById('contentsPanel')
-
-  openPvpSituationsLabel = contentsPanel:getChildById('openPvpSituationsLabel')
-  currentSkullWidget = contentsPanel:getChildById('currentSkullWidget')
-  skullTimeLabel = contentsPanel:getChildById('skullTimeLabel')
-
-  dayProgressBar = contentsPanel:getChildById('dayProgressBar')
-  weekProgressBar = contentsPanel:getChildById('weekProgressBar')
-  monthProgressBar = contentsPanel:getChildById('monthProgressBar')
-  daySkullWidget = contentsPanel:getChildById('daySkullWidget')
-  weekSkullWidget = contentsPanel:getChildById('weekSkullWidget')
-  monthSkullWidget = contentsPanel:getChildById('monthSkullWidget')
+  contents = unjustifiedPointsWindow:getChildById('contentsPanel')
+  contents.killsBar:setTooltip(RULES)
 
   if g_game.isOnline() then
     online()
@@ -49,12 +33,12 @@ end
 
 function terminate()
   disconnect(g_game, { onGameStart = online,
-                       onUnjustifiedPointsChange = onUnjustifiedPointsChange,
-                       onOpenPvpSituationsChange = onOpenPvpSituationsChange })
+                       onUnjustifiedPointsChange = refresh })
   disconnect(LocalPlayer, { onSkullChange = onSkullChange } )
 
   unjustifiedPointsWindow:destroy()
   unjustifiedPointsButton:destroy()
+  contents = nil
 end
 
 function onMiniWindowClose()
@@ -82,67 +66,39 @@ function online()
   refresh()
 end
 
+function onSkullChange(localPlayer, skull)
+  if localPlayer:isLocalPlayer() then
+    refresh()
+  end
+end
+
 function refresh()
   local localPlayer = g_game.getLocalPlayer()
+  if not localPlayer then return end
 
-  local unjustifiedPoints = g_game.getUnjustifiedPoints()
-  onUnjustifiedPointsChange(unjustifiedPoints)
+  local points = g_game.getUnjustifiedPoints()
+  local skull = localPlayer:getSkull()
+  local lasting = skull == SkullRed or skull == SkullBlack
 
-  onSkullChange(localPlayer, localPlayer:getSkull())
-  onOpenPvpSituationsChange(g_game.getOpenPvpSituations())
-end
-
-function onSkullChange(localPlayer, skull)
-  if not localPlayer:isLocalPlayer() then return end
-
-  if skull == SkullRed or skull == SkullBlack then
-    currentSkullWidget:setIcon(getSkullImagePath(skull))
-    currentSkullWidget:setTooltip('Remaining skull time')
+  if lasting then
+    local days = points.skullTime
+    contents.skullIcon:setIcon(getSkullImagePath(skull))
+    contents.skullLabel:setText(days == 1 and tr('1 day left') or tr('%d days left', days))
+    contents.skullLabel:setTooltip(tr('Your skull goes once every unjustified kill is forgiven. Say !frag for the details.'))
   else
-    currentSkullWidget:setIcon('')
-    currentSkullWidget:setTooltip('You have no skull')
+    contents.skullIcon:setIcon('')
+    contents.skullLabel:setText(tr('None'))
+    contents.skullLabel:setTooltip(tr('You have no red or black skull.'))
   end
 
-  daySkullWidget:setIcon(getSkullImagePath(getNextSkullId(skull)))
-  weekSkullWidget:setIcon(getSkullImagePath(getNextSkullId(skull)))
-  monthSkullWidget:setIcon(getSkullImagePath(getNextSkullId(skull)))
-end
-
-function onOpenPvpSituationsChange(amount)
-  openPvpSituationsLabel:setText(amount)
-end
-
-local function getColorByKills(kills)
-  if kills < 2 then
-    return 'red'
-  elseif kills < 3 then
-    return 'yellow'
-  end
-
-  return 'green'
-end
-
-function onUnjustifiedPointsChange(unjustifiedPoints)
-  if unjustifiedPoints.skullTime == 0 then
-    skullTimeLabel:setText('No skull')
-    skullTimeLabel:setTooltip('You have no skull')
+  local left = points.killsDayRemaining
+  local bar = contents.killsBar
+  contents.nextIcon:setIcon(getSkullImagePath(getNextSkullId(skull)))
+  bar:setValue(points.killsDay, 0, 100)
+  if skull == SkullBlack then
+    bar:setText(tr('Black skull'))
   else
-    skullTimeLabel:setText(unjustifiedPoints.skullTime .. ' days')
-    skullTimeLabel:setTooltip('Remaining skull time')
+    bar:setText(left == 1 and tr('1 kill left') or tr('%d kills left', left))
   end
-
-  dayProgressBar:setValue(unjustifiedPoints.killsDay, 0, 100)
-  dayProgressBar:setBackgroundColor(getColorByKills(unjustifiedPoints.killsDayRemaining))
-  dayProgressBar:setTooltip(string.format('Unjustified points gained during the last 24 hours.\n%i kill%s left.', unjustifiedPoints.killsDayRemaining, (unjustifiedPoints.killsDayRemaining == 1 and '' or 's')))
-  dayProgressBar:setText(string.format('%i kill%s left',  unjustifiedPoints.killsDayRemaining, (unjustifiedPoints.killsDayRemaining == 1 and '' or 's')))
-
-  weekProgressBar:setValue(unjustifiedPoints.killsWeek, 0, 100)
-  weekProgressBar:setBackgroundColor(getColorByKills(unjustifiedPoints.killsWeekRemaining))
-  weekProgressBar:setTooltip(string.format('Unjustified points gained during the last 7 days.\n%i kill%s left.', unjustifiedPoints.killsWeekRemaining, (unjustifiedPoints.killsWeekRemaining == 1 and '' or 's')))
-  weekProgressBar:setText(string.format('%i kill%s left',  unjustifiedPoints.killsWeekRemaining, (unjustifiedPoints.killsWeekRemaining == 1 and '' or 's')))
-
-  monthProgressBar:setValue(unjustifiedPoints.killsMonth, 0, 100)
-  monthProgressBar:setBackgroundColor(getColorByKills(unjustifiedPoints.killsMonthRemaining))
-  monthProgressBar:setTooltip(string.format('Unjustified points gained during the last 30 days.\n%i kill%s left.', unjustifiedPoints.killsMonthRemaining, (unjustifiedPoints.killsMonthRemaining == 1 and '' or 's')))
-  monthProgressBar:setText(string.format('%i kill%s left',  unjustifiedPoints.killsMonthRemaining, (unjustifiedPoints.killsMonthRemaining == 1 and '' or 's')))
+  bar:setBackgroundColor(skull == SkullBlack and '#7a2a22' or left <= 1 and '#a8642a' or '#5d7a35')
 end
