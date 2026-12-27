@@ -214,6 +214,16 @@ void WIN32Window::init()
 {
     m_instance = GetModuleHandle(NULL);
 
+    // Draw in real pixels: without this Windows draws the window small and blows it up (blurry at 125% or 150%)
+    typedef BOOL(WINAPI* SetDpiContext)(HANDLE);
+    auto setDpiContext = (SetDpiContext)GetProcAddress(GetModuleHandleA("user32.dll"), "SetProcessDpiAwarenessContext");
+    if(!setDpiContext || !setDpiContext((HANDLE)-4)) { // per monitor, version 2 (Windows 10 1703 and later)
+        typedef BOOL(WINAPI* SetDpiAware)();
+        auto setDpiAware = (SetDpiAware)GetProcAddress(GetModuleHandleA("user32.dll"), "SetProcessDPIAware");
+        if(setDpiAware)
+            setDpiAware();
+    }
+
     internalSetupTimerAccuracy();
     internalCreateWindow();
     internalCreateGLContext();
@@ -1129,16 +1139,6 @@ void WIN32Window::setClipboardText(const std::string& text)
     CloseClipboard();
 }
 
-Size WIN32Window::getDisplaySize()
-{
-    return Size(GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
-}
-
-std::string WIN32Window::getClipboardText()
-{
-    std::string text;
-
-    if(!OpenClipboard(m_window))
 float WIN32Window::getDisplayScale()
 {
     typedef UINT(WINAPI* DpiForWindow)(HWND);
@@ -1152,6 +1152,16 @@ bool WIN32Window::isNumLockOn()
     return (GetKeyState(VK_NUMLOCK) & 1) != 0;
 }
 
+Size WIN32Window::getDisplaySize()
+{
+    return Size(GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
+}
+
+std::string WIN32Window::getClipboardText()
+{
+    std::string text;
+
+    if(!OpenClipboard(m_window))
         return text;
 
     HGLOBAL hglb = GetClipboardData(CF_TEXT);

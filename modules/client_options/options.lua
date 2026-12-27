@@ -589,7 +589,9 @@ function getHudScale(index)
     local most = math.floor(math.min(size.width / 700, size.height / 540) * 4) / 4
     return math.max(1.0, math.min(fixed, most))
   end
-  return math.max(1.0, math.min(3.0, math.floor(size.height / 900 * 4) / 4))
+  -- at least the scaling set in Windows, as far as the window has the room for it
+  local windows = math.min(g_window.getDisplayScale and g_window.getDisplayScale() or 1, size.width / 960, size.height / 600)
+  return math.max(1.0, math.min(3.0, math.floor(math.max(size.height / 900, windows) * 4) / 4))
 end
 
 local scaleSettling = false
