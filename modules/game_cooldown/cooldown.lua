@@ -150,6 +150,12 @@ function createHudStrip()
   hudStrip:hide()
   statusStrip = g_ui.createWidget('StatusHudStrip', modules.game_interface.getRootPanel())
   statusStrip:hide()
+  -- the box in the inventory shows the effects only while this place is closed
+  for _, panel in ipairs({statusStrip, conditionPanel}) do
+    connect(panel, {onVisibilityChange = function()
+      if modules.game_inventory and modules.game_inventory.fitConditions then modules.game_inventory.fitConditions() end
+    end})
+  end
   registerHud()
 end
 
@@ -351,11 +357,17 @@ local CONDITION_ASK_SECONDS = 15  -- a condition can be renewed without a change
 local FIGHT_ASK_SECONDS = 2       -- a fight renews its own with every blow
 local conditionTicks = 0
 
-local STATUS_PER_ROW, STATUS_ROW = 8, 24  -- 196 px wide: eight icons of 22 px with 2 px between them
+local STATUS_PER_ROW, STATUS_ROW = 9, 20  -- 196 px wide: nine icons of 18 px with 2 px between them
+
+-- the effects can be seen here (window open, or the part of the HUD shown)
+function showsStatusEffects()
+  local panel = statusStrip and (statusStrip.inHud and statusStrip or conditionPanel)
+  return panel ~= nil and panel:isVisible()
+end
 
 -- more than one row of effects: the part of the HUD, or the window, grows
 local function fitStatusRows(panel)
-  local height = 22 + math.max(0, math.ceil(panel:getChildCount() / STATUS_PER_ROW) - 1) * STATUS_ROW
+  local height = 18 + math.max(0, math.ceil(panel:getChildCount() / STATUS_PER_ROW) - 1) * STATUS_ROW
   local change = height - panel:getHeight()
   if change == 0 then return end
   panel:setHeight(height)
@@ -382,7 +394,7 @@ function refreshConditionIcons()
         if not icon then
           icon = g_ui.createWidget('StatusEffectIcon', panel)
           icon:setId(info.id)
-          icon:getChildById('state'):setImageSource(info.path)
+          icon:setImageSource(info.path)
           icon:setTooltip(info.tooltip)
           ConditionTimes.attach(icon)
           panel:moveChildToIndex(icon, 1)

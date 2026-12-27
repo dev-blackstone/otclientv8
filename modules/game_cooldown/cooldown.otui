@@ -26,7 +26,7 @@ GroupCooldownParticles < UIParticles
 MiniWindow
   id: cooldownWindow
   !text: tr('Spell Cooldowns')
-  height: 121
+  height: 117
   icon: /images/topbuttons/cooldowns
   @onClose: modules.game_cooldown.onMiniWindowClose()
   &save: true
@@ -110,10 +110,10 @@ MiniWindow
       id: conditionPanel
       layout:
         type: grid
-        cell-size: 22 22
+        cell-size: 18 18
         cell-spacing: 2
         flow: true
-      height: 22
+      height: 18
       margin-top: 2
       margin-left: 2
       anchors.top: cooldownPanel.bottom
@@ -160,26 +160,15 @@ BountyBuffIcon < UIWidget
     text-auto-resize: true
     phantom: true
 
-// a status effect (the curse, poison, haste...): its icon (without the frame of the picture) over the whole box, the time left on top when it runs out
+// a status effect (the curse, poison, haste...): its icon in the size of the picture, so it stays sharp, with the time left
 StatusEffectIcon < UIWidget
-  size: 22 22
+  size: 18 18
   focusable: false
-  border-width: 1
-  border-color: #57514a
-  background-color: #1d1a17
-
-  UIWidget
-    id: state
-    anchors.fill: parent
-    margin: 1
-    image-clip: 2 2 14 14
-    phantom: true
 
   Label
     id: time
     anchors.right: parent.right
     anchors.bottom: parent.bottom
-    margin: 0 1 1 0
     background-color: #000000aa
     font: cipsoftFont
     color: #ffffff
@@ -213,12 +202,12 @@ CooldownHudStrip < UIWidget
 // the status effects in the HUD view: their own part, so the player can put them anywhere
 StatusHudStrip < UIWidget
   id: statusHudStrip
-  size: 196 22
+  size: 196 18
   focusable: false
   phantom: true
   padding-left: 2
   layout:
     type: grid
-    cell-size: 22 22
+    cell-size: 18 18
     cell-spacing: 2
     flow: true

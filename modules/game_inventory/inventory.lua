@@ -518,12 +518,16 @@ function toggleIcon(bitChanged)
   fitConditions()
 end
 
--- More status icons than fit into one row: the box and the window grow by a row, and shrink again afterwards
+-- The box is only there while the cooldown window and the "Status effects" part of the HUD do not show the effects (user,
+-- 2026-12-27). More icons than fit into one row: the box and the window grow by a row, and shrink again afterwards.
 local ICON_CELL = 20          -- icon and the gap to the next one
 local extraRows = 0
 function fitConditions()
+  if not conditionPanel or conditionPanel:isDestroyed() then return end
   local perRow = math.max(1, math.floor((conditionPanel:getWidth() - 4 + 2) / ICON_CELL))
-  local rows = math.max(1, math.ceil(conditionPanel:getChildCount() / perRow)) - 1
+  local elsewhere = modules.game_cooldown and modules.game_cooldown.showsStatusEffects and modules.game_cooldown.showsStatusEffects()
+  conditionPanel:setVisible(not elsewhere)
+  local rows = elsewhere and 0 or math.max(1, math.ceil(conditionPanel:getChildCount() / perRow)) - 1
   if rows == extraRows then return end
   conditionPanel:setHeight(conditionPanel:getHeight() + (rows - extraRows) * ICON_CELL)
   inventoryWindow:growBy((rows - extraRows) * ICON_CELL)
