@@ -294,7 +294,17 @@ function onChangeSortOrder(comboBox, option, value)
 end
 
 -- functions
+-- the tooltip of the next target button names the key that does the same (it differs with the chat on and off)
+local function updateTargetKey()
+  local keys = Keybind.currentPreset and Keybind.getKeybindKeys("Battle", "Target next monster from battle list") or {}
+  local key = keys.primary and keys.primary ~= '' and keys.primary or keys.secondary or ''
+  local text = tr('Next target') .. ' (' .. (key ~= '' and key or tr('no key')) .. ')'
+  local button = filterPanel.buttons.nextTarget
+  if button.rcText ~= text then button.rcText = text button:setTooltip(text) end
+end
+
 function updateBattleList() 
+  updateTargetKey()
   removeEvent(updateEvent)
 	updateEvent = scheduleEvent(updateBattleList, 100)
   checkCreatures()

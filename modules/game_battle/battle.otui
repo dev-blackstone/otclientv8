@@ -61,10 +61,10 @@ MiniWindow
       anchors.top: parent.top
       anchors.horizontalCenter: parent.horizontalCenter
       height: 20
-      width: 145
+      width: 167
       layout:
         type: horizontalBox
-        spacing: 5
+        spacing: 3
 
       BattlePlayers
         id: hidePlayers
@@ -98,6 +98,25 @@ MiniWindow
         !tooltip: tr('Hide party members')
         @onSetup: if g_app.isMobile() then self:setChecked(true) end
         @onCheckChange: modules.game_battle.checkCreatures()
+
+      // no filter: attacks the next target, set apart by a line. Its tooltip names the key (battle.lua)
+      VerticalSeparator
+        width: 2
+        margin-left: 3
+        margin-right: 3
+
+      UIButton
+        id: nextTarget
+        size: 20 20
+        image-source: /images/game/battle/next_target
+        image-clip: 0 0 20 20
+        @onClick: modules.game_battle.targetNext()
+
+        $hover:
+          image-clip: 20 0 20 20
+
+        $pressed:
+          image-clip: 40 0 20 20
 
     Panel
       id: sortPanel
