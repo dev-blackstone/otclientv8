@@ -530,6 +530,50 @@ local function drawStats()
   holder:setHeight(height)  -- the columns fill it, all equally long
 end
 
+-- Which numbers of a description count per rank when it is not (only) the first one (server: path_abilities.lua)
+local SCALED_NUMBERS = {
+  ['Arcane Barrier'] = {[2] = true},
+  ['Aura of Light'] = {[2] = true},
+  ['Consecration'] = {[2] = true},
+  ['Fortress'] = {[2] = true},
+  ['Momentum'] = {[2] = true},
+  ['Provoke'] = {[1] = true, [2] = true},
+  ['Volley'] = {[2] = true}
+}
+
+-- what an ability does at a rank
+local function valueAt(entry, rank)
+  local scaled = SCALED_NUMBERS[entry.name] or {[1] = true}
+  local index = 0
+  local text = (entry.description or ''):gsub('%d+%.?%d*', function(number)
+    index = index + 1
+    return scaled[index] and string.format('%g', tonumber(number) * rank) or number
+  end)
+  if rank > 1 then
+    text = text:gsub('(%d+ more monster) per rank', '%1s'):gsub('(%d+ tile) further', '%1s further')
+  end
+  return (text:gsub(' per rank', ''))
+end
+
+local function hasRanks(entry)
+  return entry.kind ~= 'spell' and (tonumber(entry.passiveLevels) or 1) > 1
+end
+
+-- both values of an ability with ranks: what each rank adds, and what it does in all at the player's rank (with the
+-- planned ones) and at the highest; other abilities show their description
+local function effectText(entry, rank)
+  if not hasRanks(entry) then return entry.description or '' end
+  local ranks = tonumber(entry.passiveLevels)
+  local lines = { tr('Per rank') .. ': ' .. valueAt(entry, 1) }
+  if rank > 0 then
+    table.insert(lines, tr('Total at rank %d of %d', rank, ranks) .. ': ' .. valueAt(entry, rank))
+  end
+  if rank < ranks then
+    table.insert(lines, tr('Highest rank (%d)', ranks) .. ': ' .. valueAt(entry, ranks))
+  end
+  return table.concat(lines, '\n')
+end
+
 local function drawTile(parent, category, tier, index, locked)
   local entry = ability(category, tier, index)
   local color = categoryColor(category)
@@ -561,7 +605,7 @@ local function drawTile(parent, category, tier, index, locked)
   if (locked and r == 0) or not entry.built then
     tile:setOpacity(0.45)
   end
-  tile:setTooltip(entry.name .. '\n' .. (entry.description or ''))
+  tile:setTooltip(entry.name .. '\n' .. effectText(entry, r))
 
   tile.onMouseRelease = function(widget, mousePos, mouseButton)
     if not widget:containsPoint(mousePos) then
@@ -665,7 +709,7 @@ local function drawDetail()
   local name = detail:getChildById('name')
   name:setText(entry.name)
   name:setColor(color)
-  detail:getChildById('description'):setText(entry.description or '')
+  detail:getChildById('description'):setText(effectText(entry, r))
 
   setRow('rowRank', 'Rank', r .. ' of ' .. entry.passiveLevels .. (extra > 0 and (' (' .. extra .. ' planned)') or ''),
     r >= entry.passiveLevels and COLOR.good or nil)
@@ -859,16 +903,6 @@ end
 
 ----------------------------------------------------------------------------------------------------
 -- Answers
-
--- What a passive does at the player's rank: the first number of its description counts per rank (server: path_abilities.lua)
-local function effectText(entry, rank)
-  local text = (entry.description or ''):gsub('%d+%.?%d*', function(number) return string.format('%g', tonumber(number) * rank) end, 1)
-  local ranks = tonumber(entry.passiveLevels) or 1
-  if ranks > 1 then
-    text = text .. '\n' .. tr('Rank %d of %d', rank, ranks)
-  end
-  return text
-end
 
 -- every learned passive shows in the cooldown row (game_cooldown), whether it is on cooldown or not
 function showPassivesWithCooldowns()
