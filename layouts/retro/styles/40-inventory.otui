@@ -272,7 +272,7 @@ InventoryWindow < HeadlessMiniWindow
         !tooltip: tr('Show or hide the buttons for the quest log, crafting, shop and so on')
         anchors.top: slot8.bottom
         anchors.left: slot6.left
-        margin-top: 4
+        margin-top: 8
 
       InventoryToggle
         id: panelsToggle

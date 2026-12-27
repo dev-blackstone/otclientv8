@@ -539,7 +539,7 @@ end
 -- The box is only there while the cooldown window and the "Status effects" part of the HUD do not show the effects (user,
 -- 2026-12-27). More icons than fit into one row: the box and the window grow by a row, and shrink again afterwards.
 local ICON_CELL = 20          -- icon and the gap to the next one
-local BOX_ROOM = 22           -- one row of the box with its gap
+local BOX_ROOM = 26           -- one row of the box with its gap
 local extraRows, boxRoom = 0, 0
 function fitConditions()
   if not conditionPanel or conditionPanel:isDestroyed() then return end
