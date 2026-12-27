@@ -102,6 +102,7 @@ QuestLogWindow < MainWindow
   !text: tr('Quest Log')
   size: 330 405
   @onEscape: modules.game_questlog.back()
+  @onEnter: modules.game_questlog.showQuestLine()
   $mobile:
     size: 330 350
 

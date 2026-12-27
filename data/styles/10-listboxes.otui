@@ -1,4 +1,5 @@
 TextList < UIScrollArea
+  &arrowKeys: true
   layout: verticalBox
   border-width: 1
   border-color: #070605

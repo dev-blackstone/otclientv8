@@ -64,10 +64,11 @@ function terminate()
 end
 
 function toggle()
-  if trackerWindow:isVisible() then
-    trackerWindow:hide()
+  -- open and close (not show and hide): the HUD layout then gives the window a place on the screen
+  if trackerWindow:isExplicitlyVisible() then
+    trackerWindow:close()
   else
-    trackerWindow:show()
+    trackerWindow:open()
   end
 end
 
@@ -150,6 +151,7 @@ end
 function showQuestLine()
   local questList = window.questlog.questList
   local child = questList:getFocusedChild()
+  if not window.questlog:isVisible() or not child then return end
 
   g_game.requestQuestLine(child.questId)
   window.missionlog.questName:setText(child.questName)
