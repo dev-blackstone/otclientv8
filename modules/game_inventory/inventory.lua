@@ -351,9 +351,12 @@ function update()
   end
 end
 
-function check()
+-- walking yourself ends the chase, but not a step that stays next to the target (onWalk gives the direction,
+-- onAutoWalk a list)
+function check(direction)
   if modules.client_options.getOption('autoChaseOverride') then
-    if g_game.isAttacking() and g_game.getChaseMode() == ChaseOpponent then
+    if g_game.isAttacking() and g_game.getChaseMode() == ChaseOpponent
+      and not modules.game_walking.staysNextTo(g_game.getAttackingCreature(), direction) then
       g_game.setChaseMode(DontChase)
     end
   end

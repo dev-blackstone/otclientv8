@@ -379,6 +379,20 @@ function onCancelWalk(player)
   player:lockWalk(50)
 end
 
+-- a step in this direction ends next to the creature (1 tile)
+function staysNextTo(creature, dir)
+  local player = g_game.getLocalPlayer()
+  if not creature or not player or type(dir) ~= 'number' then return false end
+  local target, from = creature:getPosition(), player:getPrewalkingPosition(true)
+  if not target or not from or target.z ~= from.z then return false end
+  local x, y = from.x, from.y
+  if dir == East or dir == NorthEast or dir == SouthEast then x = x + 1 end
+  if dir == West or dir == NorthWest or dir == SouthWest then x = x - 1 end
+  if dir == South or dir == SouthEast or dir == SouthWest then y = y + 1 end
+  if dir == North or dir == NorthEast or dir == NorthWest then y = y - 1 end
+  return math.max(math.abs(x - target.x), math.abs(y - target.y)) <= 1
+end
+
 function walk(dir, ticks) 
   lastManualWalk = g_clock.millis()
   local player = g_game.getLocalPlayer()
@@ -391,7 +405,7 @@ function walk(dir, ticks)
     return
   end
 
-  if g_game.isFollowing() then
+  if g_game.isFollowing() and not staysNextTo(g_game.getFollowingCreature(), dir) then
     g_game.cancelFollow()
   end
 
