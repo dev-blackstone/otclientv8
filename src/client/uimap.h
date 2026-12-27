@@ -84,6 +84,7 @@ public:
     Position getCameraPosition() { return m_mapView->getCameraPosition(); }
     Position getPosition(const Point& mousePos);
     Point getPositionOffset(const Point& mousePos);
+    Point getPointAbove(const CreaturePtr& creature);
     TilePtr getTile(const Point& mousePos);
     int getMaxZoomIn() { return m_maxZoomIn; }
     int getMaxZoomOut() { return m_maxZoomOut; }

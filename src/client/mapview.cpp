@@ -515,6 +515,33 @@ Position MapView::getPosition(const Point& point, const Size& mapSize)
     return position;
 }
 
+// same places as the names and texts in drawMapForeground
+Point MapView::getPointAbove(const CreaturePtr& creature, const Rect& rect)
+{
+    Position cameraPosition = getCameraPosition();
+    if (!cameraPosition.isValid() || creature->getPosition().z != cameraPosition.z)
+        return Point(0, 0);
+
+    Rect srcRect = calcFramebufferSource(rect.size());
+    float sh = rect.width() / (float)srcRect.width();
+    float sv = rect.height() / (float)srcRect.height();
+    auto toScreen = [&](const Position& pos, const Point& offset) {
+        Point p = transformPositionTo2D(pos, cameraPosition) - srcRect.topLeft() + offset;
+        return Point(p.x * sh, p.y * sv) + rect.topLeft();
+    };
+
+    Point offset = creature->getDrawOffset() + Point(16 * g_sprites.getOffsetFactor() - creature->getDisplacementX(), -creature->getDisplacementY() - 2 * g_sprites.getOffsetFactor());
+    Point point = toScreen(creature->getPrewalkingPosition(), offset);
+    point.y -= 14; // the name
+    for (const StaticTextPtr& text : g_map.getStaticTexts()) {
+        if (!text->hasText() || text->getPosition() != creature->getPosition())
+            continue;
+        Point textPoint = toScreen(text->getPosition(), Point(8, 0) * g_sprites.getOffsetFactor());
+        point.y = std::min<int>(point.y, textPoint.y + 5 - text->getCachedText().getTextSize().height());
+    }
+    return point;
+}
+
 Point MapView::getPositionOffset(const Point& point, const Size& mapSize)
 {
     Position cameraPosition = getCameraPosition();

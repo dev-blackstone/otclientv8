@@ -948,23 +948,20 @@ end
 
 function getNewHighlightedText(text, color, highlightColor)
   local tmpData = {}
-
-  for i, part in ipairs(text:split("{")) do
-    if i == 1 then
+  local function add(part, partColor)
+    if part ~= '' then
       table.insert(tmpData, part)
-      table.insert(tmpData, color)
-    else
-      for j, part2 in ipairs(part:split("}")) do
-        if j == 1 then
-          table.insert(tmpData, part2)
-          table.insert(tmpData, highlightColor)
-        else
-          table.insert(tmpData, part2)
-          table.insert(tmpData, color)
-        end
-      end
+      table.insert(tmpData, partColor)
     end
   end
+
+  local rest = 1
+  for from, word, to in text:gmatch('(){([^{}]*)}()') do
+    add(text:sub(rest, from - 1), color)
+    add(word, highlightColor)
+    rest = to
+  end
+  add(text:sub(rest), color)
 
   return tmpData
 end
@@ -1028,7 +1025,7 @@ function addTabText(text, speaktype, tab, creatureName)
 
   if speaktype.npcChat and (g_game.getCharacterName() ~= creatureName or g_game.getCharacterName() == 'Account Manager') then
     local highlightData = getNewHighlightedText(text, speaktype.color, "#1f9ffe")
-    if #highlightData > 2 then
+    if text:find('{[^{}]+}') then
       for i = 1, #highlightData, 2 do
         if highlightData[i + 1] == "#1f9ffe" then
           highlightData[i] = string.format("[text-event]%s[/text-event]", highlightData[i])
@@ -1467,6 +1464,14 @@ function applyMessagePrefixies(name, level, message)
   return message
 end
 
+local function isNpcAt(name, position)
+  local tile = g_map.getTile(position)
+  for _, creature in ipairs(tile and tile:getCreatures() or {}) do
+    if creature:isNpc() and creature:getName() == name then return true end
+  end
+  return false
+end
+
 function onTalk(name, level, mode, message, channelId, creaturePos)
   if mode == MessageModes.GamemasterBroadcast then
     modules.game_textmessage.displayBroadcastMessage(name .. ': ' .. message)
@@ -1506,18 +1511,14 @@ function onTalk(name, level, mode, message, channelId, creaturePos)
         mode == MessageModes.NpcFrom or mode == MessageModes.BarkLow or mode == MessageModes.BarkLoud or
         mode == MessageModes.NpcFromStartBlock) and creaturePos then
     local staticText = StaticText.create()
-    -- Remove curly braces from screen message
-    local staticMessage = message
-    if isNpcMode then
-      local highlightData = getNewHighlightedText(staticMessage, speaktype.color, "#1f9ffe")
-      if #highlightData > 2 then
-        staticText:addColoredMessage(name, mode, highlightData)
-      else
-        staticText:addMessage(name, mode, staticMessage)
-      end
-      staticText:setColor(speaktype.color)
+    -- an NPC's keywords ({trade}) in the hint colour and without their braces, also when it talks to everyone
+    if message:find('{[^{}]+}') and (isNpcMode or isNpcAt(name, creaturePos)) then
+      staticText:addColoredMessage(name, mode, getNewHighlightedText(message, speaktype.color, "#1f9ffe"))
     else
-      staticText:addMessage(name, mode, staticMessage)
+      staticText:addMessage(name, mode, message)
+    end
+    if isNpcMode then
+      staticText:setColor(speaktype.color)
     end
     g_map.addThing(staticText, creaturePos, -1)
   end
@@ -1529,6 +1530,14 @@ function onTalk(name, level, mode, message, channelId, creaturePos)
   if speaktype.hideInConsole then return end
 
   local composedMessage = applyMessagePrefixies(name, level, message)
+  if isNpcMode and modules.game_interface.isYesNoQuestion(message) then  -- both answers to click, unless the text names them
+    local lower = message:lower()
+    local answers = {}
+    for _, word in ipairs({'yes', 'no'}) do
+      if not lower:find('{' .. word .. '}', 1, true) then table.insert(answers, '{' .. word .. '}') end
+    end
+    if #answers > 0 then composedMessage = composedMessage .. '  [' .. table.concat(answers, '] [') .. ']' end
+  end
 
   if mode == MessageModes.RVRAnswer then
     violationReportTab.locked = false

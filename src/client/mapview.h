@@ -79,6 +79,7 @@ public:
 
     void setCameraPosition(const Position& pos);
     Position getCameraPosition();
+    Point getPointAbove(const CreaturePtr& creature, const Rect& rect);
 
     void setMinimumAmbientLight(float intensity) { m_minimumAmbientLight = intensity; }
     float getMinimumAmbientLight() { return m_minimumAmbientLight; }

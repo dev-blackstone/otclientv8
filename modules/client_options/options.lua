@@ -42,10 +42,10 @@ local defaultOptions = {
   interfaceSoundVolume = 70,
   enableWorkSound = true,
   workSoundVolume = 70,
-  muteInBackground = false,
-  enableLights = true,
   enableStepSound = true,
   stepSoundVolume = 50,
+  muteInBackground = false,
+  enableLights = true,
   floorFading = 500,
   moveStacksDirectly = false,
   crosshair = 2,
@@ -647,20 +647,20 @@ SOUND_OPTIONS = {
   damageSoundVolume = "Damage volume: %d",
   interfaceSoundVolume = "Interface volume: %d",
   workSoundVolume = "Crafting and gathering volume: %d",
+  stepSoundVolume = "Footstep volume: %d",
   enableAreaMusic = false,
   enableAmbientSound = false,
   enableBattleMusic = false,
   enableCombatSound = false,
-  stepSoundVolume = "Footstep volume: %d",
   combatSoundOthers = false,
   enableDamageSound = false,
   enableInterfaceSound = false,
   enableWorkSound = false,
+  enableStepSound = false,
   muteInBackground = false,
 }
 
 -- only the options of the chosen view (classic or HUD) are shown
-  enableStepSound = false,
 function showViewOptions(classic)
   if g_app.isMobile() then return end
   gameWindowPanel:getChildById("sidePanels"):setVisible(classic)
@@ -757,6 +757,8 @@ function updateValues(key, value)
   elseif key == "hudScale" then
     -- once setOption has stored the value; a choice that is not applied yet changes nothing
     addEvent(applyHudScale)
+  elseif key == "npcAnswerIcons" then
+    if not value then modules.game_interface.hideNpcAnswers() end
   elseif key == "displayNames" then
     gameMapPanel:setDrawNames(value)
   elseif key == "displayHealth" then

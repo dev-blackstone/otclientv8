@@ -1,0 +1,35 @@
+// the answers to an NPC's question, floating above it (npctalk.lua); only the asked player sees them
+NpcAnswers < Panel
+  height: 20
+  focusable: false
+  phantom: true
+
+NpcAnswerIcon < UIButton
+  size: 20 20
+  focusable: false
+  image-clip: 0 0 20 20
+  $hover:
+    image-clip: 20 0 20 20
+  $pressed:
+    image-clip: 40 0 20 20
+
+NpcAnswerYes < NpcAnswerIcon
+  image-source: /images/game/npcicons/answer_yes
+
+NpcAnswerNo < NpcAnswerIcon
+  image-source: /images/game/npcicons/answer_no
+
+NpcAnswerTag < UIButton
+  height: 16
+  focusable: false
+  font: verdana-11px-rounded
+  color: #e6c36a
+  text-offset: 0 0
+  image-source: /images/game/npcicons/answer_tag
+  image-border: 7
+  image-clip: 0 0 36 16
+  $hover:
+    color: #ffffff
+    image-clip: 36 0 36 16
+  $pressed:
+    image-clip: 72 0 36 16

@@ -136,6 +136,15 @@ Position UIMap::getPosition(const Point& mousePos)
     return m_mapView->getPosition(relativeMousePos, m_mapRect.size());
 }
 
+// the point on the screen right above a creature's name, or above what it says; (0, 0) when it is not on the map view
+Point UIMap::getPointAbove(const CreaturePtr& creature)
+{
+    if (!creature)
+        return Point(0, 0);
+    Point point = m_mapView->getPointAbove(creature, m_mapRect);
+    return m_mapRect.contains(point) ? point : Point(0, 0);
+}
+
 Point UIMap::getPositionOffset(const Point& mousePos)
 {
     if (!m_mapRect.contains(mousePos))
