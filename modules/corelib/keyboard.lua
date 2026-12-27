@@ -81,12 +81,15 @@ local function writesText(keyCode, keyboardModifiers)
 end
 
 -- Game hotkeys (bound to the root or the game panel) stay quiet for keys that write into a text field.
--- The numpad keeps working next to the chat line: many players walk with it while the chat is on.
+-- The numpad keeps working next to the chat line: many players walk with it while the chat is on. With Num Lock it
+-- writes digits there once a text has begun (console.lua keeps it from writing into the empty line).
 local function isWritten(widget, keyCode, keyboardModifiers)
   if widget ~= rootWidget and widget:getId() ~= 'gameRootPanel' then return false end
   if not writesText(keyCode, keyboardModifiers) then return false end
   local field = g_keyboard.getTextField()
-  return field ~= nil and (keyCode < KeyNumpad0 or field:getId() ~= 'consoleTextEdit')
+  if not field then return false end
+  if keyCode < KeyNumpad0 or field:getId() ~= 'consoleTextEdit' then return true end
+  return field:getText() ~= '' and g_window.isNumLockOn ~= nil and g_window.isNumLockOn()
 end
 
 local function onWidgetKeyDown(widget, keyCode, keyboardModifiers)

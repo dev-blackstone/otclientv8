@@ -80,6 +80,8 @@ public:
     void setClipboardText(const std::string& text);
 
     Size getDisplaySize();
+    float getDisplayScale();
+    bool isNumLockOn();
     std::string getClipboardText();
     std::string getPlatformType();
 

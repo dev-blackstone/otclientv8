@@ -68,6 +68,8 @@ public:
     bool hasVerticalSync() { return m_verticalSync; }
 
     virtual Size getDisplaySize() = 0;
+    virtual float getDisplayScale() { return 1.0f; } // the scaling set in Windows (1.5 = 150%)
+    virtual bool isNumLockOn() { return false; }
     virtual std::string getClipboardText() = 0;
     virtual std::string getPlatformType() = 0;
 

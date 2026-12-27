@@ -120,6 +120,11 @@ function init()
 
   consolePanel = g_ui.loadUI('console', modules.game_interface.getBottomPanel())
   consoleTextEdit = consolePanel:getChildById('consoleTextEdit')
+  -- with Num Lock the numpad walks as long as the line is empty (corelib/keyboard.lua): its digits stay out of it
+  consoleTextEdit.onKeyText = function(self, text)
+    local digit = tonumber(text)
+    return digit ~= nil and self:getText() == '' and g_window.isKeyPressed(KeyNumpad0 + digit)
+  end
   consoleContentPanel = consolePanel:getChildById('consoleContentPanel')
   consoleTabBar = consolePanel:getChildById('consoleTabBar')
   consoleTabBar:setContentWidget(consoleContentPanel)

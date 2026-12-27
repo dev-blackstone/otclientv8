@@ -118,16 +118,16 @@ WIN32Window::WIN32Window()
     m_keyMap['8'] = Fw::Key8;
     m_keyMap['9'] = Fw::Key9;
 
-    m_keyMap[VK_NUMPAD0] = Fw::Key0;
-    m_keyMap[VK_NUMPAD1] = Fw::Key1;
-    m_keyMap[VK_NUMPAD2] = Fw::Key2;
-    m_keyMap[VK_NUMPAD3] = Fw::Key3;
-    m_keyMap[VK_NUMPAD4] = Fw::Key4;
-    m_keyMap[VK_NUMPAD5] = Fw::Key5;
-    m_keyMap[VK_NUMPAD6] = Fw::Key6;
-    m_keyMap[VK_NUMPAD7] = Fw::Key7;
-    m_keyMap[VK_NUMPAD8] = Fw::Key8;
-    m_keyMap[VK_NUMPAD9] = Fw::Key9;
+    m_keyMap[VK_NUMPAD0] = Fw::KeyNumpad0;
+    m_keyMap[VK_NUMPAD1] = Fw::KeyNumpad1;
+    m_keyMap[VK_NUMPAD2] = Fw::KeyNumpad2;
+    m_keyMap[VK_NUMPAD3] = Fw::KeyNumpad3;
+    m_keyMap[VK_NUMPAD4] = Fw::KeyNumpad4;
+    m_keyMap[VK_NUMPAD5] = Fw::KeyNumpad5;
+    m_keyMap[VK_NUMPAD6] = Fw::KeyNumpad6;
+    m_keyMap[VK_NUMPAD7] = Fw::KeyNumpad7;
+    m_keyMap[VK_NUMPAD8] = Fw::KeyNumpad8;
+    m_keyMap[VK_NUMPAD9] = Fw::KeyNumpad9;
 
     /*
     m_keyMap[':'] = Fw::KeyColon;
@@ -592,29 +592,28 @@ Fw::Key WIN32Window::retranslateVirtualKey(WPARAM wParam, LPARAM lParam)
 
     // lParam will have this state when receiving insert,end,down,etc presses from numpad
     if(!(((HIWORD(lParam) >> 8) & 0xFF) & 1)) {
-        bool numlockOn = GetKeyState(VK_NUMLOCK);
-        // retranslate numpad keys
+        // the numpad keys stay their own keys, with and without Num Lock
         switch(wParam) {
             case VK_INSERT:
-                return numlockOn ? Fw::Key0 : Fw::KeyNumpad0;
+                return Fw::KeyNumpad0;
             case VK_END:
-                return numlockOn ? Fw::Key1 : Fw::KeyNumpad1;
+                return Fw::KeyNumpad1;
             case VK_DOWN:
-                return numlockOn ? Fw::Key2 : Fw::KeyNumpad2;
+                return Fw::KeyNumpad2;
             case VK_NEXT:
-                return numlockOn ? Fw::Key3 : Fw::KeyNumpad3;
+                return Fw::KeyNumpad3;
             case VK_LEFT:
-                return numlockOn ? Fw::Key4 : Fw::KeyNumpad4;
+                return Fw::KeyNumpad4;
             case VK_CLEAR:
-                return numlockOn ? Fw::Key5 : Fw::KeyNumpad5;
+                return Fw::KeyNumpad5;
             case VK_RIGHT:
-                return numlockOn ? Fw::Key6 : Fw::KeyNumpad6;
+                return Fw::KeyNumpad6;
             case VK_HOME:
-                return numlockOn ? Fw::Key7 : Fw::KeyNumpad7;
+                return Fw::KeyNumpad7;
             case VK_UP:
-                return numlockOn ? Fw::Key8 : Fw::KeyNumpad8;
+                return Fw::KeyNumpad8;
             case VK_PRIOR:
-                return numlockOn ? Fw::Key9 : Fw::KeyNumpad9;
+                return Fw::KeyNumpad9;
         }
     }
 
@@ -1140,6 +1139,19 @@ std::string WIN32Window::getClipboardText()
     std::string text;
 
     if(!OpenClipboard(m_window))
+float WIN32Window::getDisplayScale()
+{
+    typedef UINT(WINAPI* DpiForWindow)(HWND);
+    static auto dpiForWindow = (DpiForWindow)GetProcAddress(GetModuleHandleA("user32.dll"), "GetDpiForWindow");
+    const UINT dpi = dpiForWindow && m_window ? dpiForWindow(m_window) : 96;
+    return dpi > 0 ? dpi / 96.0f : 1.0f;
+}
+
+bool WIN32Window::isNumLockOn()
+{
+    return (GetKeyState(VK_NUMLOCK) & 1) != 0;
+}
+
         return text;
 
     HGLOBAL hglb = GetClipboardData(CF_TEXT);
