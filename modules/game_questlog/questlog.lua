@@ -29,7 +29,8 @@ function init()
   
   if not g_app.isMobile() then
     questLogButton = modules.client_topmenu.addLeftGameButton('questLogButton', tr('Quest Log'), '/images/topbuttons/questlog', function() g_game.requestQuestLog() end, false, 8)
-    questTrackerButton = modules.client_topmenu.addLeftGameButton('questTrackerButton', tr('Quest Tracker'), '/images/topbuttons/quest_tracker', toggle, false, 9)
+    questTrackerButton = modules.client_topmenu.addLeftGameToggleButton('questTrackerButton', tr('Quest Tracker'), '/images/topbuttons/quest_tracker', toggle, false, 9)
+    connect(trackerWindow, { onVisibilityChange = function() questTrackerButton:setOn(trackerWindow:isExplicitlyVisible()) end })
   end
   
   connect(g_game, { onQuestLog = onGameQuestLog,

@@ -114,6 +114,15 @@ InventoryButton < Button
   size: 45 18
   text-offset: 2 2
 
+// shows and hides one of the two windows with icon buttons; golden while the window is there
+InventoryToggle < InventoryButton
+  width: 54
+  margin-top: 0
+  color: #9a9a9a
+
+  $on:
+    color: #e6c36a
+
 SoulCapLabel < GameLabel
   text-align: center
   color: #FFFFFF
@@ -257,6 +266,21 @@ InventoryWindow < HeadlessMiniWindow
         anchors.bottom: slot3.top
         margin-bottom: 2
   
+      InventoryToggle
+        id: buttonsToggle
+        !text: tr('Menu')
+        !tooltip: tr('Show or hide the buttons for the quest log, crafting, shop and so on')
+        anchors.top: slot8.bottom
+        anchors.left: slot6.left
+        margin-top: 4
+
+      InventoryToggle
+        id: panelsToggle
+        !text: tr('Panels')
+        !tooltip: tr('Show or hide the buttons that open and close the panels: skills, battle list, bags and so on')
+        anchors.top: prev.top
+        anchors.right: slot5.right
+
       Panel
         id: conditionPanel
         layout:
@@ -266,7 +290,7 @@ InventoryWindow < HeadlessMiniWindow
           flow: true
         height: 22
         padding: 2
-        anchors.top: slot8.bottom
+        anchors.top: buttonsToggle.bottom
         anchors.left: slot6.left
         anchors.right: slot5.right
         margin-top: 4

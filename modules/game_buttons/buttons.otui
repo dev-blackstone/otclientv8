@@ -1,6 +1,12 @@
+PanelButtonsWindow < GameButtonsWindow
+  id: panelButtons
+  &save: true
+  &autoOpen: 5
+  !text: tr("Panels")
+  icon: /images/topbuttons/buttons
+
 GameButtonsWindow
   id: buttons
   &save: true
   !text: tr("Buttons")
   icon: /images/topbuttons/buttons
-
