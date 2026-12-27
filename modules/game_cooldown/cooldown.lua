@@ -21,6 +21,7 @@ function init()
                     onSpellGroupCooldown = onSpellGroupCooldown,
                     onSpellCooldown = onSpellCooldown })
   connect(LocalPlayer, { onStatesChange = onStatesChange })
+  connect(ConditionTimes, { onUpdate = refreshConditionIcons })
 
   cooldownButton = modules.client_topmenu.addRightGameToggleButton('cooldownButton', 
     tr('Cooldowns'), '/images/topbuttons/cooldowns', toggle, false, 5)
@@ -52,6 +53,7 @@ function terminate()
                        onSpellGroupCooldown = onSpellGroupCooldown,
                        onSpellCooldown = onSpellCooldown })
   disconnect(LocalPlayer, { onStatesChange = onStatesChange })
+  disconnect(ConditionTimes, { onUpdate = refreshConditionIcons })
   leaveHud()
   if modules.game_hudlayout and modules.game_hudlayout.unregisterElement then
     modules.game_hudlayout.unregisterElement('cooldownHudStrip')
@@ -220,6 +222,8 @@ function onStatesChange(localPlayer, now, old)
 end
 
 function refreshEffects()
+  ConditionTimes.ask()
+  refreshConditionIcons()
   if not effectsPanel then return end
   effectsPanel:destroyChildren()
   local player = g_game.getLocalPlayer()
@@ -279,8 +283,16 @@ local function getPassiveIcon(name, icon)
   return widget, key
 end
 
-local function countPassives()
+local function countConditionIcons()
   local n = 0
+  for _, child in ipairs(cooldownPanel:getChildren()) do
+    if child:getStyleName() == 'ConditionTimeIcon' then n = n + 1 end
+  end
+  return n
+end
+
+local function countPassives()
+  local n = countConditionIcons()  -- they stand in front
   for _ in pairs(passivesShown) do n = n + 1 end
   return n
 end
@@ -297,7 +309,7 @@ function setPassives(list)
       local seconds = tonumber(passive.cooldown)
       widget.passiveText = type(passive.text) == 'string' and passive.text ~= '' and passive.text or nil
       widget.passiveCooldown = seconds and seconds > 0 and math.floor(seconds) or nil
-      cooldownPanel:moveChildToIndex(widget, i)
+      cooldownPanel:moveChildToIndex(widget, i + countConditionIcons())
       keep[key] = true
       if not passiveCooldowns[key] then readyTooltip(widget) end
     end
@@ -312,15 +324,59 @@ function setPassives(list)
   passivesShown = keep
 end
 
--- Bounty buffs (game_bounty, opcode 19): after the passives, and only while they run. They are not cooldowns:
--- the icon stays bright because the buff works, and the time on it counts down until the buff wears off.
-local buffEvent = nil
-
 local function shortTime(seconds)
   if seconds >= 3600 then return math.floor(seconds / 3600) .. 'h' end
   if seconds >= 60 then return math.ceil(seconds / 60) .. 'm' end
   return seconds .. 's'
 end
+
+-- The curse and the other conditions that run out, first in the window with their time left (user, 2026-12-27). The
+-- HUD view shows them in its own row below (refreshEffects). The times come from the server (conditiontimes.lua).
+local conditionEvent = nil
+local CONDITION_ASK_SECONDS = 15  -- a condition can be renewed without a change of the icons
+local FIGHT_ASK_SECONDS = 2       -- a fight renews its own with every blow
+local conditionTicks = 0
+
+function refreshConditionIcons()
+  removeEvent(conditionEvent)
+  conditionEvent = nil
+  if not cooldownPanel then return end
+  local player = g_game.getLocalPlayer()
+  local icons = modules.game_inventory and modules.game_inventory.Icons
+  local keep, count = {}, 0
+  if player and icons and not (hudStrip and hudStrip.inHud) then
+    local states = player:getStates()
+    for bit, info in pairs(icons) do
+      local seconds = bit > 0 and bit32.band(states, bit) > 0 and ConditionTimes.secondsLeft(info.id)
+      if seconds then
+        local icon = cooldownPanel:getChildById(info.id)
+        if not icon then
+          icon = g_ui.createWidget('ConditionTimeIcon', cooldownPanel)
+          icon:setId(info.id)
+          icon:getChildById('state'):setImageSource(info.path)
+          icon:setTooltip(info.tooltip)
+          ConditionTimes.attach(icon)
+          cooldownPanel:moveChildToIndex(icon, 1)
+        end
+        icon:getChildById('time'):setText(shortTime(seconds))
+        keep[info.id] = true
+        count = count + 1
+      end
+    end
+  end
+  for _, child in ipairs(cooldownPanel:getChildren()) do
+    if child:getStyleName() == 'ConditionTimeIcon' and not keep[child:getId()] then child:destroy() end
+  end
+  if count > 0 then
+    conditionTicks = conditionTicks + 1
+    if conditionTicks % (ConditionTimes.isInFight() and FIGHT_ASK_SECONDS or CONDITION_ASK_SECONDS) == 0 then ConditionTimes.ask() end
+    conditionEvent = scheduleEvent(refreshConditionIcons, 1000)
+  end
+end
+
+-- Bounty buffs (game_bounty, opcode 19): after the passives, and only while they run. They are not cooldowns:
+-- the icon stays bright because the buff works, and the time on it counts down until the buff wears off.
+local buffEvent = nil
 
 function refreshBountyBuffs()
   removeEvent(buffEvent)

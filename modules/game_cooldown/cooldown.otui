@@ -152,6 +152,32 @@ BountyBuffIcon < UIWidget
     text-auto-resize: true
     phantom: true
 
+// a condition that runs out (the curse, poison, haste...): its status icon with the time left
+ConditionTimeIcon < UIWidget
+  size: 22 22
+  focusable: false
+  border-width: 1
+  border-color: #57514a
+  background-color: #1d1a17
+
+  UIWidget
+    id: state
+    size: 11 11
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin: 2
+    phantom: true
+
+  Label
+    id: time
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 1
+    font: cipsoftFont
+    color: #ffffff
+    text-auto-resize: true
+    phantom: true
+
 CooldownHudStrip < UIWidget
   id: cooldownHudStrip
   size: 196 91

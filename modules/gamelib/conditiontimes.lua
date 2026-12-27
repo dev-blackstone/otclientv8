@@ -19,13 +19,26 @@ function ConditionTimes.format(seconds)
   return seconds .. 's'
 end
 
+-- "You may not log out during a fight": every blow starts this time anew. While the fight goes on it stands still at its
+-- full length instead of jumping, and runs down once the fight is over (user, 2026-12-27).
+local FIGHT = 'logout_block'
+local FIGHT_RENEWED = 4               -- seconds: this close to the full length a blow has just renewed it
+local fightLength = 0                 -- the longest time the server has sent in this fight
+
+-- seconds left of an effect by now, nil when it has no end
+local function leftOf(key, effect)
+  if not effect.seconds then return nil end
+  if key == FIGHT and (g_game.isAttacking() or effect.seconds > fightLength - FIGHT_RENEWED) then return fightLength end
+  return effect.seconds - math.floor((g_clock.millis() - effectsAt) / 1000)
+end
+
 -- the icon's own text and what the effect does; every effect on its own line when several share the icon
 local function describe(widget)
   local base = widget.rcBaseTooltip
-  local passed = math.floor((g_clock.millis() - effectsAt) / 1000)
+  local key = widget:getId():gsub('^condition_', '')
   local lines = {}
-  for _, effect in ipairs(effects[(widget:getId():gsub('^condition_', ''))] or {}) do
-    local left = effect.seconds and effect.seconds - passed
+  for _, effect in ipairs(effects[key] or {}) do
+    local left = leftOf(key, effect)
     if not left or left > 0 then
       local text = effect.text or ''
       if left then
@@ -47,12 +60,30 @@ local function refresh(widget)
   g_tooltip.refresh(widget)
 end
 
+-- the longest time left of an icon's effects ("condition_cursed"), or nil when the server sent none
+function ConditionTimes.secondsLeft(iconId)
+  local key = iconId:gsub('^condition_', '')
+  local longest = nil
+  for _, effect in ipairs(effects[key] or {}) do
+    local left = leftOf(key, effect)
+    if left and left > 0 then longest = math.max(longest or 0, left) end
+  end
+  return longest
+end
+
+-- a fight is on: its time must be asked for more often, or nobody notices that it is over
+function ConditionTimes.isInFight()
+  return fightLength > 0
+end
+
 local function ask()
   local protocol = g_game.getProtocolGame()
   if not protocol or g_clock.millis() - lastAsk < 300 then return end
   lastAsk = g_clock.millis()
   protocol:sendExtendedJSONOpcode(OPCODE_CONDITIONS, {action = 'get'})
 end
+
+ConditionTimes.ask = ask
 
 -- call for every status icon widget after its tooltip is set
 function ConditionTimes.attach(widget)
@@ -89,5 +120,8 @@ ProtocolGame.registerExtendedJSONOpcode(OPCODE_CONDITIONS, function(protocol, op
       end
     end
   end
+  local fight = effects[FIGHT] and effects[FIGHT][1]
+  fightLength = fight and fight.seconds and math.max(fightLength, fight.seconds) or 0
   refresh(hovered)
+  signalcall(ConditionTimes.onUpdate)
 end)
