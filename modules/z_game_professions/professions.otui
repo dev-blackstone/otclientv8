@@ -128,7 +128,7 @@ MainWindow
       id: hint
       anchors.left: count.left
       anchors.top: count.bottom
-      !text: tr('A profession trainer teaches, advances and forgets professions. Cooking and Fishing are for everyone.')
+      !text: tr('Every profession has its own trainer, who teaches, advances and forgets it. Cooking and Fishing are for everyone.')
 
   ScrollablePanel
     id: cards

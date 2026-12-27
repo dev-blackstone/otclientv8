@@ -148,6 +148,11 @@ local function professionColor(key)
   return PROFESSION_COLOR[key] or COLOR.gold
 end
 
+-- the NPC that teaches a profession; an older server doesn't name one
+local function trainerOf(entry)
+  return type(entry.trainer) == 'string' and entry.trainer or 'a trainer'
+end
+
 local function fillCard(card, entry)
   local color = professionColor(entry.key)
   card:getChildById('stripe'):setBackgroundColor(color)
@@ -172,12 +177,12 @@ local function fillCard(card, entry)
     local stageText
     if entry.stage then
       stageText = entry.stage .. (entry.nextStage and (' \183 next: ' .. entry.nextStage.name .. ' for ' .. entry.nextStage.price
-        .. ' gold from level ' .. entry.nextStage.characterLevel .. ' at a trainer') or ' \183 highest stage')
+        .. ' gold from level ' .. entry.nextStage.characterLevel .. ' at ' .. trainerOf(entry)) or ' \183 highest stage')
     else
       stageText = 'Everyone can do this; it does not count as a profession.'
     end
     if entry.cap and entry.level and entry.level >= entry.cap and entry.nextStage then
-      stageText = 'At the ' .. entry.stage .. ' cap: learn ' .. entry.nextStage.name .. ' at a trainer to advance (' .. entry.nextStage.price .. ' gold).'
+      stageText = 'At the ' .. entry.stage .. ' cap: learn ' .. entry.nextStage.name .. ' at ' .. trainerOf(entry) .. ' to advance (' .. entry.nextStage.price .. ' gold).'
     end
     card:getChildById('line1'):setText(stageText)
     -- focus picks (made at a trainer): the picks on the card, every slot with both options in the tooltip
@@ -198,13 +203,13 @@ local function fillCard(card, entry)
     end
     card:getChildById('line2'):setText(line2)
     if #focusLines > 0 then
-      unlockText = unlockText .. (unlockText ~= '' and '\n' or '') .. table.concat(focusLines, '\n') .. '\nPick or change focuses at a profession trainer.'
+      unlockText = unlockText .. (unlockText ~= '' and '\n' or '') .. table.concat(focusLines, '\n') .. '\nPick or change focuses at ' .. trainerOf(entry) .. '.'
     end
   else
     card:getChildById('level'):setText('Not learned')
     card:getChildById('level'):setColor(COLOR.dim)
     fill:setWidth(0)
-    card:getChildById('line1'):setText('A trainer teaches it for ' .. (info.learnPrice or 0) .. ' gold from level ' .. (info.learnLevel or 0) .. '.')
+    card:getChildById('line1'):setText(trainerOf(entry):gsub('^%l', string.upper) .. ' teaches it for ' .. (info.learnPrice or 0) .. ' gold from level ' .. (info.learnLevel or 0) .. '.')
     card:getChildById('line2'):setText(unlockText)
     card:setOpacity(0.75)
   end
@@ -307,7 +312,7 @@ function refreshOrders()
   ordersWindow:recursiveGetChildById('tokens'):setText(orders.novice and '' or 'Profession tokens: ' .. (tonumber(orders.tokens) or 0))
   ordersWindow:recursiveGetChildById('hint'):setText((orders.near and 'Fill orders with the items in your backpack and bags.'
     or 'Stand at a notice board to fill orders.') .. ' New orders in ' .. waitText(orders.reset) .. '.' ..
-    (orders.novice and '' or ' Tamsin teaches rare recipes for tokens.'))
+    (orders.novice and '' or ' Profession trainers teach rare recipes for tokens.'))
   refreshWeekly()
   local rows = ordersWindow:recursiveGetChildById('rows')
   local restoreScroll = rows:rebuildChildren()

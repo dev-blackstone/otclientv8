@@ -281,7 +281,7 @@ function setProfessions(list)
       local tip = tostring(entry.name or entry.key) .. ' level ' .. entry.level
       local atCap = tonumber(entry.cap) and tonumber(entry.level) >= tonumber(entry.cap)
       if atCap then
-        tip = tip .. (entry.nextStage and (', learn ' .. tostring(entry.nextStage.name) .. ' at a trainer to go on') or ', the highest level')
+        tip = tip .. (entry.nextStage and (', learn ' .. tostring(entry.nextStage.name) .. ' at ' .. tostring(entry.trainer or 'a trainer') .. ' to go on') or ', the highest level')
       else
         tip = tip .. ', ' .. (tonumber(entry.percent) or 0) .. '% to the next'
       end

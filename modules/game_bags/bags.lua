@@ -585,7 +585,7 @@ function refresh()
     newBar[position] = item and item:getId() or nil
     if not item then
       widget:setTooltip(tr('Empty bag slot: drag a profession bag or a backpack here.') .. '\n'
-        .. tr('Profession bags: Tamsin, the profession trainer, gives you one when you learn a gathering profession and sells more.') .. '\n'
+        .. tr('Profession bags: the trainer of a gathering profession gives you one when you learn it and sells bigger ones.') .. '\n'
         .. tr('Bigger bags are made by leatherworkers.'))
     end
     if rack then widget.position = rack:getSlotPosition(slot or rack:getItemsCount()) end
