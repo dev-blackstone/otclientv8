@@ -41,6 +41,40 @@ function quickLootAt(position)
   send({action = 'loot', x = position.x, y = position.y, z = position.z})
 end
 
+-- Loots what lies there, and opens the container when the server found nothing to loot: a bag, a corpse with only
+-- equipment left, one too far away or of another player.
+local openInstead = nil
+function quickLootOrOpen(thing)
+  local position = thing:getPosition()
+  openInstead = {id = thing:getId(), position = position}
+  send({action = 'loot', x = position.x, y = position.y, z = position.z, quiet = true})
+end
+
+local function openClicked()
+  local clicked = openInstead
+  openInstead = nil
+  local tile = clicked and g_map.getTile(clicked.position)
+  local thing = tile and tile:getTopUseThing()
+  if thing and thing:getId() == clicked.id and thing:isContainer() then g_game.open(thing) end
+end
+
+-- chests stand in the way, corpses and bags do not
+local function isWalkable(item)
+  return not g_things.getThingType(item:getId(), ThingCategoryItem):isNotWalkable()
+end
+
+-- option "Quick loot with a right-click": a plain right-click on a corpse on the map loots it instead of opening it.
+-- Chests and boxes (not walkable) are never asked for.
+function isLootClick(keyboardModifiers, mouseButton, useThing, attackCreature, creatureThing)
+  if keyboardModifiers ~= KeyboardNoModifier or mouseButton ~= MouseRightButton or g_mouse.isPressed(MouseLeftButton) then
+    return false
+  end
+  local player = g_game.getLocalPlayer()
+  if (attackCreature and attackCreature ~= player) or (creatureThing and creatureThing ~= player) then return false end
+  return modules.client_options.getOption('quickLootRightClick') and useThing ~= nil and useThing:isItem()
+    and useThing:isContainer() and isWalkable(useThing) and useThing:getPosition().x ~= 0xffff
+end
+
 function quickLootAround()
   if g_game.isOnline() and not Keybind.areActionsBlocked() then
     send({action = 'loot'})
@@ -185,7 +219,11 @@ local function onFastLootOpcode(protocol, opcode, data)
     onIgnoredLoot(data)
     return
   end
-  if type(data) == 'table' and data.action == 'looted' and tonumber(data.count) and tonumber(data.count) > 0 then
+  if type(data) ~= 'table' or data.action ~= 'looted' then return end
+  if (tonumber(data.count) or 0) == 0 then
+    openClicked()
+  else
+    openInstead = nil
     if modules.game_sounds and modules.game_sounds.playEvent then
       modules.game_sounds.playEvent('quickLoot')
     end

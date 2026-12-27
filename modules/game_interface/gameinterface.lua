@@ -740,6 +740,9 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
       createThingMenu(menuPosition, lookThing, useThing, creatureThing)      
       return true
     end
+  elseif isLootClick(keyboardModifiers, mouseButton, useThing, attackCreature, creatureThing) then
+    quickLootOrOpen(useThing)  -- fastloot.lua
+    return true
   elseif not modules.client_options.getOption('classicControl') then
     if keyboardModifiers == KeyboardNoModifier and mouseButton == MouseRightButton then
       createThingMenu(menuPosition, lookThing, useThing, creatureThing)

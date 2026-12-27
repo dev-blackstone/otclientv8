@@ -7,6 +7,16 @@ OptionPanel
       visible: false
 
   OptionCheckBox
+    id: quickLootRightClick
+    !text: tr('Quick loot with a right-click on a corpse')
+    !tooltip: tr('Takes valuables, products and gold right away. When there is nothing to take, for example only equipment, the corpse opens as usual. Ctrl+click still offers to open it.')
+
+  OptionCheckBox
+    id: npcAnswerIcons
+    !text: tr('Show the answers to an NPC as buttons above it')
+    !tooltip: tr('A check and a cross, or the words to choose from. Without them you still click the answers in the NPC chat, or type them.')
+
+  OptionCheckBox
     id: autoChaseOverride
     !text: tr('Allow auto chase override')
 
