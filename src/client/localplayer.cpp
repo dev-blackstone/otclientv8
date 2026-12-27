@@ -435,6 +435,12 @@ void LocalPlayer::turn(Otc::Direction direction)
 
 void LocalPlayer::setStates(int states)
 {
+    // the server has no icon for hunger: it is the regeneration time that ran out
+    if(m_regenerationTime == 0)
+        states |= Otc::IconHungry;
+    else
+        states &= ~Otc::IconHungry;
+
     if(m_states != states) {
         int oldStates = m_states;
         m_states = states;
@@ -634,6 +640,7 @@ void LocalPlayer::setRegenerationTime(double regenerationTime)
         m_regenerationTime = regenerationTime;
 
         callLuaField("onRegenerationChange", regenerationTime, oldRegenerationTime);
+        setStates(m_states); // the hunger icon
     }
 }
 
