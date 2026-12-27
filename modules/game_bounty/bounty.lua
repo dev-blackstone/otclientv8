@@ -13,6 +13,7 @@ local TALL = 24          -- how much taller cards and window are when a set has 
 local CHOSEN_COLOR = '#e6c36a'
 local CARD_LIFT = 6      -- how far the chosen card rises (its margin-top in bounty.otui)
 local RAY_QUALITIES = {Epic = true, Legendary = true}  -- slowly turning rays behind the item
+local TITLE_HEIGHT = 26  -- two lines, also for short titles
 local STAT_LINE = 14     -- height of a line of rolled stats
 local TURN_TIME = 320  -- ms for one turn (front to back, or back to front)
 
@@ -158,7 +159,9 @@ local function fillCard(card, choice)
     item:setItemCount(tonumber(choice.count))  -- the picture of a pile, without the number
     item:setShowCount(false)
   end
-  face:getChildById('title'):setText(tostring(choice.title or ''))
+  local title = face:getChildById('title')
+  title:setText(tostring(choice.title or ''))
+  title:setHeight(math.max(TITLE_HEIGHT, title:getTextSize().height))  -- a third line pushes the texts below down
   face:getChildById('text'):setText(tostring(choice.text or ''))
   local stats = {}
   for _, line in ipairs(type(choice.stats) == 'table' and choice.stats or {}) do
