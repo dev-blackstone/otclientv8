@@ -69,3 +69,20 @@ OptionPanel
     id: workSoundVolume
     minimum: 0
     maximum: 100
+
+  OptionCheckBox
+    id: enableStepSound
+    !text: tr('Play footsteps')
+    !tooltip: tr('Louder on streets, stone and wood, softer on grass, earth and sand; snow crunches')
+
+  Label
+    id: stepSoundVolumeLabel
+    !text: tr('Footstep volume: %d', 100)
+    @onSetup: |
+      local value = modules.client_options.getOption('stepSoundVolume')
+      self:setText(tr('Footstep volume: %d', value))
+
+  OptionScrollbar
+    id: stepSoundVolume
+    minimum: 0
+    maximum: 100

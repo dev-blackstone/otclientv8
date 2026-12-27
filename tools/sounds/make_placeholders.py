@@ -3,7 +3,7 @@
 
 Every file is synthesized (no samples), so the result is free to use and can be
 regenerated at any time. Replace single files with real recordings later; this
-script only writes the names listed in EFFECTS, MUSIC and AMBIENT below and
+script only writes the names listed in EFFECTS, WORK, STEPS, MUSIC and AMBIENT below and
 never touches other files in data/sounds/rc.
 
     pip install soundfile          (brings numpy and libsndfile with Vorbis)
@@ -716,6 +716,56 @@ def coins(rng):
     return finish(reverb(x, rng, 0.3, 0.12), 0.6)
 
 
+def step(rng, ground, v):
+    """One footstep: the heel, then the sole a moment later. Hard floors click, soft ones only rustle or crunch."""
+    n = secs(0.34)
+    late = 0.055 + 0.012 * v
+
+    def both(make, sole=0.6):
+        return at(n, make(), 0) + at(n, make() * sole, late)
+
+    if ground == "stone":      # boots on paving
+        x = both(lambda: thud(rng, n, 210 - 20 * v, 95, 0.022) * 0.8
+                 + band(noise(rng, n), lo=1500, hi=5200) * env(n, 0.0006, 0.012) * 0.9)
+        x += band(noise(rng, n), lo=2500, hi=7000) * env(n, 0.03, 0.03) * 0.10
+        return finish(reverb(x, rng, 0.35, 0.12), 0.8)
+    if ground == "wood":       # hollow planks
+        x = both(lambda: partials(172 + 14 * v, n, [1, 1.9, 3.1], [0.05, 0.03, 0.015], [1, 0.5, 0.25]) * env(n, 0.001, 0.06)
+                 + band(noise(rng, n), lo=500, hi=2600) * env(n, 0.0008, 0.012) * 0.6)
+        return finish(reverb(x, rng, 0.25, 0.1), 0.8)
+    if ground == "grass":      # blades brushing past a soft tread
+        x = thud(rng, n, 95, 55, 0.03) * 0.35
+        x += band(noise(rng, n), lo=1800, hi=6500) * env(n, 0.02, 0.05) * (0.6 + 0.4 * np.abs(osc(31 + 7 * v, n))) * 0.5
+        return finish(x, 0.6)
+    if ground == "earth":      # packed soil with a few crumbs
+        x = both(lambda: thud(rng, n, 120 - 8 * v, 60, 0.03) * 0.8 + band(noise(rng, n), lo=300, hi=1800) * env(n, 0.003, 0.025) * 0.6)
+        x += sparks(rng, n, 5, 1500, 4000, 0.003, spread=0.12) * 0.12
+        return finish(x, 0.65)
+    if ground == "sand":       # a dry, dull slide
+        x = band(noise(rng, n), lo=700, hi=3800) * env(n, 0.03, 0.055) + thud(rng, n, 90, 50, 0.03) * 0.3
+        return finish(x, 0.6)
+    if ground == "snow":       # the crunch of pressed snow: many small cracks, squeezed tighter and tighter
+        n = secs(0.42)
+        x = np.zeros(n)
+        for i in range(46):
+            t = 0.01 + 0.24 * rng.uniform(0, 1) ** 0.8
+            k = secs(0.03)
+            x += at(n, band(noise(rng, k), lo=900 + 600 * rng.uniform(0, 1), hi=5200) * env(k, 0.0005, 0.005), t) * rng.uniform(0.3, 1)
+        x += band(noise(rng, n), lo=600, hi=2600) * env(n, 0.05, 0.06, hold=0.05) * 0.5
+        x += thud(rng, n, 100, 60, 0.04) * 0.3
+        return finish(x, 0.75)
+    x = band(noise(rng, n), lo=500, hi=3500) * env(n, 0.008, 0.06) * 0.7      # shallow water
+    for i in range(6):
+        k = secs(0.05)
+        f = rng.uniform(500, 1300)
+        x += at(n, np.sin(2 * np.pi * np.cumsum(sweep(f, f * 1.7, k)) / SR) * env(k, 0.003, 0.014), rng.uniform(0.02, 0.2)) * 0.4
+    return finish(x, 0.7)
+
+
+STEPS = {"step/%s_%d" % (ground, v + 1): (lambda r, g=ground, i=v: loud(step(r, g, i), 0.12))
+         for ground in ("stone", "wood", "grass", "earth", "sand", "snow", "water") for v in range(3)}
+
+
 WORK = {
     "work/chop_1": lambda r: chop(r, 0), "work/chop_2": lambda r: chop(r, 1), "work/tree_fall": tree_fall,
     "work/pick_1": lambda r: pick(r, 0), "work/pick_2": lambda r: pick(r, 1), "work/ore": ore_found,
@@ -994,7 +1044,7 @@ def main():
     ap.add_argument("names", nargs="*", help="only these sounds (e.g. combat/hit_1)")
     ap.add_argument("--out", default=OUT, help="target folder (default: data/sounds/rc)")
     args = ap.parse_args()
-    table = {**EFFECTS, **WORK, **MUSIC, **AMBIENT}
+    table = {**EFFECTS, **WORK, **STEPS, **MUSIC, **AMBIENT}
     names = args.names or list(table)
     unknown = [n for n in names if n not in table]
     if unknown:

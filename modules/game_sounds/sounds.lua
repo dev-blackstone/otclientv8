@@ -1,6 +1,7 @@
 -- Gameplay sounds, all worked out in the client:
 --  * magic effects and missiles the server already sends -> combat sounds, panned and
 --    quieter with distance (mapping in /sounds/rc/sounds.json)
+--  * the ground under the own character -> footsteps (sounds.json "steps", surfaces in grounds.json)
 --  * health drops, low health/mana, level up, private messages, loot -> events
 --  * area music and ambience from /sounds/rc/areas.json, cross-faded, with optional battle music
 -- Every category has its own on/off switch and volume in the Sound options.
@@ -8,6 +9,7 @@
 local SOUND_DIR = "/sounds/rc/"
 local SOUNDS_FILE = SOUND_DIR .. "sounds.json"
 local AREAS_FILE = SOUND_DIR .. "areas.json"
+local GROUNDS_FILE = SOUND_DIR .. "grounds.json"  -- surface -> client ids of its grounds (tools/sounds/ground_surfaces.py)
 
 local MAX_VOICES = 16        -- effect sounds playing at once
 local MAX_DISTANCE = 15      -- tiles; farther effects are not heard
@@ -24,6 +26,7 @@ local CATEGORIES = {
   damage    = { enable = "enableDamageSound",    volume = "damageSoundVolume", base = 0.85 },
   interface = { enable = "enableInterfaceSound", volume = "interfaceSoundVolume", base = 0.85 },
   work      = { enable = "enableWorkSound",      volume = "workSoundVolume", base = 0.85 },
+  step      = { enable = "enableStepSound",      volume = "stepSoundVolume", base = 0.85 },
 }
 
 -- every sound belongs to a group that can be switched off on its own (Sound > Individual sounds)
@@ -95,11 +98,13 @@ local DEFAULTS = {
   enableDamageSound = true, damageSoundVolume = 80,
   enableInterfaceSound = true, interfaceSoundVolume = 70,
   enableWorkSound = true, workSoundVolume = 70,
+  enableStepSound = true, stepSoundVolume = 50,
   enableBattleMusic = true, muteInBackground = false,
 }
 
 local config = { effects = {}, missiles = {}, events = {} }
 local areas = { areas = {} }
+local surfaces = {}    -- client id of a ground -> surface ("stone", "snow", ...; "none" is silent)
 local available = {}   -- file -> true when the .ogg exists
 local voices = {}
 local lastPlayed = {}
@@ -192,7 +197,8 @@ local function readJson(path)
 end
 
 local function loadConfig()
-  config = { effects = {}, missiles = {}, events = {}, work = {} }
+  config = { effects = {}, missiles = {}, events = {}, work = {}, steps = {} }
+  surfaces = {}
   areas = { areas = {} }
   available = {}
 
@@ -201,7 +207,7 @@ local function loadConfig()
 
   -- check which files exist once, so missing sounds stay silent instead of logging errors
   local files = {}
-  for _, group in ipairs({ "effects", "missiles", "events", "work" }) do
+  for _, group in ipairs({ "effects", "missiles", "events", "work", "steps" }) do
     for _, entry in pairs(raw[group] or {}) do
       collectFiles(entry, files)
     end
@@ -236,6 +242,14 @@ local function loadConfig()
     local e = normalize(entry, "work")
     if e then e.group = e.group or (name:find(":break$") and "toolBreak") or name:match("^[^:]+") end
     config.work[name] = e
+  end
+  for name, entry in pairs(raw.steps or {}) do
+    config.steps[name] = normalize(entry, "step")
+  end
+  for surface, ids in pairs(readJson(GROUNDS_FILE) or {}) do
+    for _, id in ipairs(type(ids) == "table" and ids or {}) do
+      surfaces[id] = surface
+    end
   end
 
   local function track(value)
@@ -654,9 +668,23 @@ function onOptionChange(key, value)
   applyGains()
 end
 
+-- one step onto a neighbour tile; stairs, teleports and logging in are no steps
+local function playStep(newPos, oldPos)
+  if not newPos or not oldPos or newPos.z ~= oldPos.z
+      or math.max(math.abs(newPos.x - oldPos.x), math.abs(newPos.y - oldPos.y)) ~= 1 then
+    return
+  end
+  local tile = g_map.getTile(newPos)
+  local ground = tile and tile:getGround()
+  if ground then
+    playEntry(config.steps[surfaces[ground:getId()] or "default"])
+  end
+end
+
 local function onPositionChange(creature, newPos, oldPos)
   if newPos then
     updateMusic()
+    playStep(newPos, oldPos)
   end
 end
 

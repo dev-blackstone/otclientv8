@@ -42,6 +42,8 @@ local defaultOptions = {
   workSoundVolume = 70,
   muteInBackground = false,
   enableLights = true,
+  enableStepSound = true,
+  stepSoundVolume = 50,
   floorFading = 500,
   moveStacksDirectly = false,
   crosshair = 2,
@@ -645,6 +647,7 @@ SOUND_OPTIONS = {
   enableAmbientSound = false,
   enableBattleMusic = false,
   enableCombatSound = false,
+  stepSoundVolume = "Footstep volume: %d",
   combatSoundOthers = false,
   enableDamageSound = false,
   enableInterfaceSound = false,
@@ -653,6 +656,7 @@ SOUND_OPTIONS = {
 }
 
 -- only the options of the chosen view (classic or HUD) are shown
+  enableStepSound = false,
 function showViewOptions(classic)
   if g_app.isMobile() then return end
   gameWindowPanel:getChildById("sidePanels"):setVisible(classic)

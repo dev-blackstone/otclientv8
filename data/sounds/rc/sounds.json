@@ -1,5 +1,5 @@
 {
-  "_help": "Sound files live in data/sounds/rc/<name>.ogg (name without .ogg). effects/missiles are keyed by the effect or missile id the server sends (TFS CONST_ME_* / CONST_ANI_*). An entry is a name, a list of names (one is picked at random) or {files, gain, pitch (random +-), throttle (ms), category}. Categories: combat, damage, interface. Missing files stay silent. work is keyed \"<kind>:<result>\" or \"<kind>\" (server opcode 14; kinds woodcutting, mining, harvesting, smithing, cooking, alchemy, enchanting, crafting; results hit, found, break, done). Every entry may name a \"group\" (the switch in Sound > Individual sounds); without one it is guessed from the file or event name. \"onlySelf\": true plays an effect only on the player's own tile (teleport, which monster spawns use too).",
+  "_help": "Sound files live in data/sounds/rc/<name>.ogg (name without .ogg). effects/missiles are keyed by the effect or missile id the server sends (TFS CONST_ME_* / CONST_ANI_*). An entry is a name, a list of names (one is picked at random) or {files, gain, pitch (random +-), throttle (ms), category}. Categories: combat, damage, interface, work, step. Missing files stay silent. work is keyed \"<kind>:<result>\" or \"<kind>\" (server opcode 14; kinds woodcutting, mining, harvesting, smithing, cooking, alchemy, enchanting, crafting; results hit, found, break, done). steps is keyed by the surface of the ground (grounds.json; \"default\" for the others), its gain is how loud that surface is. Every entry may name a \"group\" (the switch in Sound > Individual sounds); without one it is guessed from the file or event name. \"onlySelf\": true plays an effect only on the player's own tile (teleport, which monster spawns use too).",
   "effects": {
     "1": {
       "files": [
@@ -626,6 +626,88 @@
         "work/crafting"
       ],
       "pitch": 0.05
+    }
+  },
+  "steps": {
+    "stone": {
+      "files": [
+        "step/stone_1",
+        "step/stone_2",
+        "step/stone_3"
+      ],
+      "gain": 1,
+      "pitch": 0.08,
+      "throttle": 90
+    },
+    "wood": {
+      "files": [
+        "step/wood_1",
+        "step/wood_2",
+        "step/wood_3"
+      ],
+      "gain": 0.9,
+      "pitch": 0.08,
+      "throttle": 90
+    },
+    "snow": {
+      "files": [
+        "step/snow_1",
+        "step/snow_2",
+        "step/snow_3"
+      ],
+      "gain": 0.8,
+      "pitch": 0.08,
+      "throttle": 90
+    },
+    "water": {
+      "files": [
+        "step/water_1",
+        "step/water_2",
+        "step/water_3"
+      ],
+      "gain": 0.65,
+      "pitch": 0.08,
+      "throttle": 90
+    },
+    "earth": {
+      "files": [
+        "step/earth_1",
+        "step/earth_2",
+        "step/earth_3"
+      ],
+      "gain": 0.45,
+      "pitch": 0.08,
+      "throttle": 90
+    },
+    "sand": {
+      "files": [
+        "step/sand_1",
+        "step/sand_2",
+        "step/sand_3"
+      ],
+      "gain": 0.4,
+      "pitch": 0.08,
+      "throttle": 90
+    },
+    "grass": {
+      "files": [
+        "step/grass_1",
+        "step/grass_2",
+        "step/grass_3"
+      ],
+      "gain": 0.35,
+      "pitch": 0.08,
+      "throttle": 90
+    },
+    "default": {
+      "files": [
+        "step/earth_1",
+        "step/earth_2",
+        "step/earth_3"
+      ],
+      "gain": 0.45,
+      "pitch": 0.08,
+      "throttle": 90
     }
   }
 }
