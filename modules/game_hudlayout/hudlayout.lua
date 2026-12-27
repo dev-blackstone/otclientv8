@@ -520,6 +520,7 @@ function init()
   editButton = modules.client_topmenu.addRightGameButton('hudLayoutButton', tr('Edit HUD layout'),
     '/images/topbuttons/hudlayout', toggleEditMode)
   editButton.tooltipKey = 'Ctrl+Shift+L'
+  editButton:setVisible(active)   -- only the HUD view can be edited
   if g_game.isOnline() then
     if modules.game_actionbar and modules.game_actionbar.registerHudBars then
       modules.game_actionbar.registerHudBars()
@@ -1811,6 +1812,7 @@ function apply()
   end
   if not active then
     active = true
+    if editButton then editButton:show() end
     connect(root(), { onGeometryChange = onRootResize })
     modules.game_healthinfo.updateTopBarsVisible()  -- the classic view may have hidden them
   end
@@ -1866,6 +1868,7 @@ function restore()
   hideSmallHint()
   if not active then return end
   active = false
+  if editButton then editButton:hide() end
   disconnect(root(), { onGeometryChange = onRootResize })
   returnWindows()
   local panel = root()

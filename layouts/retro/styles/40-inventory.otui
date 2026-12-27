@@ -280,23 +280,6 @@ InventoryWindow < HeadlessMiniWindow
         !tooltip: tr('Show or hide the buttons that open and close the panels: skills, battle list, bags and so on')
         anchors.top: prev.top
         anchors.right: slot5.right
-
-      Panel
-        id: conditionPanel
-        layout:
-          type: grid
-          cell-size: 18 18
-          cell-spacing: 2
-          flow: true
-        height: 22
-        padding: 2
-        anchors.top: buttonsToggle.bottom
-        anchors.left: slot6.left
-        anchors.right: slot5.right
-        margin-top: 4
-        border-width: 1
-        border-color: #00000077
-        background-color: #ffffff22
         
     Panel
       margin-top: 5
@@ -382,3 +365,22 @@ InventoryWindow < HeadlessMiniWindow
           !tooltip: tr('Leave the game')
           &tooltipKey: 'Misc|Logout'
 
+    // below everything else, over the full width; the window grows for it (fitConditions in inventory.lua)
+    Panel
+      id: conditionPanel
+      layout:
+        type: grid
+        cell-size: 18 18
+        cell-spacing: 2
+        flow: true
+      height: 22
+      padding: 2
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      margin-left: 6
+      margin-right: 6
+      margin-bottom: 3
+      border-width: 1
+      border-color: #00000077
+      background-color: #ffffff22
