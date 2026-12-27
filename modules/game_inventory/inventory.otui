@@ -2,6 +2,16 @@
 InventoryConditionIcon < UIWidget
   size: 18 18
 
+  Label
+    id: time
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    background-color: #000000aa
+    font: cipsoftFont
+    color: #ffffff
+    text-auto-resize: true
+    phantom: true
+
 InventoryWindow
   id: inventoryWindow
   !text: tr('Inventory')

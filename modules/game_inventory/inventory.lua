@@ -144,6 +144,7 @@ function init()
   end
 
 
+  connect(ConditionTimes, { onUpdate = refreshConditionTimes })
   connect(LocalPlayer, { onStatesChange = onStatesChange,
                          onSoulChange = onSoulChange,
                          onFreeCapacityChange = onFreeCapacityChange })
@@ -183,6 +184,9 @@ function terminate()
   disconnect(LocalPlayer, { onOutfitChange = onOutfitChange })
   -- controls end
   -- status
+  disconnect(ConditionTimes, { onUpdate = refreshConditionTimes })
+  removeEvent(conditionTimesEvent)
+  conditionTimesEvent = nil
   disconnect(LocalPlayer, { onStatesChange = onStatesChange,
                          onSoulChange = onSoulChange,
                          onFreeCapacityChange = onFreeCapacityChange })
@@ -540,10 +544,24 @@ end
 -- 2026-12-27). More icons than fit into one row: the box and the window grow by a row, and shrink again afterwards.
 local ICON_CELL = 20          -- icon and the gap to the next one
 local BOX_ROOM = 26           -- one row of the box with its gap
+local MIN_MARGIN = 2          -- left and right of the box
 local extraRows, boxRoom = 0, 0
+
+-- the box is as wide as the icons of a full row and stands in the middle (user, 2026-12-27); returns the icons of a row
+local function fitBoxWidth()
+  if not buttonsToggle then return math.max(1, math.floor((conditionPanel:getWidth() - 4 + 2) / ICON_CELL)) end
+  local parent = conditionPanel:getParent()
+  local room = parent:getWidth() - parent:getPaddingLeft() - parent:getPaddingRight()
+  local perRow = math.max(1, math.floor((room - 2 * MIN_MARGIN - 4 + 2) / ICON_CELL))
+  local spare = math.max(0, room - (perRow * ICON_CELL - 2 + 4))
+  conditionPanel:setMarginLeft(math.floor(spare / 2))
+  conditionPanel:setMarginRight(math.ceil(spare / 2))
+  return perRow
+end
+
 function fitConditions()
   if not conditionPanel or conditionPanel:isDestroyed() then return end
-  local perRow = math.max(1, math.floor((conditionPanel:getWidth() - 4 + 2) / ICON_CELL))
+  local perRow = fitBoxWidth()
   local elsewhere = modules.game_cooldown and modules.game_cooldown.showsStatusEffects and modules.game_cooldown.showsStatusEffects()
   local count = conditionPanel:getChildCount()
   conditionPanel:setVisible(not elsewhere and (not buttonsToggle or count > 0))
@@ -563,6 +581,24 @@ function loadIcon(bitChanged)
   icon:setTooltip(Icons[bitChanged].tooltip)
   ConditionTimes.attach(icon)  -- time left on mouseover (opcode 18)
   return icon
+end
+
+-- the time left on every icon of the box, as in the cooldown window (user, 2026-12-27)
+conditionTimesEvent = nil
+function refreshConditionTimes()
+  removeEvent(conditionTimesEvent)
+  conditionTimesEvent = nil
+  if not conditionPanel or conditionPanel:isDestroyed() then return end
+  local timed = false
+  for _, icon in ipairs(conditionPanel:getChildren()) do
+    local seconds = ConditionTimes.secondsLeft(icon:getId())
+    icon:getChildById('time'):setText(seconds and ConditionTimes.short(seconds) or '')
+    timed = timed or seconds ~= nil
+  end
+  if timed then
+    ConditionTimes.keepFresh()
+    conditionTimesEvent = scheduleEvent(refreshConditionTimes, 1000)
+  end
 end
 
 function onSoulChange(localPlayer, soul)
@@ -611,4 +647,6 @@ function onStatesChange(localPlayer, now, old)
       toggleIcon(bitChanged)
     end
   end
+  ConditionTimes.ask()
+  refreshConditionTimes()
 end

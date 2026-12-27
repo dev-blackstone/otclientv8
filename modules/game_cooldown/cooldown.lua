@@ -15,8 +15,7 @@ groupCooldown = {}
 conditionEvent = nil
 
 hudStrip = nil
-statusStrip = nil      -- the status effects are no spells: their own part of the HUD (user, 2026-12-27)
-conditionPanel = nil   -- the same in the window view: a row of their own
+statusStrip = nil  -- the status effects are no spells: their own part of the HUD, never in the cooldown window (user, 2026-12-27)
 
 function init()
   connect(g_game, { onGameStart = online,
@@ -36,7 +35,6 @@ function init()
 
   contentsPanel = cooldownWindow:getChildById('contentsPanel')
   cooldownPanel = contentsPanel:getChildById('cooldownPanel')
-  conditionPanel = contentsPanel:getChildById('conditionPanel')
 
   -- preload cooldown images
   for k,v in pairs(SpelllistSettings) do
@@ -151,11 +149,9 @@ function createHudStrip()
   statusStrip = g_ui.createWidget('StatusHudStrip', modules.game_interface.getRootPanel())
   statusStrip:hide()
   -- the box in the inventory shows the effects only while this place is closed
-  for _, panel in ipairs({statusStrip, conditionPanel}) do
-    connect(panel, {onVisibilityChange = function()
-      if modules.game_inventory and modules.game_inventory.fitConditions then modules.game_inventory.fitConditions() end
-    end})
-  end
+  connect(statusStrip, {onVisibilityChange = function()
+    if modules.game_inventory and modules.game_inventory.fitConditions then modules.game_inventory.fitConditions() end
+  end})
   registerHud()
 end
 
@@ -237,7 +233,6 @@ function enterHud()
     row:setBackgroundColor('#00000000')
   end
   if cooldownWindow:isVisible() then cooldownWindow:hide() end
-  conditionPanel:hide()
   hudStrip:show()
   hudStrip:raise()
 end
@@ -245,7 +240,6 @@ end
 function leaveHud()
   if not hudStrip or not hudStrip.inHud then return end
   hudStrip.inHud = false
-  conditionPanel:show()
   cooldownWindow.hudSkip = nil
   hudStrip:hide()
   contentsPanel:setParent(cooldownWindow)
@@ -345,44 +339,24 @@ function setPassives(list)
   passivesShown = keep
 end
 
-local function shortTime(seconds)
-  if seconds >= 3600 then return math.floor(seconds / 3600) .. 'h' end
-  if seconds >= 60 then return math.ceil(seconds / 60) .. 'm' end
-  return seconds .. 's'
-end
-
--- The status effects (curse, poison, fight...) with their time left, the newest first: their own part of the HUD, or the
--- last row of the window. The times come from the server (conditiontimes.lua).
-local CONDITION_ASK_SECONDS = 15  -- a condition can be renewed without a change of the icons
-local FIGHT_ASK_SECONDS = 2       -- a fight renews its own with every blow
-local conditionTicks = 0
-
+-- The status effects (curse, poison, fight...) with their time left, the newest first: their own part of the HUD. Without
+-- the HUD view the box in the inventory shows them. The times come from the server (conditiontimes.lua).
 local STATUS_PER_ROW, STATUS_ROW = 9, 20  -- 196 px wide: nine icons of 18 px with 2 px between them
 
--- the effects can be seen here (window open, or the part of the HUD shown)
+-- the effects can be seen here (the part of the HUD is shown)
 function showsStatusEffects()
-  local panel = statusStrip and (statusStrip.inHud and statusStrip or conditionPanel)
-  return panel ~= nil and panel:isVisible()
-end
-
--- more than one row of effects: the part of the HUD, or the window, grows
-local function fitStatusRows(panel)
-  local height = 18 + math.max(0, math.ceil(panel:getChildCount() / STATUS_PER_ROW) - 1) * STATUS_ROW
-  local change = height - panel:getHeight()
-  if change == 0 then return end
-  panel:setHeight(height)
-  if panel == conditionPanel then
-    cooldownWindow:growBy(change)
-  end
+  return statusStrip ~= nil and statusStrip.inHud == true and statusStrip:isVisible()
 end
 
 function refreshConditionIcons()
   removeEvent(conditionEvent)
   conditionEvent = nil
-  if not conditionPanel or not statusStrip then return end
-  local panel = statusStrip.inHud and statusStrip or conditionPanel
-  local other = statusStrip.inHud and conditionPanel or statusStrip
-  other:destroyChildren()
+  if not statusStrip then return end
+  local panel = statusStrip
+  if not panel.inHud then
+    panel:destroyChildren()
+    return
+  end
   local player = g_game.getLocalPlayer()
   local icons = modules.game_inventory and modules.game_inventory.Icons
   local keep, timed = {}, false
@@ -400,7 +374,7 @@ function refreshConditionIcons()
           panel:moveChildToIndex(icon, 1)
         end
         local seconds = ConditionTimes.secondsLeft(info.id)
-        icon:getChildById('time'):setText(seconds and shortTime(seconds) or '')
+        icon:getChildById('time'):setText(seconds and ConditionTimes.short(seconds) or '')
         keep[info.id] = true
         timed = timed or seconds ~= nil
       end
@@ -409,10 +383,9 @@ function refreshConditionIcons()
   for _, child in ipairs(panel:getChildren()) do
     if not keep[child:getId()] then child:destroy() end
   end
-  fitStatusRows(panel)
+  panel:setHeight(18 + math.max(0, math.ceil(panel:getChildCount() / STATUS_PER_ROW) - 1) * STATUS_ROW)  -- more rows: it grows
   if timed then
-    conditionTicks = conditionTicks + 1
-    if conditionTicks % (ConditionTimes.isInFight() and FIGHT_ASK_SECONDS or CONDITION_ASK_SECONDS) == 0 then ConditionTimes.ask() end
+    ConditionTimes.keepFresh()
     conditionEvent = scheduleEvent(refreshConditionIcons, 1000)
   end
 end
@@ -442,7 +415,7 @@ function refreshBountyBuffs()
       spell:setImageClip(passiveClip(buff.icon))
     end
     icon:setBorderColor(buff.color)  -- the tier's colour
-    icon:getChildById('time'):setText(shortTime(buff.seconds))
+    icon:getChildById('time'):setText(ConditionTimes.short(buff.seconds))
     icon:setTooltip(bounty.buffTooltip(buff.key))
     cooldownPanel:moveChildToIndex(icon, math.min(cooldownPanel:getChildCount(), countPassives() + i))
     keep[id] = true

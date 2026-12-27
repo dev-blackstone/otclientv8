@@ -71,7 +71,7 @@ function ConditionTimes.secondsLeft(iconId)
   return longest
 end
 
--- a fight is on: its time must be asked for more often, or nobody notices that it is over
+-- a fight is on: its time must be asked for more often (keepFresh), or nobody notices that it is over
 function ConditionTimes.isInFight()
   return fightLength > 0
 end
@@ -84,6 +84,19 @@ local function ask()
 end
 
 ConditionTimes.ask = ask
+
+-- "2h", "5m", "45s": the time left written on an icon
+function ConditionTimes.short(seconds)
+  if seconds >= 3600 then return math.floor(seconds / 3600) .. 'h' end
+  if seconds >= 60 then return math.ceil(seconds / 60) .. 'm' end
+  return seconds .. 's'
+end
+
+-- Whoever shows times calls this once a second: an effect can be renewed without a change of the icons, and a fight renews
+-- its own with every blow.
+function ConditionTimes.keepFresh()
+  if g_clock.millis() - lastAsk >= (ConditionTimes.isInFight() and 2000 or 15000) then ask() end
+end
 
 -- call for every status icon widget after its tooltip is set
 function ConditionTimes.attach(widget)
