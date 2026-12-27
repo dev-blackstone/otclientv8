@@ -49,6 +49,7 @@ function UIGameMap:onDragLeave(droppedWidget, mousePos)
   self.currentDragThing = nil
   self.hoveredWho = nil
   g_mouse.popCursor('target')
+  modules.game_interface.focusGame()
   return true
 end
 

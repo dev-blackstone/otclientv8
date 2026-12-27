@@ -168,6 +168,17 @@ function onGameStart()
   end
 end
 
+-- After dragging an item the keys go to the game again: a text field of a window (the search of the bags) loses them.
+-- Not while the question "how many" is open.
+function focusGame()
+  if not g_game.isOnline() or countWindow then return end
+  local field = g_keyboard.getTextField()
+  if field and field:getId() ~= 'consoleTextEdit' then
+    field:getParent():focusChild(nil, ActiveFocusReason)
+  end
+  gameRootPanel:focus()
+end
+
 function onGameEnd()
   hide()
   applyHudOpacity()

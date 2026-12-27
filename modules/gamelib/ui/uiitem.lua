@@ -16,6 +16,7 @@ function UIItem:onDragLeave(droppedWidget, mousePos)
   g_mouse.popCursor('target')
   self:setBorderWidth(0)
   self.hoveredWho = nil
+  modules.game_interface.focusGame()
   return true
 end
 
