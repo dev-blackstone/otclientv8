@@ -23,6 +23,7 @@ craftingButton = nil
 info = nil       -- getProfessions answer: {professions = {...}, maxMain, mainCount, learnPrice, learnLevel}
 recipes = nil    -- getRecipes answer (learned recipes; empty tables stand for unknown ones)
 orders = nil     -- getOrders answer: {tokens, reset, near, orders = {...}}
+local trainers = {}      -- NPC name -> profession key, for the icon next to a trainer's speech bubble
 local selected = nil
 local cooldownUntil = 0
 local filter = 'all'
@@ -38,8 +39,35 @@ local pickedStats = {}   -- recipe name -> the stat picked for gear (nil: the se
 ----------------------------------------------------------------------------------------------------
 -- Module
 
+-- the profession icon of a trainer; drawn by creature.cpp in the slot other creatures use for the summon icon
+local function setTrainerIcon(creature)
+  local key = creature:isNpc() and trainers[creature:getName()]
+  if key then
+    creature:setTypeTexture('/images/game/npcicons/profession_' .. key)
+  end
+end
+
+local function setTrainers(list)
+  trainers = {}
+  for _, entry in ipairs(list) do
+    -- the key becomes a file name: only the ones we have an icon for
+    if type(entry) == 'table' and type(entry.trainers) == 'table' and PROFESSION_COLOR[entry.key] and entry.key ~= 'fishing' then
+      for _, name in ipairs(entry.trainers) do
+        trainers[tostring(name)] = entry.key
+      end
+    end
+  end
+  local player = g_game.getLocalPlayer()
+  if player and player:getPosition() then
+    for _, creature in ipairs(g_map.getSpectators(player:getPosition(), true)) do
+      setTrainerIcon(creature)
+    end
+  end
+end
+
 function init()
   connect(g_game, { onEnterGame = online, onGameEnd = offline })
+  connect(Creature, { onTypeChange = setTrainerIcon })  -- called whenever the server sends a creature
   professionsWindow = g_ui.displayUI('professions')
   professionsWindow:hide()
   craftingWindow = g_ui.displayUI('crafting')
@@ -58,6 +86,7 @@ function terminate()
     offline()
   end
   disconnect(g_game, { onEnterGame = online, onGameEnd = offline })
+  disconnect(Creature, { onTypeChange = setTrainerIcon })
   professionsWindow:destroy()
   craftingWindow:destroy()
   ordersWindow:destroy()
@@ -81,6 +110,7 @@ end
 function offline()
   ProtocolGame.unregisterExtendedJSONOpcode(CRAFTING_OPCODE, onExtendedOpcode)
   info, recipes, selected, orders = nil, nil, nil, nil
+  trainers = {}
   hideProfessions()
   hideCrafting()
   hideOrders()
@@ -699,6 +729,9 @@ function onExtendedOpcode(protocol, code, data)
   end
   if type(data.professions) == 'table' then
     info = data.professions
+    if type(info.professions) == 'table' then
+      setTrainers(info.professions)
+    end
     refreshProfessions()
     if modules.game_skills and modules.game_skills.setProfessions then
       modules.game_skills.setProfessions(info.professions)

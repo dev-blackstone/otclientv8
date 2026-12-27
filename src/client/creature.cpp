@@ -295,6 +295,10 @@ void Creature::drawInformation(const Point& point, bool useGray, const Rect& par
     }
     if (m_type != Proto::CreatureTypeUnknown && m_typeTexture) {
         Rect typeRect = Rect(backgroundRect.x() + 13.5 + 12 + 12, backgroundRect.y() + 16, m_typeTexture->getSize());
+        if (isNpc()) { // the profession of a trainer: right of the speech bubble, or in its place
+            const bool bubble = m_icon != Otc::NpcIconNone && m_iconTexture;
+            typeRect.moveTopLeft(Point(backgroundRect.x() + 13.5 + 12 + (bubble ? m_iconTexture->getSize().width() + 1 : 0), backgroundRect.y() + 5));
+        }
         g_drawQueue->addTexturedRect(typeRect, m_typeTexture, Rect(0, 0, m_typeTexture->getSize()));
     }
     if (m_icon != Otc::NpcIconNone && m_iconTexture) {
