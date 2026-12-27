@@ -415,6 +415,10 @@ void LocalPlayer::onPositionChange(const Position& newPos, const Position& oldPo
 {
     Creature::onPositionChange(newPos, oldPos);
 
+    // a long walk may be held up more than three times: the tries only count while it does not get on
+    if(m_autoWalkDestination.isValid())
+        m_lastAutoWalkRetries = 0;
+
     if(newPos == m_autoWalkDestination)
         stopAutoWalk();
     else if(m_autoWalkDestination.isValid() && newPos == m_lastAutoWalkPosition)

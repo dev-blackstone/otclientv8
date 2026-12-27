@@ -1128,7 +1128,8 @@ PathFindResult_ptr Map::newFindPath(const Position& start, const Position& goal,
     nodes[start] = initNode;
     searchList.push(initNode);
 
-    int limit = 50000;
+    const int maxNodes = 200000; // runs in its own thread; enough for a walk over the whole known island
+    int limit = maxNodes;
     float distance = start.distance(goal);
 
     Node* dstNode = nullptr;
@@ -1155,17 +1156,14 @@ PathFindResult_ptr Map::newFindPath(const Position& start, const Position& goal,
                     bool isNotPathable = blockAndTile.second.hasFlag(MinimapTileNotPathable);
                     bool isEmpty = blockAndTile.second.hasFlag(MinimapTileEmpty);
                     float speed = blockAndTile.second.getSpeed();
-                    if ((isNotWalkable || isNotPathable || isEmpty) && neighbor != goal) {
+                    // never through tiles the player has not seen yet (black on the minimap), nor to them
+                    if (!wasSeen || ((isNotWalkable || isNotPathable || isEmpty) && neighbor != goal)) {
                         it = nodes.emplace(neighbor, nullptr).first;
                     } else {
-                        if (!wasSeen)
-                            speed = 2000;
-                        it = nodes.emplace(neighbor, new Node{ speed, 10000000.0f, neighbor, node, node->distance + 1, wasSeen ? 0 : 1 }).first;
+                        it = nodes.emplace(neighbor, new Node{ speed, 10000000.0f, neighbor, node, node->distance + 1, 0 }).first;
                     }
                 }
                 if (!it->second) // no way
-                    continue;
-                if (it->second->unseen > 50)
                     continue;
 
                 float diagonal = ((i == 0 || j == 0) ? 1.0f : 3.0f);
@@ -1174,8 +1172,6 @@ PathFindResult_ptr Map::newFindPath(const Position& start, const Position& goal,
                 if (node->totalCost + cost + 50 < it->second->totalCost) {
                     it->second->totalCost = node->totalCost + cost;
                     it->second->prev = node;
-                    if (it->second->unseen)
-                        it->second->unseen = node->unseen + 1;
                     it->second->distance = node->distance + 1;
                     searchList.push(it->second);
                 }
@@ -1185,17 +1181,13 @@ PathFindResult_ptr Map::newFindPath(const Position& start, const Position& goal,
 
     if (dstNode) {
         while (dstNode && dstNode->prev) {
-            if (dstNode->unseen) {
-                ret->path.clear();
-            } else {
-                ret->path.push_back(dstNode->prev->pos.getDirectionFromPosition(dstNode->pos));
-            }
+            ret->path.push_back(dstNode->prev->pos.getDirectionFromPosition(dstNode->pos));
             dstNode = dstNode->prev;
         }
         std::reverse(ret->path.begin(), ret->path.end());
         ret->status = Otc::PathFindResultOk;
     }
-    ret->complexity = 50000 - limit;
+    ret->complexity = maxNodes - limit;
 
     for (auto& node : nodes) {
         if (node.second)
