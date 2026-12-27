@@ -1,3 +1,7 @@
+// a status icon; the gaps come from the layout of the box
+InventoryConditionIcon < UIWidget
+  size: 18 18
+
 InventoryWindow
   id: inventoryWindow
   !text: tr('Inventory')

@@ -227,7 +227,10 @@ InventoryWindow < MiniWindow
       Panel
         id: conditionPanel
         layout:
-          type: horizontalBox
+          type: grid
+          cell-size: 18 18
+          cell-spacing: 2
+          flow: true
         height: 22
         padding: 2
         anchors.top: slot8.bottom

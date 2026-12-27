@@ -351,6 +351,19 @@ local CONDITION_ASK_SECONDS = 15  -- a condition can be renewed without a change
 local FIGHT_ASK_SECONDS = 2       -- a fight renews its own with every blow
 local conditionTicks = 0
 
+local STATUS_PER_ROW, STATUS_ROW = 8, 24  -- 196 px wide: eight icons of 22 px with 2 px between them
+
+-- more than one row of effects: the part of the HUD, or the window, grows
+local function fitStatusRows(panel)
+  local height = 22 + math.max(0, math.ceil(panel:getChildCount() / STATUS_PER_ROW) - 1) * STATUS_ROW
+  local change = height - panel:getHeight()
+  if change == 0 then return end
+  panel:setHeight(height)
+  if panel == conditionPanel then
+    cooldownWindow:growBy(change)
+  end
+end
+
 function refreshConditionIcons()
   removeEvent(conditionEvent)
   conditionEvent = nil
@@ -375,8 +388,6 @@ function refreshConditionIcons()
           panel:moveChildToIndex(icon, 1)
         end
         local seconds = ConditionTimes.secondsLeft(info.id)
-        icon:setOn(seconds ~= nil)  -- without an end the picture stands in the middle
-        icon:getChildById('state'):setOn(seconds ~= nil)
         icon:getChildById('time'):setText(seconds and shortTime(seconds) or '')
         keep[info.id] = true
         timed = timed or seconds ~= nil
@@ -386,6 +397,7 @@ function refreshConditionIcons()
   for _, child in ipairs(panel:getChildren()) do
     if not keep[child:getId()] then child:destroy() end
   end
+  fitStatusRows(panel)
   if timed then
     conditionTicks = conditionTicks + 1
     if conditionTicks % (ConditionTimes.isInFight() and FIGHT_ASK_SECONDS or CONDITION_ASK_SECONDS) == 0 then ConditionTimes.ask() end

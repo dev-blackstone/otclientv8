@@ -212,6 +212,7 @@ InventoryWindow < MiniWindow
         id: conditionPanel
         layout:
           type: horizontalBox
+          spacing: 2
         height: 22
         padding: 2
         anchors.top: slot8.bottom

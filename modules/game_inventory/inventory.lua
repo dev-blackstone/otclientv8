@@ -398,6 +398,7 @@ function offline()
   end
 
   conditionPanel:destroyChildren()
+  fitConditions()
 
   local player = g_game.getLocalPlayer()
   if player then
@@ -514,10 +515,23 @@ function toggleIcon(bitChanged)
     icon = loadIcon(bitChanged)
     icon:setParent(conditionPanel)
   end
+  fitConditions()
+end
+
+-- More status icons than fit into one row: the box and the window grow by a row, and shrink again afterwards
+local ICON_CELL = 20          -- icon and the gap to the next one
+local extraRows = 0
+function fitConditions()
+  local perRow = math.max(1, math.floor((conditionPanel:getWidth() - 4 + 2) / ICON_CELL))
+  local rows = math.max(1, math.ceil(conditionPanel:getChildCount() / perRow)) - 1
+  if rows == extraRows then return end
+  conditionPanel:setHeight(conditionPanel:getHeight() + (rows - extraRows) * ICON_CELL)
+  inventoryWindow:growBy((rows - extraRows) * ICON_CELL)
+  extraRows = rows
 end
 
 function loadIcon(bitChanged)
-  local icon = g_ui.createWidget('ConditionWidget', conditionPanel)
+  local icon = g_ui.createWidget('InventoryConditionIcon', conditionPanel)
   icon:setId(Icons[bitChanged].id)
   icon:setImageSource(Icons[bitChanged].path)
   icon:setTooltip(Icons[bitChanged].tooltip)

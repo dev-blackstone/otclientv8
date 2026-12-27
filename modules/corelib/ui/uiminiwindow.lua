@@ -460,6 +460,17 @@ function UIMiniWindow:setHeight(height)
   signalcall(self.onHeightChange, self, height)
 end
 
+-- more or less room for what is inside; a minimized window stays minimized and has the new height once it is opened
+function UIMiniWindow:growBy(change)
+  if self:isOn() then
+    local height = (self:getSettings('height') or self.maximizedHeight) + change
+    self.maximizedHeight = height
+    self:setSettings({height = height})
+  else
+    self:setHeight(self:getHeight() + change)
+  end
+end
+
 function UIMiniWindow:setContentHeight(height)
   local contentsPanel = self:getChildById('contentsPanel')
   local minHeight = contentsPanel:getMarginTop() + contentsPanel:getMarginBottom() + contentsPanel:getPaddingTop() + contentsPanel:getPaddingBottom()

@@ -160,7 +160,7 @@ BountyBuffIcon < UIWidget
     text-auto-resize: true
     phantom: true
 
-// a status effect (the curse, poison, haste...): its icon, with the time left when it runs out ($on)
+// a status effect (the curse, poison, haste...): its icon (without the frame of the picture) over the whole box, the time left on top when it runs out
 StatusEffectIcon < UIWidget
   size: 22 22
   focusable: false
@@ -170,21 +170,17 @@ StatusEffectIcon < UIWidget
 
   UIWidget
     id: state
-    size: 11 11
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 5
-    margin-left: 5
+    anchors.fill: parent
+    margin: 1
+    image-clip: 2 2 14 14
     phantom: true
-    $on:
-      margin-top: 2
-      margin-left: 2
 
   Label
     id: time
     anchors.right: parent.right
     anchors.bottom: parent.bottom
-    margin-right: 1
+    margin: 0 1 1 0
+    background-color: #000000aa
     font: cipsoftFont
     color: #ffffff
     text-auto-resize: true
