@@ -280,6 +280,13 @@ end
 
 -- orders.weekly: {filled, needed, rewards = waiting to be chosen, reset}
 local function refreshWeekly()
+  if orders.novice then  -- the simple orders of Solaris: no tokens, no weekly reward
+    ordersWindow:recursiveGetChildById('weeklyTitle'):setText('Small jobs for beginners')
+    ordersWindow:recursiveGetChildById('weeklyHint'):setText('Bigger orders with profession tokens wait on the mainland.')
+    ordersWindow:recursiveGetChildById('rewardButton'):setVisible(false)
+    return
+  end
+  ordersWindow:recursiveGetChildById('rewardButton'):setVisible(true)
   local weekly = type(orders.weekly) == 'table' and orders.weekly or {}
   local filled, needed, rewards = tonumber(weekly.filled) or 0, tonumber(weekly.needed) or 0, tonumber(weekly.rewards) or 0
   local hint = 'Fill ' .. needed .. ' orders in a week to choose one of three rewards.'
@@ -297,9 +304,10 @@ function refreshOrders()
   if not orders or not ordersWindow then
     return
   end
-  ordersWindow:recursiveGetChildById('tokens'):setText('Profession tokens: ' .. (tonumber(orders.tokens) or 0))
+  ordersWindow:recursiveGetChildById('tokens'):setText(orders.novice and '' or 'Profession tokens: ' .. (tonumber(orders.tokens) or 0))
   ordersWindow:recursiveGetChildById('hint'):setText((orders.near and 'Fill orders with the items in your backpack and bags.'
-    or 'Stand at a notice board to fill orders.') .. ' New orders in ' .. waitText(orders.reset) .. '. Tamsin teaches rare recipes for tokens.')
+    or 'Stand at a notice board to fill orders.') .. ' New orders in ' .. waitText(orders.reset) .. '.' ..
+    (orders.novice and '' or ' Tamsin teaches rare recipes for tokens.'))
   refreshWeekly()
   local rows = ordersWindow:recursiveGetChildById('rows')
   local restoreScroll = rows:rebuildChildren()
@@ -313,8 +321,9 @@ function refreshOrders()
       local count, have = tonumber(order.count) or 0, tonumber(order.have) or 0
       row:getChildById('name'):setText(count .. 'x ' .. tostring(order.name or ''))
       row:getChildById('detail'):setText(tostring(order.professionName or '') .. '  \183  ' ..
-        (order.done and 'done' or (have .. ' of ' .. count)) .. '  \183  ' .. (tonumber(order.gold) or 0) .. ' gold, ' ..
-        (tonumber(order.tokens) or 0) .. ((tonumber(order.tokens) == 1) and ' token' or ' tokens'))
+        (order.done and 'done' or (have .. ' of ' .. count)) .. '  \183  ' ..
+        (type(order.reward) == 'string' and order.reward or (tonumber(order.gold) or 0) .. ' gold') ..
+        ((tonumber(order.tokens) or 0) == 0 and '' or ', ' .. order.tokens .. (tonumber(order.tokens) == 1 and ' token' or ' tokens')))
       local fill = row:getChildById('fill')
       if order.done then
         fill:setText(tr('Done'))
@@ -407,13 +416,15 @@ function drawDetail()
   item:setItemCount(recipe.count or 1)
   detail:getChildById('name'):setText(recipeTitle(recipe))
   local professionLine = ''
-  if recipe.professionName then
+  if recipe.everyone then
+    professionLine = tr('Everyone can make this, without a profession')
+  elseif recipe.professionName then
     professionLine = recipe.professionName .. ' level ' .. (recipe.level or 1)
     professionLine = professionLine .. (recipe.skill and (' \183 yours: ' .. recipe.skill) or ' \183 not your profession')
   end
   local professionLabel = detail:getChildById('profession')
   professionLabel:setText(professionLine)
-  professionLabel:setColor(recipe.color and SKILLUP_COLOR[recipe.color] or COLOR.dim)
+  professionLabel:setColor(recipe.everyone and COLOR.good or recipe.color and SKILLUP_COLOR[recipe.color] or COLOR.dim)
   local difficulty = DIFFICULTY[recipe.difficulty]
   local difficultyLabel = detail:getChildById('difficulty')
   local character = tonumber(recipe.characterLevel)
@@ -504,11 +515,12 @@ function refreshCrafting()
   local groups, order, unknown = {}, {}, 0
   for _, recipe in ipairs(recipes) do
     if type(recipe) == 'table' and recipe.name then
-      local key = recipe.profession or 'other'
+      local key = recipe.everyone and 'everyone' or recipe.profession or 'other'
       if not matchesFilter(recipe, search) then
         key = nil
       elseif not groups[key] then
-        groups[key] = { name = recipe.professionName or 'Other', skill = recipe.skill, recipes = {} }
+        groups[key] = recipe.everyone and { name = tr('Basics for everyone'), first = true, recipes = {} }
+          or { name = recipe.professionName or 'Other', skill = recipe.skill, recipes = {} }
         order[#order + 1] = key
       end
       if key then
@@ -518,8 +530,12 @@ function refreshCrafting()
       unknown = unknown + 1
     end
   end
-  table.sort(order, function(a, b) return (groups[a].skill and 0 or 1) < (groups[b].skill and 0 or 1) or
-    ((groups[a].skill and 0 or 1) == (groups[b].skill and 0 or 1) and groups[a].name < groups[b].name) end)
+  -- the basics first, then the player's own professions
+  table.sort(order, function(a, b)
+    if groups[a].first ~= groups[b].first then return groups[a].first == true end
+    return (groups[a].skill and 0 or 1) < (groups[b].skill and 0 or 1) or
+    ((groups[a].skill and 0 or 1) == (groups[b].skill and 0 or 1) and groups[a].name < groups[b].name)
+  end)
   for _, group in pairs(groups) do
     table.sort(group.recipes, function(a, b)
       local x, y = tonumber(a.level) or 1, tonumber(b.level) or 1
@@ -540,7 +556,7 @@ function refreshCrafting()
     local group = groups[key]
     local header = g_ui.createWidget('CraftGroup', list)
     header:setText(group.name .. (group.skill and (' \183 level ' .. group.skill) or ''))
-    header:setColor(professionColor(key))
+    header:setColor(group.first and COLOR.good or professionColor(key))
     local folded = collapsed[key] and search == ''
     header:setText(header:getText() .. (folded and ' (' .. #group.recipes .. ')' or ''))
     header:setTooltip(folded and tr('Click to show the recipes') or tr('Click to fold the recipes away'))
@@ -555,7 +571,10 @@ function refreshCrafting()
       item:setItemCount(recipe.count or 1)
       row:getChildById('name'):setText(recipeTitle(recipe))
       local infoLabel = row:getChildById('info')
-      if recipe.blocked then
+      if recipe.everyone then
+        infoLabel:setText(tr('no profession needed'))
+        infoLabel:setColor(COLOR.good)
+      elseif recipe.blocked then
         if not recipe.skill then
           infoLabel:setText('needs ' .. (recipe.professionName or ''))
         elseif recipe.skill < (recipe.level or 1) then
