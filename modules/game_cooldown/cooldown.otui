@@ -26,7 +26,7 @@ GroupCooldownParticles < UIParticles
 MiniWindow
   id: cooldownWindow
   !text: tr('Spell Cooldowns')
-  height: 97
+  height: 121
   icon: /images/topbuttons/cooldowns
   @onClose: modules.game_cooldown.onMiniWindowClose()
   &save: true
@@ -105,12 +105,20 @@ MiniWindow
       anchors.right: parent.right
       background-color: #00000022
 
-
-// HUD view: the cooldowns and the player's effects without a window, next to the minimap
-HudEffectIcon < UIWidget
-  size: 18 18
-  focusable: false
-  margin-left: 2
+    // the status effects: no spells, so in a row of their own
+    Panel
+      id: conditionPanel
+      layout:
+        type: grid
+        cell-size: 22 22
+        cell-spacing: 2
+        flow: true
+      height: 22
+      margin-top: 2
+      margin-left: 2
+      anchors.top: cooldownPanel.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
 
 
 PassiveCooldownIcon < UIWidget
@@ -152,8 +160,8 @@ BountyBuffIcon < UIWidget
     text-auto-resize: true
     phantom: true
 
-// a condition that runs out (the curse, poison, haste...): its status icon with the time left
-ConditionTimeIcon < UIWidget
+// a status effect (the curse, poison, haste...): its icon, with the time left when it runs out ($on)
+StatusEffectIcon < UIWidget
   size: 22 22
   focusable: false
   border-width: 1
@@ -165,8 +173,12 @@ ConditionTimeIcon < UIWidget
     size: 11 11
     anchors.top: parent.top
     anchors.left: parent.left
-    margin: 2
+    margin-top: 5
+    margin-left: 5
     phantom: true
+    $on:
+      margin-top: 2
+      margin-left: 2
 
   Label
     id: time
@@ -180,11 +192,11 @@ ConditionTimeIcon < UIWidget
 
 CooldownHudStrip < UIWidget
   id: cooldownHudStrip
-  size: 196 91
+  size: 196 70
   focusable: false
   phantom: true
 
-  // spell groups first (their own 3px top margin is taken back), the player's effects below
+  // the spell groups' own 3px top margin is taken back
   Panel
     id: cooldownSlot
     anchors.top: parent.top
@@ -202,13 +214,15 @@ CooldownHudStrip < UIWidget
       anchors.bottom: parent.bottom
       visible: false
 
-  Panel
-    id: effectsPanel
-    anchors.top: cooldownSlot.bottom
-    anchors.left: parent.left
-    height: 18
-    width: 196
-    margin-top: 2
-    phantom: true
-    layout:
-      type: horizontalBox
+// the status effects in the HUD view: their own part, so the player can put them anywhere
+StatusHudStrip < UIWidget
+  id: statusHudStrip
+  size: 196 22
+  focusable: false
+  phantom: true
+  padding-left: 2
+  layout:
+    type: grid
+    cell-size: 22 22
+    cell-spacing: 2
+    flow: true

@@ -43,6 +43,14 @@
       "x": 9,
       "y": -232
     },
+    "statusHudStrip": {
+      "ax": "right",
+      "ay": "top",
+      "h": 22,
+      "w": 196,
+      "x": 209,
+      "y": 86
+    },
     "cooldownHudStrip": {
       "ax": "right",
       "ay": "top",

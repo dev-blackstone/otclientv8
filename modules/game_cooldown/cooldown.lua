@@ -12,9 +12,11 @@ lastPlayer = nil
 cooldown = {}
 cooldowns = {}
 groupCooldown = {}
+conditionEvent = nil
 
 hudStrip = nil
-effectsPanel = nil
+statusStrip = nil      -- the status effects are no spells: their own part of the HUD (user, 2026-12-27)
+conditionPanel = nil   -- the same in the window view: a row of their own
 
 function init()
   connect(g_game, { onGameStart = online,
@@ -34,6 +36,7 @@ function init()
 
   contentsPanel = cooldownWindow:getChildById('contentsPanel')
   cooldownPanel = contentsPanel:getChildById('cooldownPanel')
+  conditionPanel = contentsPanel:getChildById('conditionPanel')
 
   -- preload cooldown images
   for k,v in pairs(SpelllistSettings) do
@@ -54,11 +57,15 @@ function terminate()
                        onSpellCooldown = onSpellCooldown })
   disconnect(LocalPlayer, { onStatesChange = onStatesChange })
   disconnect(ConditionTimes, { onUpdate = refreshConditionIcons })
+  removeEvent(conditionEvent)
   leaveHud()
+  leaveStatusHud()
   if modules.game_hudlayout and modules.game_hudlayout.unregisterElement then
     modules.game_hudlayout.unregisterElement('cooldownHudStrip')
+    modules.game_hudlayout.unregisterElement('statusHudStrip')
   end
   if hudStrip then hudStrip:destroy() hudStrip = nil end
+  if statusStrip then statusStrip:destroy() statusStrip = nil end
 
   for key, val in pairs(cooldowns) do
     removeCooldown(key)
@@ -135,13 +142,14 @@ function refresh()
 end
 
 -- HUD view -------------------------------------------------------------------
--- The cooldowns move out of their window into a strip without a frame, with the player's
--- effects (conditions) above them. Default place: left of the minimap, as in WoW.
+-- The cooldowns move out of their window into a strip without a frame, the status effects (conditions)
+-- into another one. Default place: left of the minimap, as in WoW, the effects below the cooldowns.
 
 function createHudStrip()
   hudStrip = g_ui.createWidget('CooldownHudStrip', modules.game_interface.getRootPanel())
   hudStrip:hide()
-  effectsPanel = hudStrip:getChildById('effectsPanel')
+  statusStrip = g_ui.createWidget('StatusHudStrip', modules.game_interface.getRootPanel())
+  statusStrip:hide()
   registerHud()
 end
 
@@ -149,7 +157,7 @@ end
 function registerHud()
   if hudStrip and modules.game_hudlayout and modules.game_hudlayout.registerElement then
     modules.game_hudlayout.registerElement({
-      id = 'cooldownHudStrip', name = 'Cooldowns and effects', shortName = 'Cooldowns',
+      id = 'cooldownHudStrip', name = 'Cooldowns', shortName = 'Cooldowns',
       get = function() return hudStrip end,
       activate = enterHud,
       restore = leaveHud,
@@ -174,7 +182,36 @@ function registerHud()
         return rect
       end
     })
+    modules.game_hudlayout.registerElement({
+      id = 'statusHudStrip', name = 'Status effects', shortName = 'Status',
+      get = function() return statusStrip end,
+      activate = enterStatusHud,
+      restore = leaveStatusHud,
+      setShown = function(shown) if statusStrip.inHud then statusStrip:setVisible(shown) end end,
+      defaultRect = function()  -- below the cooldowns, wherever the player put them; above them without room there
+        local root = modules.game_interface.getRootPanel():getRect()
+        local above = hudStrip:getRect()
+        local rect = { x = above.x, y = above.y + above.height + 4, width = statusStrip:getWidth(), height = statusStrip:getHeight() }
+        if rect.y + rect.height > root.y + root.height then rect.y = above.y - rect.height - 4 end
+        return rect
+      end
+    })
   end
+end
+
+function enterStatusHud()
+  if not statusStrip or statusStrip.inHud then return end
+  statusStrip.inHud = true
+  statusStrip:show()
+  statusStrip:raise()
+  refreshEffects()
+end
+
+function leaveStatusHud()
+  if not statusStrip or not statusStrip.inHud then return end
+  statusStrip.inHud = false
+  statusStrip:hide()
+  refreshConditionIcons()
 end
 
 function enterHud()
@@ -194,14 +231,15 @@ function enterHud()
     row:setBackgroundColor('#00000000')
   end
   if cooldownWindow:isVisible() then cooldownWindow:hide() end
+  conditionPanel:hide()
   hudStrip:show()
   hudStrip:raise()
-  refreshEffects()
 end
 
 function leaveHud()
   if not hudStrip or not hudStrip.inHud then return end
   hudStrip.inHud = false
+  conditionPanel:show()
   cooldownWindow.hudSkip = nil
   hudStrip:hide()
   contentsPanel:setParent(cooldownWindow)
@@ -224,21 +262,6 @@ end
 function refreshEffects()
   ConditionTimes.ask()
   refreshConditionIcons()
-  if not effectsPanel then return end
-  effectsPanel:destroyChildren()
-  local player = g_game.getLocalPlayer()
-  local icons = modules.game_inventory and modules.game_inventory.Icons
-  if not player or not icons then return end
-  local states = player:getStates()
-  for bit, info in pairs(icons) do
-    if bit > 0 and bit32.band(states, bit) > 0 then
-      local icon = g_ui.createWidget('HudEffectIcon', effectsPanel)
-      icon:setId(info.id)
-      icon:setImageSource(info.path)
-      icon:setTooltip(info.tooltip)
-      ConditionTimes.attach(icon)  -- time left on mouseover (opcode 18)
-    end
-  end
 end
 
 -- Passives: every learned passive shows in front of the spell cooldowns, in the order of the tree
@@ -283,16 +306,8 @@ local function getPassiveIcon(name, icon)
   return widget, key
 end
 
-local function countConditionIcons()
-  local n = 0
-  for _, child in ipairs(cooldownPanel:getChildren()) do
-    if child:getStyleName() == 'ConditionTimeIcon' then n = n + 1 end
-  end
-  return n
-end
-
 local function countPassives()
-  local n = countConditionIcons()  -- they stand in front
+  local n = 0
   for _ in pairs(passivesShown) do n = n + 1 end
   return n
 end
@@ -309,7 +324,7 @@ function setPassives(list)
       local seconds = tonumber(passive.cooldown)
       widget.passiveText = type(passive.text) == 'string' and passive.text ~= '' and passive.text or nil
       widget.passiveCooldown = seconds and seconds > 0 and math.floor(seconds) or nil
-      cooldownPanel:moveChildToIndex(widget, i + countConditionIcons())
+      cooldownPanel:moveChildToIndex(widget, i)
       keep[key] = true
       if not passiveCooldowns[key] then readyTooltip(widget) end
     end
@@ -330,9 +345,8 @@ local function shortTime(seconds)
   return seconds .. 's'
 end
 
--- The curse and the other conditions that run out, first in the window with their time left (user, 2026-12-27). The
--- HUD view shows them in its own row below (refreshEffects). The times come from the server (conditiontimes.lua).
-local conditionEvent = nil
+-- The status effects (curse, poison, fight...) with their time left, the newest first: their own part of the HUD, or the
+-- last row of the window. The times come from the server (conditiontimes.lua).
 local CONDITION_ASK_SECONDS = 15  -- a condition can be renewed without a change of the icons
 local FIGHT_ASK_SECONDS = 2       -- a fight renews its own with every blow
 local conditionTicks = 0
@@ -340,34 +354,39 @@ local conditionTicks = 0
 function refreshConditionIcons()
   removeEvent(conditionEvent)
   conditionEvent = nil
-  if not cooldownPanel then return end
+  if not conditionPanel or not statusStrip then return end
+  local panel = statusStrip.inHud and statusStrip or conditionPanel
+  local other = statusStrip.inHud and conditionPanel or statusStrip
+  other:destroyChildren()
   local player = g_game.getLocalPlayer()
   local icons = modules.game_inventory and modules.game_inventory.Icons
-  local keep, count = {}, 0
-  if player and icons and not (hudStrip and hudStrip.inHud) then
+  local keep, timed = {}, false
+  if player and icons then
     local states = player:getStates()
     for bit, info in pairs(icons) do
-      local seconds = bit > 0 and bit32.band(states, bit) > 0 and ConditionTimes.secondsLeft(info.id)
-      if seconds then
-        local icon = cooldownPanel:getChildById(info.id)
+      if bit > 0 and bit32.band(states, bit) > 0 then
+        local icon = panel:getChildById(info.id)
         if not icon then
-          icon = g_ui.createWidget('ConditionTimeIcon', cooldownPanel)
+          icon = g_ui.createWidget('StatusEffectIcon', panel)
           icon:setId(info.id)
           icon:getChildById('state'):setImageSource(info.path)
           icon:setTooltip(info.tooltip)
           ConditionTimes.attach(icon)
-          cooldownPanel:moveChildToIndex(icon, 1)
+          panel:moveChildToIndex(icon, 1)
         end
-        icon:getChildById('time'):setText(shortTime(seconds))
+        local seconds = ConditionTimes.secondsLeft(info.id)
+        icon:setOn(seconds ~= nil)  -- without an end the picture stands in the middle
+        icon:getChildById('state'):setOn(seconds ~= nil)
+        icon:getChildById('time'):setText(seconds and shortTime(seconds) or '')
         keep[info.id] = true
-        count = count + 1
+        timed = timed or seconds ~= nil
       end
     end
   end
-  for _, child in ipairs(cooldownPanel:getChildren()) do
-    if child:getStyleName() == 'ConditionTimeIcon' and not keep[child:getId()] then child:destroy() end
+  for _, child in ipairs(panel:getChildren()) do
+    if not keep[child:getId()] then child:destroy() end
   end
-  if count > 0 then
+  if timed then
     conditionTicks = conditionTicks + 1
     if conditionTicks % (ConditionTimes.isInFight() and FIGHT_ASK_SECONDS or CONDITION_ASK_SECONDS) == 0 then ConditionTimes.ask() end
     conditionEvent = scheduleEvent(refreshConditionIcons, 1000)
