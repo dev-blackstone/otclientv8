@@ -72,3 +72,143 @@ ModalDialog < MainWindow
       align-right: true
 
   ChoiceScrollBar
+
+// What lives in a dungeon and what it drops, in the question at the way in (modaldialog.lua, setDungeonInfo)
+DungeonMonster < UIWidget
+  height: 42
+  focusable: true
+  background-color: alpha
+
+  $hover !focus:
+    background-color: #ffffff11
+
+  $focus:
+    background-color: #e6c36a33
+
+  UICreature
+    id: creature
+    size: 36 36
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 3
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: creature.right
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin: 6 2 0 6
+    color: #f0e6d2
+    phantom: true
+
+  Label
+    id: count
+    anchors.left: name.left
+    anchors.right: name.right
+    anchors.top: name.bottom
+    margin-top: 2
+    color: #a39c91
+    phantom: true
+
+DungeonDrop < UIWidget
+  height: 36
+  focusable: false
+
+  $hover:
+    background-color: #ffffff11
+
+  UIItem
+    id: item
+    size: 32 32
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 3
+    virtual: true
+    phantom: true
+
+  Label
+    id: chance
+    width: 48
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 6
+    text-align: right
+    color: #a39c91
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: item.right
+    anchors.right: chance.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    phantom: true
+
+DungeonPanel < Panel
+  id: dungeonPanel
+  anchors.left: parent.left
+  anchors.right: parent.right
+  anchors.top: messageLabel.bottom
+  margin-top: 8
+  height: 300
+
+  TextList
+    id: monsterList
+    width: 200
+    anchors.left: parent.left
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    padding-right: 14
+    vertical-scrollbar: monsterScrollBar
+
+  VerticalScrollBar
+    id: monsterScrollBar
+    anchors.top: monsterList.top
+    anchors.bottom: monsterList.bottom
+    anchors.right: monsterList.right
+    step: 42
+    pixels-scroll: true
+
+  Label
+    id: monsterName
+    anchors.left: monsterList.right
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-left: 8
+    color: #e6c36a
+
+  Label
+    id: monsterFacts
+    anchors.left: monsterName.left
+    anchors.right: parent.right
+    anchors.top: monsterName.bottom
+    margin-top: 2
+    color: #a39c91
+
+  Label
+    id: hint
+    anchors.left: monsterName.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    color: #a39c91
+
+  TextList
+    id: dropList
+    anchors.left: monsterName.left
+    anchors.right: parent.right
+    anchors.top: monsterFacts.bottom
+    anchors.bottom: hint.top
+    margin-top: 6
+    margin-bottom: 4
+    padding-right: 14
+    focusable: false
+    vertical-scrollbar: dropScrollBar
+
+  VerticalScrollBar
+    id: dropScrollBar
+    anchors.top: dropList.top
+    anchors.bottom: dropList.bottom
+    anchors.right: dropList.right
+    step: 36
+    pixels-scroll: true

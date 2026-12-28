@@ -69,6 +69,7 @@ end
 
 local function onBannerOpcode(protocol, opcode, data)
   if type(data) == 'table' and data.action == 'run' then return showRunCounter(data) end  -- runcounter.lua
+  if type(data) == 'table' and data.action == 'dungeon' then return modules.game_modaldialog.setDungeonInfo(data) end  -- for the question at the way in
   if type(data) ~= 'table' or data.action ~= 'show' or not TITLE_COLORS[data.kind] then return end
   if type(data.title) ~= 'string' or type(data.text) ~= 'string' then return end
   local banner = { kind = data.kind, title = data.title:sub(1, 40), text = data.text:sub(1, MAX_TEXT) }
