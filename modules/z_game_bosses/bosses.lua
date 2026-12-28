@@ -410,7 +410,7 @@ local function ownRateText(id, rate)
     if pvp > 0 then
       lines[#lines + 1] = tr('Not in peaceful mode') .. ': +' .. number(pvp)
     end
-    for _, line in ipairs(rateParts({ { tr('Your level against this boss'), rate.strength }, { tr('Levels of your group are far apart'), rate.gap }, { tr('Your bonuses'), rate.luck } })) do
+    for _, line in ipairs(rateParts({ { tr('Your level against this boss'), rate.strength }, { tr('Stronger players carry you'), rate.gap }, { tr('Your bonuses'), rate.luck } })) do
       lines[#lines + 1] = line
     end
   end
@@ -498,7 +498,7 @@ end
 function refreshIntro()
   local gap = fight and tonumber(fight.loot.gap) or 1
   if gap < 1 then
-    stage('intro'):setText(tr('The levels of the group are far apart: loot and rarity rates x%s for everybody.', number(gap)))
+    stage('intro'):setText(tr('The levels of the group are far apart: the highest one counts more, loot rate x%s for everybody.', number(gap)))
   elseif state then
     stage('intro'):setText(state.lead and tr('Put players of this room on the places. You can start when everybody is ready.')
       or tr('%s wants to fight this boss with you.', state.leader))
@@ -510,7 +510,7 @@ function refreshFight()
   local weak = fight.average < fight.recommended
   setFact('recommended', tr('Recommended level %d', fight.recommended), weak and COLOR.bad or COLOR.good)
   stage('recommended'):setTooltip(tr('This boss is made for level %d. Your group: level %d on average.', fight.recommended, fight.average) .. '\n'
-    .. tr('Lower groups find more, higher ones much less.'))
+    .. tr('Lower and smaller groups find more, too strong ones much less.'))
   setFact('level', tr('Level %d', fight.level))
   setFact('health', tr('%s hitpoints', comma_value(fight.health)))
   setFact('damage', tr('+%d%% damage', fight.moreDamage))
