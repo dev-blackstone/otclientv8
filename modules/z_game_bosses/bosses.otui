@@ -1,0 +1,757 @@
+// Group window for a lever boss: the boss on a stage, the places on the left, the players of the room by class or the loot on the right.
+// Icons: tools/rc-skin/bosses.mjs. Light, rays and divider are the white pictures of the reward cards, tinted in bosses.lua.
+
+BossDim < Label
+  font: verdana-11px-rounded
+  color: #a39c91
+  phantom: true
+
+BossIcon < UIWidget
+  size: 16 16
+  phantom: true
+
+BossLayer < UIWidget
+  phantom: true
+
+// a fact about the fight: icon and number
+BossFact < Panel
+  height: 18
+  width: 80
+
+  BossIcon
+    id: icon
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+
+  Label
+    id: text
+    anchors.left: icon.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 5
+    font: verdana-11px-rounded
+    color: #f0e6d2
+    text-auto-resize: true
+    phantom: true
+
+BossPlace < UIButton
+  height: 66
+  background-color: #2c2926
+  border-width: 1
+  border-color: #070605
+  $hover !on:
+    background-color: #353029
+  $on:
+    background-color: #3a3125
+
+  // light in the colour of the class, from the figure to the right
+  BossLayer
+    id: tint
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin: 1 0 1 1
+    width: 3
+
+  BossLayer
+    id: glow
+    anchors.centerIn: figure
+    size: 64 64
+    image-source: /modules/game_bounty/images/glow
+
+  Panel
+    id: figure
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 10
+    size: 44 44
+    background-color: #171513
+    border-width: 1
+    border-color: #57514a
+    phantom: true
+
+    UICreature
+      id: creature
+      anchors.fill: parent
+      margin: 2
+      phantom: true
+
+    BossIcon
+      id: empty
+      anchors.centerIn: parent
+      image-source: /modules/z_game_bosses/images/empty
+
+  BossDim
+    id: label
+    anchors.top: parent.top
+    anchors.left: figure.right
+    anchors.right: parent.right
+    margin: 10 28 0 9
+
+  Label
+    id: name
+    anchors.top: label.bottom
+    anchors.left: label.left
+    anchors.right: parent.right
+    margin-top: 3
+    margin-right: 6
+    font: verdana-11px-rounded
+    color: #f0e6d2
+    phantom: true
+
+  BossDim
+    id: detail
+    anchors.top: name.bottom
+    anchors.left: label.left
+    anchors.right: parent.right
+    margin-top: 3
+    margin-right: 28
+
+  UIWidget
+    id: status
+    size: 16 16
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin: 7 7 0 0
+
+  UIButton
+    id: kick
+    size: 18 18
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin: 0 6 6 0
+    opacity: 0.65
+    !tooltip: tr('Take out of the group')
+    $hover:
+      opacity: 1
+
+    BossIcon
+      anchors.centerIn: parent
+      image-source: /modules/z_game_bosses/images/remove
+
+  // lights up when somebody comes or gets ready
+  BossLayer
+    id: flash
+    anchors.fill: parent
+    margin: 1
+    background-color: #ffffff
+    opacity: 0
+
+  // golden frame that breathes: the next player goes here
+  BossLayer
+    id: frame
+    anchors.fill: parent
+    border-width: 1
+    border-color: #e6c36a
+
+BossPlayer < UIButton
+  height: 44
+  background-color: alpha
+  $hover !disabled:
+    background-color: #3a3125
+
+  UICreature
+    id: creature
+    size: 36 36
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 3
+    phantom: true
+
+  Label
+    id: name
+    anchors.top: parent.top
+    anchors.left: creature.right
+    anchors.right: parent.right
+    margin: 8 18 0 5
+    font: verdana-11px-rounded
+    phantom: true
+
+  BossDim
+    id: detail
+    anchors.top: name.bottom
+    anchors.left: name.left
+    anchors.right: parent.right
+    margin-top: 2
+
+  UIWidget
+    id: tag
+    size: 16 16
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin: 5 2 0 0
+
+BossTab < UIButton
+  size: 160 26
+  border-width: 1
+  border-color: #57514a
+  $hover !on:
+    background-color: #2c2926
+  $on:
+    background-color: #3a3125
+    border-color: #e6c36a
+
+  BossIcon
+    id: icon
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+
+  Label
+    id: text
+    anchors.left: icon.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    font: verdana-11px-rounded
+    color: #dfdfdf
+    text-auto-resize: true
+    phantom: true
+
+BossClass < Panel
+  width: 170
+  background-color: #171513
+  border-width: 1
+  border-color: #070605
+
+  // band in the colour of the class (bosses.lua)
+  BossLayer
+    id: band
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 1
+    height: 24
+
+  BossIcon
+    id: icon
+    anchors.left: band.left
+    anchors.verticalCenter: band.verticalCenter
+    margin-left: 6
+
+  Label
+    id: title
+    anchors.left: icon.right
+    anchors.verticalCenter: band.verticalCenter
+    margin-left: 6
+    font: verdana-11px-rounded
+    color: #f0e6d2
+    text-auto-resize: true
+    phantom: true
+
+  Label
+    id: count
+    anchors.right: band.right
+    anchors.verticalCenter: band.verticalCenter
+    margin-right: 7
+    font: verdana-11px-rounded
+    color: #f0e6d2
+    text-auto-resize: true
+    phantom: true
+
+  ScrollablePanel
+    id: list
+    anchors.top: band.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin: 1 14 1 1
+    vertical-scrollbar: scrollBar
+    layout:
+      type: verticalBox
+
+  VerticalScrollBar
+    id: scrollBar
+    anchors.top: list.top
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin: 0 1 1 0
+    step: 44
+    pixels-scroll: true
+
+  BossIcon
+    id: emptyIcon
+    anchors.centerIn: list
+    image-source: /modules/z_game_bosses/images/empty
+    opacity: 0.5
+
+  BossDim
+    id: empty
+    anchors.top: emptyIcon.bottom
+    anchors.horizontalCenter: emptyIcon.horizontalCenter
+    margin-top: 4
+    text-auto-resize: true
+    !text: tr('Nobody here')
+
+// a rate: general and yours; golden while a boost of the store runs
+BossRate < Panel
+  height: 58
+  background-color: #2c2926
+  border-width: 1
+  border-color: #070605
+  $on:
+    background-color: #3a3125
+    border-color: #e6c36a
+
+  BossLayer
+    id: light
+    anchors.fill: parent
+    margin: 1
+    image-source: /modules/game_bounty/images/shine
+    image-color: #e6c36a
+    visible: false
+
+  BossIcon
+    id: icon
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin: 8 0 0 9
+
+  Label
+    id: title
+    anchors.left: icon.right
+    anchors.verticalCenter: icon.verticalCenter
+    margin-left: 6
+    font: verdana-11px-rounded
+    color: #f0e6d2
+    text-auto-resize: true
+    phantom: true
+
+  Label
+    id: badge
+    anchors.right: parent.right
+    anchors.verticalCenter: icon.verticalCenter
+    margin-right: 9
+    font: verdana-11px-rounded
+    color: #e6c36a
+    text-auto-resize: true
+    phantom: true
+
+  BossDim
+    id: generalTitle
+    anchors.left: title.left
+    anchors.bottom: parent.bottom
+    margin-bottom: 9
+    text-auto-resize: true
+    !text: tr('General')
+
+  Label
+    id: general
+    anchors.left: generalTitle.right
+    anchors.verticalCenter: generalTitle.verticalCenter
+    margin-left: 6
+    font: sans-bold-16px
+    text-auto-resize: true
+    phantom: true
+
+  BossDim
+    id: ownTitle
+    anchors.left: parent.horizontalCenter
+    anchors.verticalCenter: generalTitle.verticalCenter
+    margin-left: 14
+    text-auto-resize: true
+    !text: tr('Yours')
+
+  Label
+    id: own
+    anchors.left: ownTitle.right
+    anchors.verticalCenter: generalTitle.verticalCenter
+    margin-left: 6
+    font: sans-bold-16px
+    text-auto-resize: true
+    phantom: true
+
+BossHead < Label
+  width: 62
+  font: verdana-11px-rounded
+  color: #e6c36a
+  text-align: right
+  phantom: true
+
+BossNumber < Label
+  width: 62
+  font: verdana-11px-rounded
+  color: #dfdfdf
+  text-align: right
+  phantom: true
+
+BossDrop < UIWidget
+  height: 38
+  $hover:
+    background-color: #3a3125
+
+  // as long as your chance
+  BossLayer
+    id: bar
+    anchors.left: parent.left
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    margin: 1 0
+    background-color: #8f6d24
+    opacity: 0.16
+
+  UIItem
+    id: item
+    size: 32 32
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    virtual: true
+    phantom: true
+
+  BossNumber
+    id: rarity
+    width: 54
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 7
+    phantom: false
+
+  BossNumber
+    id: own
+    anchors.right: rarity.left
+    anchors.verticalCenter: parent.verticalCenter
+
+  BossNumber
+    id: general
+    anchors.right: own.left
+    anchors.verticalCenter: parent.verticalCenter
+    color: #a39c91
+
+  BossNumber
+    id: amount
+    width: 74
+    anchors.right: general.left
+    anchors.verticalCenter: parent.verticalCenter
+    color: #a39c91
+
+  Label
+    id: name
+    anchors.left: item.right
+    anchors.right: amount.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 7
+    font: verdana-11px-rounded
+    color: #f0e6d2
+    phantom: true
+
+MainWindow
+  id: bossesWindow
+  size: 800 526
+  !text: tr('Boss fight')
+  @onEscape: modules.z_game_bosses.hide()
+
+  // the boss in front of slowly turning rays
+  Panel
+    id: stage
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 112
+    background-color: #171513
+    border-width: 1
+    border-color: #070605
+    clipping: true
+
+    BossLayer
+      id: light
+      anchors.fill: parent
+      margin: 1
+      image-source: /modules/game_bounty/images/shine
+
+    BossLayer
+      id: rays
+      size: 150 150
+      anchors.centerIn: creature
+      image-source: /modules/game_bounty/images/rays
+
+    BossLayer
+      id: glow
+      size: 120 120
+      anchors.centerIn: creature
+      image-source: /modules/game_bounty/images/glow
+
+    UICreature
+      id: creature
+      size: 80 80
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-left: 20
+      phantom: true
+
+    Label
+      id: name
+      anchors.top: parent.top
+      anchors.left: creature.right
+      margin: 7 0 0 24
+      font: rc-title-32px
+      color: #e6c36a
+      text-auto-resize: true
+      phantom: true
+
+    BossFact
+      id: recommended
+      anchors.top: parent.top
+      anchors.right: time.left
+      margin-top: 15
+      margin-right: 14
+
+    BossFact
+      id: time
+      anchors.top: parent.top
+      anchors.right: parent.right
+      margin-top: 15
+      margin-right: 14
+      !tooltip: tr('Longest time for the fight')
+
+    BossLayer
+      id: line
+      anchors.top: name.bottom
+      anchors.left: name.left
+      anchors.right: parent.right
+      margin: 2 14 0 0
+      height: 1
+      background-color: #8f6d24
+      opacity: 0.6
+
+    BossFact
+      id: level
+      anchors.top: line.bottom
+      anchors.left: name.left
+      margin-top: 6
+
+    BossFact
+      id: health
+      anchors.top: line.bottom
+      anchors.left: level.right
+      margin: 6 0 0 18
+      !tooltip: tr('Hitpoints')
+
+    BossFact
+      id: damage
+      anchors.top: line.bottom
+      anchors.left: health.right
+      margin: 6 0 0 18
+      !tooltip: tr('More damage because of its level')
+
+    BossFact
+      id: experience
+      anchors.top: line.bottom
+      anchors.left: damage.right
+      margin: 6 0 0 18
+      !tooltip: tr('Experience, before your own rates')
+
+    Label
+      id: intro
+      anchors.top: level.bottom
+      anchors.left: name.left
+      anchors.right: parent.right
+      margin-top: 6
+      font: verdana-11px-rounded
+      color: #dfdfdf
+      phantom: true
+
+    BossDim
+      id: rule
+      anchors.top: intro.bottom
+      anchors.left: name.left
+      anchors.right: parent.right
+      margin-top: 3
+
+  Panel
+    id: places
+    anchors.top: stage.bottom
+    anchors.left: parent.left
+    anchors.bottom: separator.top
+    margin-top: 8
+    margin-bottom: 8
+    width: 236
+    layout:
+      type: verticalBox
+      spacing: 6
+
+  BossTab
+    id: playersTab
+    anchors.top: places.top
+    anchors.left: places.right
+    margin-left: 8
+    @onClick: modules.z_game_bosses.selectTab('players')
+
+  BossTab
+    id: lootTab
+    width: 90
+    anchors.top: places.top
+    anchors.left: playersTab.right
+    margin-left: 4
+    @onClick: modules.z_game_bosses.selectTab('loot')
+
+  Panel
+    id: playersPanel
+    anchors.top: playersTab.bottom
+    anchors.left: places.right
+    anchors.right: parent.right
+    anchors.bottom: places.bottom
+    margin-top: 6
+    margin-left: 8
+
+    BossClass
+      id: knights
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      anchors.left: parent.left
+
+    BossClass
+      id: rangers
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      anchors.left: prev.right
+      margin-left: 6
+
+    BossClass
+      id: mages
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      anchors.left: prev.right
+      anchors.right: parent.right
+      margin-left: 6
+
+  // the rates for everybody and for you, below them every drop
+  Panel
+    id: lootPanel
+    anchors.top: playersTab.bottom
+    anchors.left: places.right
+    anchors.right: parent.right
+    anchors.bottom: places.bottom
+    margin-top: 6
+    margin-left: 8
+
+    BossRate
+      id: lootRate
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.horizontalCenter
+      margin-right: 3
+
+    BossRate
+      id: rarityRate
+      anchors.top: parent.top
+      anchors.left: parent.horizontalCenter
+      anchors.right: parent.right
+      margin-left: 3
+
+    Panel
+      id: dropHead
+      anchors.top: lootRate.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 6
+      height: 22
+      background-color: #3a3125
+      border-width: 1
+      border-color: #070605
+
+      BossHead
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 46
+        width: 120
+        text-align: left
+        !text: tr('Item')
+
+      BossHead
+        id: rarity
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-right: 22
+        width: 54
+        phantom: false
+        !text: tr('Rarity')
+        !tooltip: tr('One item of every bag can become rare, epic or legendary.\nThis is your chance if it is this one.')
+
+      BossHead
+        id: own
+        anchors.right: rarity.left
+        anchors.verticalCenter: parent.verticalCenter
+        phantom: false
+        !text: tr('Yours')
+        !tooltip: tr('Your chance to find it, with the group as it is now')
+
+      BossHead
+        id: general
+        anchors.right: own.left
+        anchors.verticalCenter: parent.verticalCenter
+        phantom: false
+        !text: tr('General')
+        !tooltip: tr('The chance with the general rate of the server')
+
+      BossHead
+        anchors.right: general.left
+        anchors.verticalCenter: parent.verticalCenter
+        width: 74
+        !text: tr('Amount')
+
+    ScrollablePanel
+      id: dropList
+      anchors.top: dropHead.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      background-color: #171513
+      border-width: 1
+      border-color: #070605
+      padding: 1 14 1 1
+      vertical-scrollbar: dropScrollBar
+      layout:
+        type: verticalBox
+
+    VerticalScrollBar
+      id: dropScrollBar
+      anchors.top: dropList.top
+      anchors.bottom: dropList.bottom
+      anchors.right: dropList.right
+      margin: 1
+      step: 38
+      pixels-scroll: true
+
+  HorizontalSeparator
+    id: separator
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: mainButton.top
+    margin-bottom: 8
+
+  PrimaryButton
+    id: mainButton
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    size: 110 26
+    @onClick: modules.z_game_bosses.pressMain()
+
+  // breathes around the button when it is your turn
+  BossLayer
+    id: mainGlow
+    anchors.fill: mainButton
+    margin: -2
+    border-width: 2
+    border-color: #f0e6d2
+    opacity: 0
+
+  Button
+    id: leaveButton
+    anchors.right: mainButton.left
+    anchors.bottom: parent.bottom
+    margin-right: 6
+    size: 90 26
+    @onClick: modules.z_game_bosses.pressLeave()
+
+  BossIcon
+    id: statusIcon
+    anchors.left: parent.left
+    anchors.verticalCenter: mainButton.verticalCenter
+
+  Label
+    id: status
+    anchors.left: statusIcon.right
+    anchors.right: leaveButton.left
+    anchors.verticalCenter: mainButton.verticalCenter
+    margin-left: 6
+    margin-right: 8
+    font: verdana-11px-rounded

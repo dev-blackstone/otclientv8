@@ -1,0 +1,12 @@
+Module
+  name: z_game_bosses
+  description: Group window at the lever of a boss: places, players in the room, ready and loot (opcode 28)
+  author: Blackstone
+  autoload: true
+  sandboxed: true
+  scripts: [ bosses ]
+  @onLoad: init()
+  @onUnload: terminate()
+  dependencies:
+  - game_interface
+  - game_modaldialog
