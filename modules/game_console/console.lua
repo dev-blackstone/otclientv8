@@ -947,6 +947,7 @@ function getHighlightedText(text)
 end
 
 function getNewHighlightedText(text, color, highlightColor)
+  color = color or ''  -- creature speech has none: '' = the text's own colour; a missing entry would break the pairs
   local tmpData = {}
   local function add(part, partColor)
     if part ~= '' then
